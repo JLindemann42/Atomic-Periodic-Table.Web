@@ -1,0 +1,248 @@
+// Atomic - Periodic Table: client behaviour. Pages are complete HTML without this script;
+// it adds the NavigationView pane, search suggestions, display modes and settings.
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var base = document.body.dataset.base || '/';
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('atomic.' + k); return v === null ? d : v; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('atomic.' + k, v); } catch (e) {} },
+  };
+  var $ = function (s, el) { return (el || document).querySelector(s); };
+  var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+
+  // ---------- Navigation pane ----------
+  var wide = window.matchMedia('(min-width: 1008px)');
+  var scrim = $('.pane-scrim');
+
+  function setOverlay(open) {
+    root.classList.toggle('pane-open', open);
+    if (scrim) scrim.hidden = !open;
+    $$('[data-action="toggle-pane"]').forEach(function (b) { b.setAttribute('aria-expanded', String(open)); });
+  }
+  function togglePane() {
+    if (wide.matches) {
+      var compact = root.dataset.pane !== 'compact';
+      if (compact) root.dataset.pane = 'compact'; else delete root.dataset.pane;
+      store.set('pane', compact ? 'compact' : 'expanded');
+    } else {
+      setOverlay(!root.classList.contains('pane-open'));
+    }
+  }
+  function paneIsCompact() {
+    if (root.classList.contains('pane-open')) return false;
+    if (wide.matches) return root.dataset.pane === 'compact';
+    return window.matchMedia('(min-width: 641px)').matches;
+  }
+  function expandPaneFor(el) {
+    // From compact mode, open the full pane so the label/children/search can be used.
+    if (wide.matches) { delete root.dataset.pane; store.set('pane', 'expanded'); }
+    else setOverlay(true);
+    if (el) setTimeout(function () { el.focus(); }, 0);
+  }
+  wide.addEventListener('change', function () { setOverlay(false); });
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest('[data-action]');
+    if (!t) {
+      // Outside click closes menus.
+      if (!ev.target.closest('.dropdown')) closeMenus();
+      if (!ev.target.closest('.search')) closeSuggestions();
+      return;
+    }
+    var a = t.dataset.action;
+    if (a === 'toggle-pane') { ev.preventDefault(); togglePane(); }
+    else if (a === 'close-pane') setOverlay(false);
+    else if (a === 'toggle-group') {
+      var g = t.closest('.nav-group');
+      if (paneIsCompact()) { g.classList.add('open'); t.setAttribute('aria-expanded', 'true'); expandPaneFor(); return; }
+      var open = g.classList.toggle('open');
+      t.setAttribute('aria-expanded', String(open));
+    } else if (a === 'open-search') { expandPaneFor($('#search-input')); }
+    else if (a === 'back') {
+      if (document.referrer && document.referrer.indexOf(location.origin + base) === 0 && history.length > 1) {
+        ev.preventDefault();
+        history.back();
+      }
+    } else if (a === 'toggle-menu') toggleMenu(t);
+    else if (a === 'random-element') randomElement();
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') {
+      closeMenus();
+      closeSuggestions();
+      if (root.classList.contains('pane-open')) setOverlay(false);
+    }
+    // Ctrl+K or "/" focuses search, like many web apps.
+    if ((ev.key === 'k' && (ev.ctrlKey || ev.metaKey)) || (ev.key === '/' && !/input|textarea|select/i.test(document.activeElement.tagName))) {
+      ev.preventDefault();
+      if (paneIsCompact() || !wide.matches) expandPaneFor($('#search-input')); else $('#search-input').focus();
+    }
+  });
+
+  // ---------- Search (AutoSuggestBox) ----------
+  var form = $('.search');
+  var input = $('#search-input');
+  var list = $('#search-results');
+  var index = null;
+  var active = -1;
+
+  function loadIndex() {
+    if (index) return Promise.resolve(index);
+    return fetch(form.dataset.index).then(function (r) { return r.json(); }).then(function (d) { index = d; return d; });
+  }
+  function match(q) {
+    q = q.trim().toLowerCase();
+    if (!q) return [];
+    var scored = [];
+    index.forEach(function (e) {
+      var num = String(e[0]), sym = e[1].toLowerCase(), name = e[2].toLowerCase(), s = -1;
+      if (num === q || sym === q) s = 0;
+      else if (name.indexOf(q) === 0) s = 1;
+      else if (sym.indexOf(q) === 0) s = 2;
+      else if (name.indexOf(q) > 0) s = 3;
+      if (s >= 0) scored.push([s, e]);
+    });
+    scored.sort(function (a, b) { return a[0] - b[0] || a[1][0] - b[1][0]; });
+    return scored.slice(0, 8).map(function (x) { return x[1]; });
+  }
+  function closeSuggestions() {
+    if (!list) return;
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    active = -1;
+  }
+  function renderSuggestions() {
+    var results = match(input.value);
+    list.innerHTML = '';
+    if (!input.value.trim()) return closeSuggestions();
+    if (!results.length) {
+      list.innerHTML = '<li class="sr-empty">No results found</li>';
+    }
+    results.forEach(function (e, i) {
+      var li = document.createElement('li');
+      li.setAttribute('role', 'option');
+      li.id = 'sr-' + i;
+      var a = document.createElement('a');
+      a.href = e[3];
+      a.innerHTML = '<span class="sr-num"></span><span class="sr-sym"></span><span class="sr-name"></span>';
+      a.children[0].textContent = e[0];
+      a.children[1].textContent = e[1];
+      a.children[2].textContent = e[2];
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    active = -1;
+  }
+  function highlight(i) {
+    var items = $$('li[role="option"]', list);
+    if (!items.length) return;
+    active = (i + items.length) % items.length;
+    items.forEach(function (li, j) { li.setAttribute('aria-selected', String(j === active)); });
+    input.setAttribute('aria-activedescendant', items[active].id);
+  }
+  if (form && input) {
+    input.addEventListener('focus', loadIndex);
+    input.addEventListener('input', function () { loadIndex().then(renderSuggestions); });
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); highlight(active + 1); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); highlight(active - 1); }
+    });
+    form.addEventListener('submit', function (ev) {
+      if (!index) return; // no JS index yet: fall back to /elements/?q=
+      var items = $$('li[role="option"] a', list);
+      var pick = active >= 0 ? items[active] : (match(input.value)[0] ? { href: match(input.value)[0][3] } : null);
+      if (pick) { ev.preventDefault(); location.href = pick.href; }
+    });
+  }
+
+  // ---------- Display modes ----------
+  var table = $('.ptable');
+  var MODES = { name: 'Element Name (Default)' };
+  function closeMenus() {
+    $$('.menu').forEach(function (m) { m.hidden = true; });
+    $$('[data-action="toggle-menu"]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+  }
+  function toggleMenu(btn) {
+    var menu = document.getElementById(btn.getAttribute('aria-controls'));
+    var open = menu.hidden;
+    closeMenus();
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (open) { var c = $('[aria-checked="true"]', menu) || $('button', menu); if (c) c.focus(); }
+  }
+  function unitKey() {
+    var u = store.get('unit', 'celsius');
+    return u === 'kelvin' ? 'k' : u === 'fahrenheit' ? 'f' : 'c';
+  }
+  var UNIT_SUFFIX = { c: ' °C', k: ' K', f: ' °F' };
+  function applyMode(mode, animate) {
+    if (!table) return;
+    table.dataset.mode = mode;
+    var u = unitKey();
+    $$('a.tile', table).forEach(function (tile) {
+      var label = tile.querySelector('.tile-name');
+      var v;
+      if (mode === 'name') v = tile.dataset.name;
+      else if (mode === 'boil' || mode === 'melt') {
+        v = tile.dataset[mode + u.toUpperCase()] || tile.getAttribute('data-' + mode + '-' + u);
+        if (v && v !== '—') v += UNIT_SUFFIX[u];
+      } else v = tile.dataset[mode];
+      label.textContent = v || '—';
+      if (animate) { label.classList.remove('changing'); void label.offsetWidth; label.classList.add('changing'); }
+    });
+    $$('#display-modes [data-mode]').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.mode === mode)); });
+    var btnLabel = $('[data-mode-label]');
+    if (btnLabel) btnLabel.textContent = mode === 'name' ? 'Display Modes' : $('#display-modes [data-mode="' + mode + '"]').textContent;
+    try { sessionStorage.setItem('atomic.mode', mode); } catch (e) {}
+  }
+  $$('#display-modes [data-mode]').forEach(function (b) {
+    b.addEventListener('click', function () { applyMode(b.dataset.mode, true); closeMenus(); $('[data-action="toggle-menu"]').focus(); });
+  });
+  var menuEl = $('#display-modes');
+  if (menuEl) menuEl.addEventListener('keydown', function (ev) {
+    var items = $$('button', menuEl), i = items.indexOf(document.activeElement);
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); items[(i + 1) % items.length].focus(); }
+    if (ev.key === 'ArrowUp') { ev.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+  });
+  if (table) {
+    var saved = null;
+    try { saved = sessionStorage.getItem('atomic.mode'); } catch (e) {}
+    if (saved && saved !== 'name') applyMode(saved, false);
+  }
+
+  function randomElement() {
+    var tiles = $$('a.tile');
+    if (tiles.length) { location.href = tiles[Math.floor(Math.random() * tiles.length)].href; return; }
+    loadIndex().then(function (d) { location.href = d[Math.floor(Math.random() * d.length)][3]; });
+  }
+
+  // ---------- Elements list filter (also handles ?q= from the search form) ----------
+  var filter = $('[data-filter-for]');
+  if (filter) {
+    var rows = $$('#' + filter.dataset.filterFor + ' tbody tr');
+    var run = function () {
+      var q = filter.value.trim().toLowerCase();
+      rows.forEach(function (r) { r.hidden = q && r.dataset.search.indexOf(q) < 0; });
+    };
+    filter.addEventListener('input', run);
+    var q = new URLSearchParams(location.search).get('q');
+    if (q) { filter.value = q; run(); }
+  }
+
+  // ---------- Settings ----------
+  $$('[data-setting]').forEach(function (r) {
+    var key = r.dataset.setting;
+    var cur = store.get(key, key === 'theme' ? 'system' : 'celsius');
+    r.checked = r.value === cur;
+    r.addEventListener('change', function () {
+      store.set(key, r.value);
+      if (key === 'theme') {
+        if (r.value === 'system') delete root.dataset.theme; else root.dataset.theme = r.value;
+      }
+    });
+  });
+})();

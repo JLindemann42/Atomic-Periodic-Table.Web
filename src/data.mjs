@@ -1,0 +1,106 @@
+// Loads element data from Atomic-Shared-Data (elements_{lang}.json) and shapes it for the pages.
+import { readFile } from 'node:fs/promises';
+
+export async function loadRaw(source) {
+  if (/^https?:\/\//.test(source)) {
+    const res = await fetch(source);
+    if (!res.ok) throw new Error(`Fetching ${source} failed: ${res.status} ${res.statusText}`);
+    return res.json();
+  }
+  return JSON.parse(await readFile(source, 'utf8'));
+}
+
+/** Treat the data's placeholders as missing. */
+export function present(v) {
+  if (v === undefined || v === null) return false;
+  if (typeof v === 'object') return Object.keys(v).length > 0;
+  const s = String(v).trim();
+  return s !== '' && !/^-{2,}/.test(s) && s !== '-';
+}
+
+/** Grid position, matching PeriodicTablePage.xaml (row 8/9 hold the f-block, starting in column 4). */
+export function position(n) {
+  if (n === 1) return [1, 1];
+  if (n === 2) return [1, 18];
+  if (n <= 4) return [2, n - 2];
+  if (n <= 10) return [2, n + 8];
+  if (n <= 12) return [3, n - 10];
+  if (n <= 18) return [3, n];
+  if (n <= 36) return [4, n - 18];
+  if (n <= 54) return [5, n - 36];
+  if (n <= 56) return [6, n - 54];
+  if (n <= 71) return [8, n - 53];
+  if (n <= 86) return [6, n - 68];
+  if (n <= 88) return [7, n - 86];
+  if (n <= 103) return [9, n - 85];
+  return [7, n - 100];
+}
+
+const CATEGORY = [
+  [/alkaline/i, 'alkaline-earth', 'Alkaline Earth Metals'],
+  [/alkali/i, 'alkali', 'Alkali Metals'],
+  [/lanthan/i, 'lanthanide', 'Lanthanides'],
+  [/actin/i, 'actinide', 'Actinides'],
+  [/post-transition/i, 'post-transition', 'Post-transition Metals'],
+  [/transition/i, 'transition', 'Transition Metals'],
+  [/metalloid/i, 'metalloid', 'Metalloids'],
+  [/halogen/i, 'halogen', 'Halogens'],
+  [/noble/i, 'noble-gas', 'Noble Gases'],
+  [/nonmetal/i, 'nonmetal', 'Other Nonmetals'],
+];
+
+export function category(group) {
+  for (const [re, key, label] of CATEGORY) if (re.test(group || '')) return { key, label };
+  return { key: 'unknown', label: 'Unknown' };
+}
+
+export const categories = CATEGORY.map(([, key, label]) => ({ key, label }));
+
+function isotopes(e) {
+  const list = [];
+  for (let i = 1; present(e[`iso_${i}`]); i++) {
+    list.push({
+      name: e[`iso_${i}`],
+      mass: e[`iso_mass_${i}`],
+      decay: e[`decay_type_${i}`],
+      halfLife: e[`iso_half_${i}`],
+      z: e[`iso_Z_${i}`],
+      n: e[`iso_N_${i}`],
+      a: e[`iso_A_${i}`],
+    });
+  }
+  return list;
+}
+
+function ionizationEnergies(e) {
+  const list = [];
+  for (let i = 1; present(e[`element_ionization_energy${i}`]); i++) list.push(e[`element_ionization_energy${i}`]);
+  return list;
+}
+
+export function normalize(raw) {
+  const elements = Object.entries(raw).map(([slug, e]) => {
+    const number = Number(e.element_atomic_number);
+    const [row, col] = position(number);
+    return {
+      slug,
+      number,
+      symbol: e.short,
+      name: e.element,
+      row,
+      col,
+      category: category(e.element_group),
+      isotopes: isotopes(e),
+      ionizationEnergies: ionizationEnergies(e),
+      raw: e,
+    };
+  });
+  elements.sort((a, b) => a.number - b.number);
+  const problems = [];
+  if (elements.length !== 118) problems.push(`expected 118 elements, got ${elements.length}`);
+  elements.forEach((el, i) => {
+    if (el.number !== i + 1) problems.push(`missing or duplicate atomic number near ${el.slug} (${el.number})`);
+  });
+  if (problems.length) throw new Error('Element data looks wrong:\n  ' + problems.join('\n  '));
+  return elements;
+}

@@ -1,0 +1,57 @@
+// The navigation pane, mirroring MainWindow.xaml's NavigationView in the Windows app.
+//
+// To add a page:
+//   1. Add (or un-mark) its entry here. `path` is the URL, relative to the site root, with a trailing slash.
+//   2. Add a renderer for that path in src/pages/index.mjs.
+// Entries with `ready: false` still get a page, a "coming soon" placeholder marked noindex,
+// so links work today and the URL never changes once the real page ships.
+//
+// Kinds: 'item' (link, may have `children`), 'header' (section label), 'separator'.
+// `icon` names an SVG in src/icons.mjs.
+
+export const mainNav = [
+  { kind: 'item', label: 'Periodic Table', path: '', icon: 'home', ready: true },
+  {
+    kind: 'item',
+    label: 'Tables',
+    icon: 'table',
+    children: [
+      { label: 'Isotopes', path: 'tables/isotopes/' },
+      { label: 'pH-Indicators', path: 'tables/ph-indicators/' },
+      { label: 'Electrochemical Series', path: 'tables/electrochemical-series/' },
+      { label: 'Equations', path: 'tables/equations/' },
+      { label: 'Ionization Energies', path: 'tables/ionization-energies/' },
+      { label: 'Solubility', path: 'tables/solubility/' },
+      { label: "Poisson's Ratio", path: 'tables/poissons-ratio/' },
+      { label: 'Nuclide Table', path: 'tables/nuclide-table/' },
+      { label: 'Constants', path: 'tables/constants/' },
+      { label: 'Geology Table', path: 'tables/geology/' },
+      { label: 'Emission Spectrums', path: 'tables/emission-spectrums/' },
+    ].map((c) => ({ kind: 'item', ready: false, ...c })),
+  },
+  { kind: 'header', label: 'Tools' },
+  { kind: 'item', label: 'Dictionary', path: 'dictionary/', icon: 'book', ready: false },
+  { kind: 'item', label: 'Calculator', path: 'calculator/', icon: 'calculator', ready: false },
+  { kind: 'item', label: 'Unit Converter', path: 'unit-converter/', icon: 'convert', ready: false },
+  { kind: 'item', label: 'Flashcards', path: 'flashcards/', icon: 'cards', ready: false },
+];
+
+export const footerNav = [
+  { kind: 'item', label: 'Get PRO Version', path: 'pro/', icon: 'plus', ready: false },
+  { kind: 'item', label: 'Settings', path: 'settings/', icon: 'settings', ready: true },
+];
+
+/** Every item with a path, flattened, children included. */
+export function allNavItems() {
+  const out = [];
+  const walk = (items, parent) => {
+    for (const it of items) {
+      if (it.kind !== 'item') continue;
+      if (typeof it.path === 'string') out.push({ ...it, parent });
+      if (it.children) walk(it.children, it);
+    }
+  };
+  walk(mainNav, null);
+  walk(footerNav, null);
+  return out;
+}
