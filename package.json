@@ -5,12 +5,13 @@
   "description": "Atomic - Periodic Table for the web. Static, indexable pages built from Atomic-Shared-Data.",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs",
-    "dev": "node scripts/build.mjs && node scripts/serve.mjs"
+    "dev": "node scripts/build.mjs && node scripts/serve.mjs",
+    "release": "node scripts/build.mjs && node scripts/package.mjs"
   },
   "license": "MIT"
 }

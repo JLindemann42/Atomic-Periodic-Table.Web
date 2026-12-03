@@ -25,11 +25,12 @@ Element pages carry a canonical URL, Open Graph tags and schema.org JSON-LD (`Ch
 
 ## Develop
 
-Needs Node 20 or later; no npm packages.
+Needs Node 22 or later; no npm packages.
 
 ```sh
 npm run dev      # build, then serve at http://localhost:4321/
 npm run build    # build into dist/
+npm run release  # build, then pack dist/ into atomic-site.zip for uploading
 ```
 
 Settings (environment variables, see `site.config.mjs`):
@@ -52,6 +53,7 @@ Until then the navigation entry gets a "coming soon" page at its final URL.
 site.config.mjs        site URL, data source
 scripts/build.mjs      builds dist/ (pages, sitemap, llms.txt, JSON)
 scripts/serve.mjs      local static server
+scripts/package.mjs    packs dist/ into atomic-site.zip
 src/nav.mjs            navigation pane (mirrors MainWindow.xaml)
 src/layout.mjs         app shell: title bar, pane, header, SEO tags
 src/data.mjs           loads and normalises element data
@@ -63,16 +65,14 @@ src/static/            styles.css, app.js, favicon (copied to /assets)
 
 Live at **https://atomic.jlindemann.se**, hosted on Simply.com.
 
-`.github/workflows/deploy.yml` builds and uploads `dist/` over FTPS on every push to `main`, daily (to pick up data
-changes), on manual run, and on a `repository_dispatch` of type `element-data-updated`. Only changed files are
-uploaded. It needs these repository settings (Settings → Secrets and variables → Actions):
+Updates are uploaded by hand:
 
-| Kind | Name | Value |
-|---|---|---|
-| Secret | `FTP_SERVER` | FTP host from Simply's control panel |
-| Secret | `FTP_USERNAME` | FTP user |
-| Secret | `FTP_PASSWORD` | FTP password |
-| Variable | `FTP_SERVER_DIR` | The subdomain's web folder on the FTP server, ending in `/` |
-| Variable | `SITE_URL` | Optional, defaults to `https://atomic.jlindemann.se` |
+1. `npm run release` builds the site and writes `atomic-site.zip`. It fetches the latest element data from
+   Atomic-Shared-Data, so run it again after data changes too.
+   (Or download the `atomic-site` artifact from the latest run of the **Build** workflow on GitHub.)
+2. Unzip it and upload the contents into the subdomain's folder on Simply (FTP or the file manager), replacing
+   what is there. `index.html`, `.htaccess`, `assets/` and `elements/` go directly in the folder. Show hidden files
+   so `.htaccess` is included.
 
+Only upload the built files, never the source (`src/`, `scripts/`, `site.config.mjs`, ...).
 The build writes an `.htaccess` (404 page, charset, caching) for Simply's Apache.

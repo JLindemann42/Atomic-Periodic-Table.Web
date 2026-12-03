@@ -111,8 +111,6 @@ await write(
     .join('\n'),
 );
 
-await write('.nojekyll', '');
-
 // Apache (Simply.com web hosting): own 404 page, utf-8, and long caching for versioned assets.
 await write(
   '.htaccess',

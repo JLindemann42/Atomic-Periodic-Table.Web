@@ -1,4 +1,5 @@
 dist/
+atomic-site.zip
 node_modules/
 .claude/
 .DS_Store

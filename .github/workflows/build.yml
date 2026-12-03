@@ -1,0 +1,33 @@
+name: Build
+
+# Builds the site on every push (and on demand) so a broken build or bad element data shows up here.
+# The built site is attached to each run as the "atomic-site" artifact: download it from the run's page,
+# unzip it and upload the contents to atomic.jlindemann.se by hand. `npm run release` makes the same zip locally.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build
+        run: node scripts/build.mjs
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://atomic.jlindemann.se' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atomic-site
+          path: dist/
+          include-hidden-files: true # .htaccess
+          retention-days: 30

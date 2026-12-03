@@ -1,7 +1,7 @@
 // Site-wide settings. Override with environment variables in CI or locally.
 //
 //   SITE_URL   Public origin + base path, no trailing slash. Production: https://atomic.jlindemann.se
-//              (hosted at Simply, deployed over FTP by .github/workflows/deploy.yml).
+//              (hosted at Simply; `npm run release` makes the zip to upload).
 //   DATA_URL   Where elements_{lang}.json is read from (http(s) URL or local file path).
 //   LANG       Which language file to build (en, sv, de, ...). One language per build for now.
 
