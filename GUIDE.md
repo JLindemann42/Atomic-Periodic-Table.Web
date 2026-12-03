@@ -195,20 +195,25 @@ How a plan is decided: each user can have a document `entitlements/{uid}` in Fir
 Users can read their own document but can never write it, so nobody can give themselves a plan from the browser.
 The element pages show "Requires PRO" on PRO fields and fill in the values for users whose plan includes PRO.
 
-### One-time Firebase setup
+### Firebase setup
 
-Until steps 1–2 are done the site works as before and the account page says "Accounts are not available yet".
+The website uses the **same Firebase app as the Android app's sync**: the configuration in `site.config.mjs`
+comes from the Android app's `google-services.json` (project `atomic---periodic-table-41532`). The values are
+public by design; security comes from the Firestore rules.
 
-1. **Register the website as a Firebase web app.** Firebase console → Project settings → *Your apps* →
-   *Add app* → Web (`</>`). Copy `apiKey` and `appId` from the config it shows into `firebase` in
-   `site.config.mjs`. These values are public by design; security comes from the rules in step 3.
-2. **Allow the domain.** Authentication → Settings → *Authorized domains* → add `atomic.jlindemann.se`
-   (`localhost` is there by default, so sign-in works with `npm run dev`). Google must be enabled under
-   Authentication → Sign-in method (it already is for the Android app).
-3. **Security rules.** Firestore → Rules. Compare with `firebase/firestore.rules` and add the
-   `entitlements` block. Publishing replaces the live rules, so keep anything the Android app needs.
+Already in place:
 
-Then `npm run release` and upload as usual.
+- **Authorized domains** (Authentication → Settings): `localhost` and `atomic.jlindemann.se` are listed, so
+  sign-in works with `npm run dev` and on the live site.
+- **Google sign-in** is enabled (Authentication → Sign-in method), as the Android app uses it.
+
+One thing to do yourself:
+
+- **Security rules.** Firestore → Rules. Compare with `firebase/firestore.rules` and add the `entitlements`
+  block. Publishing replaces the live rules, so keep anything the Android app needs. Without it, every signed-in
+  user is treated as Free.
+
+If the site is ever moved to another address, add that domain under Authorized domains.
 
 ### Give someone a plan (until purchases open)
 
@@ -245,6 +250,6 @@ Account ID an `entitlements` document. Change `tier` to try each plan.
 | `Fetching … failed` | No internet, or GitHub is down. Use the offline `DATA_URL` above. |
 | Port 4321 already in use | Another `npm run dev` is still running. Stop it with Ctrl+C, or run `$env:PORT = 4322; npm run serve`. |
 | A style change doesn't show | Hard refresh with Ctrl+F5. |
-| "Signing in is not enabled for this address yet" | Add the domain under Authentication → Settings → Authorized domains (section 7). |
+| "Signing in is not enabled for this address yet" | Add the domain under Authentication → Settings → Authorized domains in Firebase. |
 | Signed in but PRO values stay locked | Check the `entitlements/{Account ID}` document and its `tier` spelling, and that the rules from `firebase/firestore.rules` are published. |
 | The live site shows 403 Forbidden | `index.html` is missing in the subdomain folder. The zip's contents weren't uploaded to the right place. |

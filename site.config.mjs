@@ -19,15 +19,19 @@ export default {
   emissionSpectrumUrl: (symbol) => `https://www.jlindemann.se/atomic/emission_lines/${symbol}.gif`,
   description:
     'Interactive periodic table with detailed data for all 118 chemical elements: atomic weight, electron configuration, melting and boiling points, isotopes, hazards and more.',
-  // Firebase (accounts, plans). Same project as the Android app. These values are public by design: they identify
-  // the project, and access is controlled by Firestore security rules (firebase/firestore.rules).
-  // Fill in apiKey and appId from Firebase console > Project settings > Your apps > Web app > SDK setup.
-  // While either is empty, sign-in shows "not set up yet" and everything else works as before.
+  // Firebase (accounts, plans, synced progress): the same Firebase app the Android app uses for sync
+  // (project atomic---periodic-table-41532, key from the Android app's google-services.json). These values are
+  // public by design: they identify the project, and access is controlled by Firestore security rules
+  // (firebase/firestore.rules). Sign-in is allowed on the domains listed under Authentication > Settings >
+  // Authorized domains (localhost and atomic.jlindemann.se are there). A web appId is optional; Auth and
+  // Firestore work without one.
   firebase: {
-    apiKey: process.env.FIREBASE_API_KEY || '',
+    apiKey: process.env.FIREBASE_API_KEY || 'AIzaSyD81GAQkK6W-U7qIIrn4cPkiYC2dnlJYww',
     authDomain: 'atomic---periodic-table-41532.firebaseapp.com',
     projectId: 'atomic---periodic-table-41532',
-    appId: process.env.FIREBASE_APP_ID || '',
+    storageBucket: 'atomic---periodic-table-41532.firebasestorage.app',
+    messagingSenderId: '315118082769',
+    ...(process.env.FIREBASE_APP_ID ? { appId: process.env.FIREBASE_APP_ID } : {}),
   },
   firebaseSdk: process.env.FIREBASE_SDK || 'https://www.gstatic.com/firebasejs/13.4.0',
   storeLinks: {

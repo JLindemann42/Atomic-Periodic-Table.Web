@@ -93,7 +93,7 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
 function accountConfig(site) {
   const fb = site.config.firebase;
   return JSON.stringify({
-    firebase: fb.apiKey && fb.appId ? fb : null,
+    firebase: fb.apiKey && fb.projectId ? fb : null,
     sdk: site.config.firebaseSdk,
     base: site.basePath,
     tiers: TIERS.map(({ id, rank, name, badge, checkoutUrl }) => ({ id, rank, name, badge, checkoutUrl })),
