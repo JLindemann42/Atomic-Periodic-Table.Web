@@ -1,0 +1,464 @@
+[
+  {
+    "title": "Density",
+    "category": "General",
+    "image": "e_density",
+    "description": "p: Density \nm: Mass \nV: Volume"
+  },
+  {
+    "title": "Power/ Effect",
+    "category": "General",
+    "image": "e_powereffect",
+    "description": "P: Power/ Effect \nE: Energy \nt: Time"
+  },
+  {
+    "title": "Intensity",
+    "category": "General",
+    "image": "e_intensity",
+    "description": "I: Intensity \nP: Power/ Effect \nA: Area"
+  },
+  {
+    "title": "Efficiency",
+    "category": "General",
+    "image": "e_efficiency",
+    "description": "n: Energy conversion efficiency \nE(in): Energy (in) \nE(out): Energy (out) \nP(in): Power (in) \nP(out): Power (out)"
+  },
+  {
+    "title": "Frequency",
+    "category": "General",
+    "image": "e_frequency",
+    "description": "f: Frequency \nT: Period"
+  },
+  {
+    "title": "Angular Velocity",
+    "category": "General",
+    "image": "e_angularvelocity",
+    "description": "w: Angular Velocity \nf: Frequency \nT: Period"
+  },
+  {
+    "title": "Average Velocity",
+    "category": "Mechanics",
+    "image": "e_averagevelocity",
+    "description": "v(average): Average Velocity \ns: End Position \ns(0): Start Position \nt: Time"
+  },
+  {
+    "title": "Linear Motion",
+    "category": "Mechanics",
+    "image": "e_linearmotion",
+    "description": "s: Position Change \nv: Velocity \nt: Time"
+  },
+  {
+    "title": "Average Acceleration",
+    "category": "Mechanics",
+    "image": "e_averageacceleration",
+    "description": "a(average): Average Acceleration \nv: End Velocity \nv(0): Start Velocity \nt: Time"
+  },
+  {
+    "title": "Instantaneous Velocity #1",
+    "category": "Mechanics",
+    "image": "e_instantvelocity_1",
+    "description": "v: End Velocity \nv(0): Start Velocity \na: Acceleration \nt: Time"
+  },
+  {
+    "title": "Instantaneous Velocity #2",
+    "category": "Mechanics",
+    "image": "e_instantvelocity_2",
+    "description": "s: Position Change \nv(0): Start Velocity \na: Acceleration \nt: Time"
+  },
+  {
+    "title": "Instantaneous Velocity #3",
+    "category": "Mechanics",
+    "image": "e_instantvelocity_3",
+    "description": "v: End Velocity \nv(0): Start Velocity \na: Acceleration \ns: Position Change"
+  },
+  {
+    "title": "Instantaneous Velocity #4",
+    "category": "Mechanics",
+    "image": "e_instantvelocity_4",
+    "description": "v(average): Average Velocity \nv(0): Start Velocity \nv: End Acceleration"
+  },
+  {
+    "title": "Newtown’s Second Law (Force Law)",
+    "category": "Mechanics",
+    "image": "e_forcelaw",
+    "description": "F: Force \nm: Mass \na: Acceleration"
+  },
+  {
+    "title": "Friction",
+    "category": "Mechanics",
+    "image": "e_friction",
+    "description": "F(friction): Friction Force \nF(N): Normal Force \nu: Friction Coefficient"
+  },
+  {
+    "title": "Hookes Law",
+    "category": "Mechanics",
+    "image": "e_hookeslaw",
+    "description": "F(spring): Spring Force \nk: Spring Coefficient \ndelta l: Spring Extension"
+  },
+  {
+    "title": "Law of Gravity",
+    "category": "Mechanics",
+    "image": "e_lawofgravity",
+    "description": "F(g): Gravitational Force \nG: Gravitation Coefficient \nm: Mass \nr: Radius"
+  },
+  {
+    "title": "Force Moment",
+    "category": "Mechanics",
+    "image": "e_moment",
+    "description": "M: Force Moment \nF: Force \nt: Time"
+  },
+  {
+    "title": "Impulse",
+    "category": "Mechanics",
+    "image": "e_impulse",
+    "description": "I: Impulse \nF: Force \nt: Time"
+  },
+  {
+    "title": "Law of Impulse",
+    "category": "Mechanics",
+    "image": "e_lawofimpulse",
+    "description": "F: Force \nt: Time \nn: Mass \nv: End Velocity \nv(0) Start Velocity"
+  },
+  {
+    "title": "Momentum",
+    "category": "Mechanics",
+    "image": "e_momentum",
+    "description": "p: Momentum \nm: Mass \nv: Velocity"
+  },
+  {
+    "title": "Conservation of Momentum",
+    "category": "Mechanics",
+    "image": "e_lawofmomentum",
+    "description": "u: Velocity before \nv: Velocity after \nm: Mass"
+  },
+  {
+    "title": "Work",
+    "category": "Mechanics",
+    "image": "e_work",
+    "description": "W: Work \nF: Force \ns: Displacement"
+  },
+  {
+    "title": "Potential Energy",
+    "category": "Mechanics",
+    "image": "e_potentialenergy",
+    "description": "e(p): Potential Energy \nm: Mass \ng: Gravitational Acceleration \nh: Height"
+  },
+  {
+    "title": "Kinetic Energy",
+    "category": "Mechanics",
+    "image": "e_kineticenergy",
+    "description": "e(k): Kinetic Energy \nm: Mass \nv: Velocity"
+  },
+  {
+    "title": "Elastic Energy",
+    "category": "Mechanics",
+    "image": "e_elasticeergy",
+    "description": "e(elastic): Elastic Energy \nk: Spring Constant \nl(delta): Spring Displacement"
+  },
+  {
+    "title": "Centripetal Force",
+    "category": "Mechanics",
+    "image": "e_centripetalforce",
+    "description": "F(c): Centripetal Force \nm: Mass \na(c): Centripetal Acceleration"
+  },
+  {
+    "title": "Centripetal Acceleration",
+    "category": "Mechanics",
+    "image": "e_centripetalacceleration",
+    "description": "a(c): Centripetal Acceleration \nv: Velocity \nr: Radius Acceleration \nT: Period \nw: Angular Velocity"
+  },
+  {
+    "title": "Harmonic Oscillator #1",
+    "category": "Mechanics",
+    "image": "e_harmonicoscillator1",
+    "description": "T: Time Period \nm: Mass \nk: Spring Constant"
+  },
+  {
+    "title": "Harmonic Oscillator #2",
+    "category": "Mechanics",
+    "image": "e_harmonicoscillator2",
+    "description": "y: Elongation \nA: Amplitude \nT: Time Period \nt: Time"
+  },
+  {
+    "title": "Harmonic Oscillator #3",
+    "category": "Mechanics",
+    "image": "e_harmonicoscillator_3",
+    "description": "v: Velocity \nA: Amplitude \nT: Time Period \nt: Time"
+  },
+  {
+    "title": "Harmonic Oscillator #4",
+    "category": "Mechanics",
+    "image": "e_harmonicoscillator_4",
+    "description": "a: Acceleration \nA: Amplitude \nT: Time Period \nt: Time"
+  },
+  {
+    "title": "Simple Pendulum",
+    "category": "Mechanics",
+    "image": "e_simplependulum",
+    "description": "T: Time Period \nl: Pendulum length \ng: Gravitational Acceleration"
+  },
+  {
+    "title": "Mass-energy Equivalence",
+    "category": "Theory of Relativity",
+    "image": "e_massenergy",
+    "description": "E: Energy \nm: Mass \nc: Speed of Light"
+  },
+  {
+    "title": "Thermal Energy",
+    "category": "Thermodynamics",
+    "image": "e_thermalenergy",
+    "description": "E(T): Thermal Energy \nc: Specific Heat Capacity \nT: Change in Temperature"
+  },
+  {
+    "title": "Latent Energy (Fusion)",
+    "category": "Thermodynamics",
+    "image": "e_latentenergyfus",
+    "description": "E(f): Fusion Energy \nm: Mass \nl(f): Fusion Heat"
+  },
+  {
+    "title": "Latent Energy (Vaporization)",
+    "category": "Thermodynamics",
+    "image": "e_latentenergyvap",
+    "description": "E(v): Vaporization Energy \nm: Mass \nl(f): Vaporization Heat"
+  },
+  {
+    "title": "Ideal Gas Law",
+    "category": "Thermodynamics",
+    "image": "e_idealenergy",
+    "description": "p: Pressure \nV: Volume \nT: Temperature"
+  },
+  {
+    "title": "Pressure",
+    "category": "Thermodynamics",
+    "image": "e_pressure",
+    "description": "p: Pressure \nF: Force \nA: Area"
+  },
+  {
+    "title": "Pressure in Liquids",
+    "category": "Thermodynamics",
+    "image": "e_liquidpressure",
+    "description": "p: Pressure \np: Liquid Density \nG: Gravitational Acceleration \nh: Height"
+  },
+  {
+    "title": "Lift Force",
+    "category": "Thermodynamics",
+    "image": "e_liftforce",
+    "description": "F(L): Lift Force \np: Density \ng: Gravitational Acceleration \nV: Volume"
+  },
+  {
+    "title": "Velocity Factor (Propagation Speed)",
+    "category": "Wavelengths",
+    "image": "e_velocityfactor",
+    "description": "v: Wavelengths propagation speed \nLambda: wavelength \nf: Frequency"
+  },
+  {
+    "title": "Light Interference (Double Slit)",
+    "category": "Wavelengths",
+    "image": "e_lightinterference",
+    "description": "a: Angel between light-maxima and central-maximum \nLambda: wavelength \nn: Light-maxima's sorting-number. \nd: Double Slit constant"
+  },
+  {
+    "title": "Law of Refraction",
+    "category": "Wavelengths",
+    "image": "e_lawofrefraction",
+    "description": "i: Angle \nb: Refraction Angle \nv: Wavelength's propagation-speed"
+  },
+  {
+    "title": "Emittance",
+    "category": "Wavelengths",
+    "image": "e_emittance",
+    "description": "M(e): Emittance \nP: Effect \nT: Temperature"
+  },
+  {
+    "title": "Stefan-Boltzmanns Law",
+    "category": "Wavelengths",
+    "image": "e_stefanboltzmann",
+    "description": "M(e): Emittance \no: Stefan-Boltzmanns Constant \nT: Temperature"
+  },
+  {
+    "title": "Wiens Displacement Law",
+    "category": "Wavelengths",
+    "image": "e_wiens",
+    "description": "Lambda(max): Wavelength at radience-maximum \nT: Temperature \nb: Wiens displacement constant"
+  },
+  {
+    "title": "Coulombs Law",
+    "category": "Electricity",
+    "image": "e_coulombs",
+    "description": "F(E): Electrical Force \nk: Coulombs Constant \nQ: Charge \nr: Distance"
+  },
+  {
+    "title": "Current",
+    "category": "Electricity",
+    "image": "e_current",
+    "description": "I: Current \nQ: Charge \nt: Time"
+  },
+  {
+    "title": "Electrical Voltage",
+    "category": "Electricity",
+    "image": "e_electricalvoltage",
+    "description": "U: Voltage \nE: Energy \nQ: Charge"
+  },
+  {
+    "title": "Ohms Law",
+    "category": "Electricity",
+    "image": "e_ohmslaw",
+    "description": "I: Current \nU: Voltage \nR: Resistance"
+  },
+  {
+    "title": "Electrical Effect",
+    "category": "Electricity",
+    "image": "e_electricaleffect",
+    "description": "P: Effect \nU: Voltage \nI: Current"
+  },
+  {
+    "title": "Electrical Field Strength",
+    "category": "Electricity",
+    "image": "e_electricalfieldstrenght",
+    "description": "E: Electrical Field Strength \nU: Voltage \nd: Distance"
+  },
+  {
+    "title": "Force Charge on Particle in Electric Field",
+    "category": "Electricity",
+    "image": "e_chargeparticle",
+    "description": "F(E): Electrical Force \nE: Electrical Field Strength \nQ: Charge Amount"
+  },
+  {
+    "title": "Equivalent Resistance (Series)",
+    "category": "Electricity",
+    "image": "e_seriesresistance",
+    "description": ""
+  },
+  {
+    "title": "Equivalent Resistance (Parallel)",
+    "category": "Electricity",
+    "image": "e_parallelresistance",
+    "description": ""
+  },
+  {
+    "title": "Magnetic Field around electrical conduct",
+    "category": "Magnetism and Induction",
+    "image": "e_magneticfieldelectricalconduct",
+    "description": "B: Magnetic Flow \nu(0): Permeability in vacuum \nI: current \na: distance from conduct"
+  },
+  {
+    "title": "Magnetic Field in flat coil",
+    "category": "Magnetism and Induction",
+    "image": "e_magneticfieldflat",
+    "description": "B: Magnetic Flow \nu(0): Permeability in vacuum \nI: current \nN: Amount of laps \nr: Radius of coil"
+  },
+  {
+    "title": "Magnetic Field in solenoid",
+    "category": "Magnetism and Induction",
+    "image": "e_magneticfieldsolenoid",
+    "description": "B: Magnetic Flow Density\nu(0): Permeability in vacuum \nI: current \na: Length of solenoid"
+  },
+  {
+    "title": "Power Effect on conductor in magnetic field",
+    "category": "Magnetism and Induction",
+    "image": "e_powereffectconductor",
+    "description": "F(B): Magnetic Force Density\nB: Flow \nI: current \nl: Length"
+  },
+  {
+    "title": "Power Effect on charged particle in magnetic field",
+    "category": "Magnetism and Induction",
+    "image": "e_powereffectcharged",
+    "description": "F(B): Magnetic Force \nB: Flow Fensity\nQ: Charge \nv: Velocity"
+  },
+  {
+    "title": "Magnetic Flow",
+    "category": "Magnetism and Induction ",
+    "image": "e_powereffectcharged",
+    "description": "o: Magnetic Flow \nB: Flow Density\nA: Area"
+  },
+  {
+    "title": "Induced Voltage (Moving Conductor)",
+    "category": "Magnetism and Induction",
+    "image": "e_inducedvoltagemoving",
+    "description": "U: Induced Voltage \nB: Flow Density\nl: Length \nv: Velocity"
+  },
+  {
+    "title": "Induced Voltage (Variable Magnetic Flow)",
+    "category": "Magnetism and Induction",
+    "image": "e_inducedvoltagevariable",
+    "description": "U: Induced Voltage \no: Change of magnetic flow\nt: Time Period"
+  },
+  {
+    "title": "Transformer",
+    "category": "Magnetism and Induction",
+    "image": "e_transformer",
+    "description": "U: Induced Voltage \nN: Rounds Count\nI: Current \np: Primary Side \ns: Secondary Side"
+  },
+  {
+    "title": "Photon Energy",
+    "category": "Atomic Physics",
+    "image": "e_photonenergy",
+    "description": "E(photon): Photon Energy \nh: Plancks Constant\nf: Frequency \nc: Speed of Light \nLambda: Wavelength"
+  },
+  {
+    "title": "Photoelectric Effect",
+    "category": "Atomic Physics",
+    "image": "e_photoelectriceffect",
+    "description": "E(photon): Photon Energy \nE(0): Exit-work\nE(k): Kinetic Energy"
+  },
+  {
+    "title": "Photon Momentum",
+    "category": "Atomic Physics",
+    "image": "e_photonmomentum",
+    "description": "p: Momentum \nh: Plancks Constant \nLambda: Wavelength"
+  },
+  {
+    "title": "Matter Wavelength (de Broglie)",
+    "category": "Atomic Physics",
+    "image": "e_matterwave",
+    "description": "Lambda: Wavelength \nh: Plancks Constant \nm: Mass \nv: Velocity"
+  },
+  {
+    "title": "Hydrogen's energy levels (Bohrs)",
+    "category": "Atomic Physics",
+    "image": "e_hydrogenenergylevels",
+    "description": "E(n): Energy level at orbital n \nn: Orbital Number"
+  },
+  {
+    "title": "Law of Decay",
+    "category": "Nuclear Physics",
+    "image": "e_lawofdecay",
+    "description": "N: Number of nucleus at time t at orbital n \nN(0): Number of nucleus at time 0 \nLambda: Decay Constant \nt: Time"
+  },
+  {
+    "title": "Half-Life",
+    "category": "Nuclear Physics",
+    "image": "e_halflife",
+    "description": "T(1/2): Half-life \nLambda: Decay Constant"
+  },
+  {
+    "title": "Activity #1",
+    "category": "Nuclear Physics",
+    "image": "e_activity1",
+    "description": "A: Activity \nlambda: Decay Constant \nN: Number of nucleus"
+  },
+  {
+    "title": "Activity #2",
+    "category": "Nuclear Physics",
+    "image": "e_activity2",
+    "description": "A: Activity at time 0 \nA(0): Activity at time 0 \nlambda: Decay Constant \nt: Time"
+  },
+  {
+    "title": "Absorbed Dose",
+    "category": "Nuclear Physics",
+    "image": "e_absorbeddose",
+    "description": "D: Absorbed Dose \nE: Energy \nm: Mass"
+  },
+  {
+    "title": "Equivalent Dose",
+    "category": "Nuclear Physics",
+    "image": "e_equivalentdose",
+    "description": "H: Equivalent Dose \nD: Absorbed Dose \nQ: Quality Factor"
+  },
+  {
+    "title": "Energy in Capacitor",
+    "category": "Electricity",
+    "image": "e_equivalentdose",
+    "description": ""
+  }
+]

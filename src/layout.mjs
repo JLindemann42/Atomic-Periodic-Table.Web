@@ -123,7 +123,7 @@ function navItems(site, items, active) {
       if (it.kind === 'header') return `<li class="nav-header" role="presentation">${esc(it.label)}</li>`;
       if (it.kind === 'separator') return '<li class="nav-sep" role="separator"></li>';
       const ic = it.icon ? icon(it.icon) : '<span class="icon icon-empty"></span>';
-      const soon = it.ready === false ? '<span class="soon">Soon</span>' : '';
+      const soon = it.ready === false ? '<span class="soon">Soon</span>' : it.pro ? '<span class="soon soon-pro">PRO</span>' : '';
       if (it.children) {
         const open = it.children.some((c) => c.path === active);
         return `<li class="nav-group${open ? ' open' : ''}">

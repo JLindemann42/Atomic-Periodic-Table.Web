@@ -223,10 +223,13 @@
   // ---------- Elements list filter (also handles ?q= from the search form) ----------
   var filter = $('[data-filter-for]');
   if (filter) {
-    var rows = $$('#' + filter.dataset.filterFor + ' tbody tr');
+    // Rows or cards with data-search; groups (e.g. an equation category) hide when nothing in them matches.
+    var rows = $$('#' + filter.dataset.filterFor + ' [data-search]');
+    var groups = $$('#' + filter.dataset.filterFor + ' .eq-category');
     var run = function () {
       var q = filter.value.trim().toLowerCase();
-      rows.forEach(function (r) { r.hidden = q && r.dataset.search.indexOf(q) < 0; });
+      rows.forEach(function (r) { r.hidden = Boolean(q) && r.dataset.search.indexOf(q) < 0; });
+      groups.forEach(function (g) { g.hidden = !$$('[data-search]', g).some(function (r) { return !r.hidden; }); });
     };
     filter.addEventListener('input', run);
     var q = new URLSearchParams(location.search).get('q');

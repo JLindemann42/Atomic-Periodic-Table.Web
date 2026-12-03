@@ -45,7 +45,11 @@ async function write(rel, content) {
 }
 
 const all = pages(site, elements);
-for (const page of all) await write(join(page.path, 'index.html'), layout(site, page));
+for (const page of all) {
+  await write(join(page.path, 'index.html'), layout(site, page));
+  // Extra files a page brings, e.g. a PRO table's content for /assets/pro/tables/.
+  for (const [rel, content] of Object.entries(page.files || {})) await write(rel, content);
+}
 
 // 404 page (GitHub Pages serves /404.html for unknown paths).
 await write(

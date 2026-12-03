@@ -38,6 +38,7 @@ const accountEl = $('[data-account]');
 const onProPage = Boolean($('[data-plan]'));
 const proRows = $$('[data-pro]');
 const notesEl = $('[data-notes]');
+const proTable = $('[data-pro-table]');
 const elementCode = $('[data-element-code]')?.dataset.elementCode || '';
 
 let fb = null; // loaded Firebase modules and instances
@@ -362,6 +363,7 @@ function render(state) {
   if (accountEl) renderAccount(state, signed);
   if (onProPage) renderProPage(signed, t);
   if (proRows.length || favBar) renderProRows(t);
+  if (proTable) renderProTable(t, Boolean(signed));
   if (notesEl || favBar) noteStatusIdle();
   if (favBar) renderFavoriteBar();
 }
@@ -508,6 +510,37 @@ function renderProPage(signed, t) {
       btn.href = url.toString();
     }
   });
+}
+
+/**
+ * A PRO table page: the gate panel ("Requires PRO-Version") for everyone without PRO, the table for Web PRO,
+ * Web PRO+ and PRO+ Ultimate, as the Windows app shows NoProContent unless SettingsStore.HasAnyPro.
+ */
+let proTableLoaded = false;
+async function renderProTable(t, signedIn) {
+  if (!proTable) return;
+  const gate = $('[data-pro-gate]', proTable);
+  const content = $('[data-pro-table-content]', proTable);
+  const signin = $('[data-pro-gate-signin]', proTable);
+  if (signin) signin.hidden = Boolean(signedIn);
+  if (t.rank < 1) {
+    gate.hidden = false;
+    content.hidden = true;
+    content.replaceChildren();
+    proTableLoaded = false;
+    return;
+  }
+  if (proTableLoaded) return;
+  try {
+    const res = await fetch(proTable.dataset.proTableSrc);
+    if (!res.ok) throw new Error(res.status);
+    content.innerHTML = await res.text(); // built by the site from its own data
+    content.hidden = false;
+    gate.hidden = true;
+    proTableLoaded = true;
+  } catch (e) {
+    console.warn('Could not load the table', e);
+  }
 }
 
 let proLoaded = false;

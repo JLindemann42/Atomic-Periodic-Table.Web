@@ -665,3 +665,71 @@ code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-siz
   .overview-top { grid-template-columns: 1fr; }
   .overview-desc { max-height: none; }
 }
+
+/* ---------- Tables pages ---------- */
+.table-intro { color: var(--text-2); max-width: 80ch; margin: 0 0 12px; }
+.soon-pro { color: #fff; background: linear-gradient(135deg, #0f6cbd, #8a3ffc); }
+.data-table td.num { font-variant-numeric: tabular-nums; }
+.data-table td.wrap { white-space: normal; overflow-wrap: anywhere; }
+.data-table .bar-col { width: 34%; min-width: 140px; }
+
+.iso-groups { display: grid; gap: 8px; }
+.iso-group { padding: 0; }
+.iso-group > summary { cursor: pointer; padding: 12px 16px; display: flex; gap: 10px; align-items: center; }
+.iso-group[open] > summary { border-bottom: 1px solid var(--card-stroke); }
+.iso-group .table-wrap { max-height: 420px; overflow: auto; }
+.iso-group > p { margin: 8px 16px 12px; }
+
+.ph-table td { white-space: nowrap; }
+.swatch-lg { display: inline-block; width: 16px; height: 16px; border-radius: 4px; vertical-align: -3px; margin-right: 6px; border: 1px solid var(--card-stroke-strong); }
+.swatch-clear { background: repeating-linear-gradient(45deg, transparent 0 3px, var(--card-stroke-strong) 3px 4px) !important; }
+
+.pot-bar, .range-bar { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--subtle-hover); }
+.pot-bar::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--text-3); }
+.pot-bar > span, .range-bar > span { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.pot-bar .neg { background: #e5484d; }
+.pot-bar .pos { background: #0090ff; }
+.range-bar > span { background: var(--accent); min-width: 3px; }
+
+.eq-category h2 { font-size: 18px; margin: 24px 0 8px; }
+.eq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.eq-card h3 { margin: 0 0 8px; font-size: 15px; }
+.eq-img { display: block; max-width: 100%; max-height: 90px; margin: 4px 0 10px; background: #fff; border-radius: 4px; padding: 4px; }
+.eq-vars { list-style: none; margin: 0; padding: 0; color: var(--text-2); font-size: 13px; display: grid; gap: 2px; }
+
+.ion-all summary { cursor: pointer; color: var(--accent-text); }
+.ion-all ol { margin: 6px 0 0; padding-left: 26px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.sol-legend { display: flex; justify-content: flex-start; margin: 0 0 12px; }
+.sol-table th, .sol-table td { text-align: center; padding: 6px; }
+.sol-table tbody th { text-align: left; white-space: nowrap; }
+.sol { display: inline-grid; place-items: center; min-width: 30px; height: 24px; border-radius: 4px; font-weight: 600; font-size: 12px; }
+.sol-S { background: color-mix(in srgb, #30a46c 30%, var(--card-solid)); }
+.sol-Ss { background: color-mix(in srgb, #f5d90a 35%, var(--card-solid)); }
+.sol-I { background: color-mix(in srgb, #e5484d 30%, var(--card-solid)); }
+.sol-none { color: var(--text-3); }
+
+/* PRO tables */
+.pro-gate { max-width: 560px; text-align: center; padding: 32px 24px; margin: 8px auto; }
+.pro-gate-icon { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 8px; border-radius: 50%; background: var(--subtle-hover); }
+.pro-gate-icon .icon { width: 26px; height: 26px; }
+.pro-gate h2 { margin: 0 0 6px; font-size: 20px; }
+.pro-gate p { color: var(--text-2); margin: 0 auto 16px; max-width: 46ch; }
+.pro-gate-actions { display: flex; gap: 8px; justify-content: center; margin: 0 !important; }
+.pro-table-section { margin-bottom: 12px; }
+.pro-table-section h2 { font-size: 18px; margin: 0 0 8px; }
+.nuc-legend { display: flex; justify-content: flex-start; margin: 0 0 12px; }
+.nuc-wrap { overflow-x: auto; }
+.nuclide-chart { display: block; width: 100%; min-width: 720px; height: auto; }
+.nuclide-chart rect:hover { stroke: var(--text); stroke-width: 0.8; }
+.geo-grid, .alloy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-items: start; }
+.geo-card > summary { cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.geo-card[open] > summary { margin-bottom: 10px; }
+.geo-card .props > div { grid-template-columns: minmax(120px, 44%) 1fr; }
+.alloy-card h2 { margin: 0 0 4px; font-size: 18px; }
+.alloy-card p { margin: 0 0 8px; }
+.emi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.emi-card { margin: 0; }
+.emi-card figcaption { margin-bottom: 8px; }
+.emi-card figcaption a { color: var(--text); text-decoration: none; }
+.emi-card img { display: block; width: 100%; border-radius: 4px; }

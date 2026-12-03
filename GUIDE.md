@@ -66,6 +66,7 @@ an internet connection (or see "Work offline" below).
 | The navigation pane (items, order, icons, hide/show) | `src/nav.mjs` |
 | The title bar, `<head>` tags, page frame shared by all pages | `src/layout.mjs` |
 | Icons | `src/icons.mjs` |
+| The Tables pages (and which are PRO) | `src/pages/tables.mjs`, data in `data/tables/` |
 | Plans: names, prices, feature lists, purchase links | `src/tiers.mjs` |
 | The PRO page | `src/pages/pro.mjs` |
 | The user page (laid out like Android's) | `src/pages/account.mjs` |
@@ -187,7 +188,28 @@ colours only work in English.
 
 ---
 
-## 7. Accounts, PRO memberships and sync
+## 7. Tables
+
+The Tables pages are ported from the Windows app. Their data comes from two places:
+
+- **Element data** (isotopes, ionization energies, nuclide chart, emission spectra), read at every build.
+- **Reference tables** in `data/tables/*.json` (pH indicators, electrochemical series, equations, solubility,
+  Poisson's ratio, constants, geology, alloys) and the equation images in `src/static/equations/`, imported from
+  the Windows app's `Atomic.Core/Models`. When those change in the apps, re-import and commit:
+
+  ```powershell
+  node scripts/import-tables.mjs <path to a clone of Atomic-Periodic-Table.Windows>
+  ```
+
+**PRO tables** are the ones the Windows app gates: Poisson's Ratio, Nuclide Table, Constants, Geology Table,
+Emission Spectrums and Alloys (marked PRO in the menu). Their pages show "Requires PRO-Version" with Get PRO and
+Sign in. The table itself is built into `/assets/pro/tables/{id}.html` and only loaded for Web PRO, Web PRO+ and
+PRO+ Ultimate, so it isn't in the page's HTML. To make a table free or PRO, change `pro: true` on it in
+`src/pages/tables.mjs` and in `src/nav.mjs`.
+
+---
+
+## 8. Accounts, PRO memberships and sync
 
 The website signs in to **the same Firebase project the Android and Windows apps sync with**
 (`atomic---periodic-table-41532`, using the Windows app's browser key), so a user has one account everywhere.
@@ -256,7 +278,7 @@ website already reads that lease and shows it as Web PRO / Web PRO+. Checkout re
 
 ---
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 | Problem | Fix |
 |---|---|

@@ -1,0 +1,408 @@
+[
+  {
+    "name": "Pi (π)",
+    "value": "3.14159265358979323846",
+    "unit": "-",
+    "info": "π",
+    "category": "mathematics"
+  },
+  {
+    "name": "Tau (τ)",
+    "value": "6.28318530717958647692",
+    "unit": "-",
+    "info": "τ",
+    "category": "mathematics"
+  },
+  {
+    "name": "Euler's number",
+    "value": "2.71828182845904523536",
+    "unit": "-",
+    "info": "e",
+    "category": "mathematics"
+  },
+  {
+    "name": "Euler's constant",
+    "value": "0.57721566490153286060",
+    "unit": "-",
+    "info": "γ",
+    "category": "mathematics"
+  },
+  {
+    "name": "Golden ratio",
+    "value": "1.61803398874989484820",
+    "unit": "-",
+    "info": "φ",
+    "category": "mathematics"
+  },
+  {
+    "name": "Catalan constant",
+    "value": "0.57721566490153286060",
+    "unit": "-",
+    "info": "C",
+    "category": "mathematics"
+  },
+  {
+    "name": "Square root of 2",
+    "value": "1.41421356237309504880",
+    "unit": "-",
+    "info": "√2",
+    "category": "mathematics"
+  },
+  {
+    "name": "Square root of 10",
+    "value": "3.16227766016837950288",
+    "unit": "-",
+    "info": "√10",
+    "category": "mathematics"
+  },
+  {
+    "name": "Speed of light",
+    "value": "299792458.0",
+    "unit": "ms^-1",
+    "info": "c",
+    "category": "physics"
+  },
+  {
+    "name": "Planck's constant",
+    "value": "6.626070040e-34",
+    "unit": "m^2*kg*s^-1",
+    "info": "h",
+    "category": "physics"
+  },
+  {
+    "name": "Gravitational constant",
+    "value": "6.67408e-11",
+    "unit": "m^3*kg^-1*s^-2",
+    "info": "G",
+    "category": "physics"
+  },
+  {
+    "name": "Avogadro's number",
+    "value": "6.02214076e23",
+    "unit": "mol^-1",
+    "info": "NA",
+    "category": "physics"
+  },
+  {
+    "name": "Elementary charge",
+    "value": "1.602176565e-19",
+    "unit": "C",
+    "info": "e",
+    "category": "physics"
+  },
+  {
+    "name": "Electron mass",
+    "value": "9.10938188e-31",
+    "unit": "kg",
+    "info": "me",
+    "category": "physics"
+  },
+  {
+    "name": "Proton mass",
+    "value": "1.67262158e-27",
+    "unit": "kg",
+    "info": "mp",
+    "category": "physics"
+  },
+  {
+    "name": "Neutron mass",
+    "value": "1.674927281e-27",
+    "unit": "kg",
+    "info": "mn",
+    "category": "physics"
+  },
+  {
+    "name": "Atomic mass unit",
+    "value": "1.660538782e-27",
+    "unit": "kg",
+    "info": "u",
+    "category": "physics"
+  },
+  {
+    "name": "Boltzmann constant",
+    "value": "1.38064852e-23",
+    "unit": "J*K^-1",
+    "info": "k",
+    "category": "physics"
+  },
+  {
+    "name": "Faraday constant",
+    "value": "96485.3399",
+    "unit": "C*mol^-1",
+    "info": "F",
+    "category": "physics"
+  },
+  {
+    "name": "Bohr magneton",
+    "value": "9.274009994e-24",
+    "unit": "J*T^-1",
+    "info": "μB",
+    "category": "physics"
+  },
+  {
+    "name": "Bohr radius",
+    "value": "5.2917721067e-11",
+    "unit": "m",
+    "info": "a₀",
+    "category": "physics"
+  },
+  {
+    "name": "Acceleration due to gravity",
+    "value": "9.80665",
+    "unit": "m*s^-2",
+    "info": "g",
+    "category": "physics"
+  },
+  {
+    "name": "Vacuum permittivity",
+    "value": "8.854187817e-12",
+    "unit": "F*m^-1",
+    "info": "ε₀",
+    "category": "physics"
+  },
+  {
+    "name": "Vacuum permeability",
+    "value": "1.2566370614e-06",
+    "unit": "H*m^-1",
+    "info": "μ₀",
+    "category": "physics"
+  },
+  {
+    "name": "Gas constant",
+    "value": "8.31446261815324",
+    "unit": "J*K^-1*mol^-1",
+    "info": "R",
+    "category": "physics"
+  },
+  {
+    "name": "Airport, Passenger",
+    "value": "10-20",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Apartment, Bedroom",
+    "value": "380-570",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Automobile service station, Vehicle",
+    "value": "30-60",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Automobile service station, Employee",
+    "value": "35-60",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Bar/ lounge, Seat",
+    "value": "45-95",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Bar/ lounge, Employee",
+    "value": "40-60",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Boarding house, Person",
+    "value": "95-250",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Conference center, Person",
+    "value": "40-60",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Department store, Restroom",
+    "value": "1300-2300",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Department store, Employee",
+    "value": "30-60",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Hotel, Guest",
+    "value": "150-230",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Hotel, Employee",
+    "value": "30-60",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Industrial building, Employee",
+    "value": "60-130",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Laundry (self-service), Machine",
+    "value": "1500-2100",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Laundry (self-service), Customer",
+    "value": "170-210",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Mobile home park, Mobile home",
+    "value": "470-570",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Motel with kitchen, Guest",
+    "value": "210-340",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Motel without kitchen, Guest",
+    "value": "190-290",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Office, Employee",
+    "value": "25-60",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Public restroom, User",
+    "value": "10-20",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Restaurant without bar, Customer",
+    "value": "25-40",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Restaurant with bar, Customer",
+    "value": "35-45",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Shopping center, Employee",
+    "value": "25-55",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Shopping center, Parking space",
+    "value": "5-10",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Theater, Seat",
+    "value": "10-15",
+    "unit": "L/(unit*d)",
+    "info": "Wastewater flow rate (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Ks",
+    "value": "25-100",
+    "unit": "mg/(L*BOD5)",
+    "info": "Growth constant for domestic wastewater (USA)",
+    "category": "water"
+  },
+  {
+    "name": "kd",
+    "value": "0-0.30",
+    "unit": "d^-1",
+    "info": "Growth constant for domestic wastewater (USA)",
+    "category": "water"
+  },
+  {
+    "name": "um",
+    "value": "1-8",
+    "unit": "d^-1",
+    "info": "Growth constant for domestic wastewater (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Y",
+    "value": "0.4-0.8",
+    "unit": "mg VSS/mg BOD5",
+    "info": "Growth constant for domestic wastewater (USA)",
+    "category": "water"
+  },
+  {
+    "name": "Trash racks",
+    "value": "40-150",
+    "unit": "mm",
+    "info": "Nomenclature of racks and screens",
+    "category": "water"
+  },
+  {
+    "name": "Bar racks, Coarse screens, Fine screens",
+    "value": "6-75",
+    "unit": "mm",
+    "info": "Nomenclature of racks and screens",
+    "category": "water"
+  },
+  {
+    "name": "Very fine screens",
+    "value": "0.25-1.5",
+    "unit": "mm",
+    "info": "Nomenclature of racks and screens",
+    "category": "water"
+  },
+  {
+    "name": "Micro-screens",
+    "value": "0.001-0.3",
+    "unit": "mm",
+    "info": "Nomenclature of racks and screens",
+    "category": "water"
+  }
+]

@@ -1,0 +1,200 @@
+[
+  {
+    "elementKey": "lithium",
+    "voltage": -3.04,
+    "charge": "+",
+    "symbol": "Li"
+  },
+  {
+    "elementKey": "caesium",
+    "voltage": -3.026,
+    "charge": "+",
+    "symbol": "Cs"
+  },
+  {
+    "elementKey": "rubidium",
+    "voltage": -2.98,
+    "charge": "+",
+    "symbol": "Rb"
+  },
+  {
+    "elementKey": "potassium",
+    "voltage": -2.931,
+    "charge": "+",
+    "symbol": "K"
+  },
+  {
+    "elementKey": "barium",
+    "voltage": -2.912,
+    "charge": "2+",
+    "symbol": "Ba"
+  },
+  {
+    "elementKey": "francium",
+    "voltage": -2.9,
+    "charge": "+",
+    "symbol": "Fr"
+  },
+  {
+    "elementKey": "strontium",
+    "voltage": -2.89,
+    "charge": "2+",
+    "symbol": "Sr"
+  },
+  {
+    "elementKey": "calcium",
+    "voltage": -2.868,
+    "charge": "2+",
+    "symbol": "Ca"
+  },
+  {
+    "elementKey": "sodium",
+    "voltage": -2.71,
+    "charge": "+",
+    "symbol": "Na"
+  },
+  {
+    "elementKey": "lanthanum",
+    "voltage": -2.379,
+    "charge": "3+",
+    "symbol": "La"
+  },
+  {
+    "elementKey": "magnesium",
+    "voltage": -2.372,
+    "charge": "2+",
+    "symbol": "Mg"
+  },
+  {
+    "elementKey": "praseodymium",
+    "voltage": -2.353,
+    "charge": "3+",
+    "symbol": "Pr"
+  },
+  {
+    "elementKey": "erbium",
+    "voltage": -2.331,
+    "charge": "3+",
+    "symbol": "Er"
+  },
+  {
+    "elementKey": "thorium",
+    "voltage": -1.899,
+    "charge": "4+",
+    "symbol": "Th"
+  },
+  {
+    "elementKey": "aluminium",
+    "voltage": -1.662,
+    "charge": "3+",
+    "symbol": "Al"
+  },
+  {
+    "elementKey": "manganese",
+    "voltage": -1.18,
+    "charge": "2+",
+    "symbol": "Mn"
+  },
+  {
+    "elementKey": "zinc",
+    "voltage": -0.7618,
+    "charge": "2+",
+    "symbol": "Zn"
+  },
+  {
+    "elementKey": "chromium",
+    "voltage": -0.74,
+    "charge": "3+",
+    "symbol": "Cr"
+  },
+  {
+    "elementKey": "iron",
+    "voltage": -0.44,
+    "charge": "2+",
+    "symbol": "Fe"
+  },
+  {
+    "elementKey": "cadmium",
+    "voltage": -0.403,
+    "charge": "2+",
+    "symbol": "Cd"
+  },
+  {
+    "elementKey": "cobalt",
+    "voltage": -0.28,
+    "charge": "2+",
+    "symbol": "Co"
+  },
+  {
+    "elementKey": "nickel",
+    "voltage": -0.25,
+    "charge": "2+",
+    "symbol": "Ni"
+  },
+  {
+    "elementKey": "tin",
+    "voltage": -0.13,
+    "charge": "2+",
+    "symbol": "Sn"
+  },
+  {
+    "elementKey": "lead",
+    "voltage": -0.126,
+    "charge": "2+",
+    "symbol": "Pb"
+  },
+  {
+    "elementKey": "antimony",
+    "voltage": 0.204,
+    "charge": "3+",
+    "symbol": "Sb"
+  },
+  {
+    "elementKey": "bismuth",
+    "voltage": 0.317,
+    "charge": "3+",
+    "symbol": "Bi"
+  },
+  {
+    "elementKey": "copper",
+    "voltage": 0.3419,
+    "charge": "2+",
+    "symbol": "Cu"
+  },
+  {
+    "elementKey": "silver",
+    "voltage": 0.7996,
+    "charge": "+",
+    "symbol": "Ag"
+  },
+  {
+    "elementKey": "mercury",
+    "voltage": 0.85,
+    "charge": "2+",
+    "symbol": "Hg"
+  },
+  {
+    "elementKey": "platinum",
+    "voltage": 1.188,
+    "charge": "2+",
+    "symbol": "Pt"
+  },
+  {
+    "elementKey": "chlorine",
+    "voltage": 1.36,
+    "charge": "-",
+    "symbol": "Cl"
+  },
+  {
+    "elementKey": "gold",
+    "voltage": 1.52,
+    "charge": "3+",
+    "symbol": "Au"
+  },
+  {
+    "elementKey": "fluorine",
+    "voltage": 2.87,
+    "charge": "-",
+    "symbol": "F"
+  }
+]

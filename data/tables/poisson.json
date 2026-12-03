@@ -1,0 +1,366 @@
+[
+  {
+    "name": "Andesite",
+    "start": 0.2,
+    "end": 0.35,
+    "type": "rock",
+    "symbol": "An"
+  },
+  {
+    "name": "Basalt",
+    "start": 0.1,
+    "end": 0.35,
+    "type": "rock",
+    "symbol": "Ba"
+  },
+  {
+    "name": "Claystone",
+    "start": 0.25,
+    "end": 0.4,
+    "type": "rock",
+    "symbol": "Cl"
+  },
+  {
+    "name": "Conglomerate",
+    "start": 0.1,
+    "end": 0.4,
+    "type": "rock",
+    "symbol": "Co"
+  },
+  {
+    "name": "Diabase",
+    "start": 0.1,
+    "end": 0.28,
+    "type": "rock",
+    "symbol": "Di"
+  },
+  {
+    "name": "Diorite",
+    "start": 0.2,
+    "end": 0.3,
+    "type": "rock",
+    "symbol": "Di"
+  },
+  {
+    "name": "Dolerite",
+    "start": 0.15,
+    "end": 0.35,
+    "type": "rock",
+    "symbol": "Do"
+  },
+  {
+    "name": "Dolomite",
+    "start": 0.1,
+    "end": 0.35,
+    "type": "rock",
+    "symbol": "Do"
+  },
+  {
+    "name": "Gneiss",
+    "start": 0.1,
+    "end": 0.3,
+    "type": "rock",
+    "symbol": "Gn"
+  },
+  {
+    "name": "Basalt",
+    "start": 0.1,
+    "end": 0.33,
+    "type": "rock",
+    "symbol": "Ba"
+  },
+  {
+    "name": "Granodiorite",
+    "start": 0.15,
+    "end": 0.25,
+    "type": "rock",
+    "symbol": "Gr"
+  },
+  {
+    "name": "Greywacke",
+    "start": 0.08,
+    "end": 0.23,
+    "type": "rock",
+    "symbol": "Gr"
+  },
+  {
+    "name": "Linestone",
+    "start": 0.1,
+    "end": 0.33,
+    "type": "rock",
+    "symbol": "Li"
+  },
+  {
+    "name": "Marble",
+    "start": 0.15,
+    "end": 0.3,
+    "type": "rock",
+    "symbol": "Ma"
+  },
+  {
+    "name": "Marl",
+    "start": 0.13,
+    "end": 0.33,
+    "type": "rock",
+    "symbol": "Ma"
+  },
+  {
+    "name": "Norite",
+    "start": 0.2,
+    "end": 0.25,
+    "type": "rock",
+    "symbol": "No"
+  },
+  {
+    "name": "Quartzite",
+    "start": 0.1,
+    "end": 0.33,
+    "type": "rock",
+    "symbol": "Qu"
+  },
+  {
+    "name": "Rock Salt",
+    "start": 0.05,
+    "end": 0.3,
+    "type": "rock",
+    "symbol": "Ro"
+  },
+  {
+    "name": "Sandstone",
+    "start": 0.05,
+    "end": 0.4,
+    "type": "rock",
+    "symbol": "Sa"
+  },
+  {
+    "name": "Shale",
+    "start": 0.05,
+    "end": 0.32,
+    "type": "rock",
+    "symbol": "Sh"
+  },
+  {
+    "name": "Silstone",
+    "start": 0.13,
+    "end": 0.35,
+    "type": "rock",
+    "symbol": "Si"
+  },
+  {
+    "name": "Tuff",
+    "start": 0.1,
+    "end": 0.28,
+    "type": "rock",
+    "symbol": "Tu"
+  },
+  {
+    "name": "Loose Sand",
+    "start": 0.2,
+    "end": 0.4,
+    "type": "soil",
+    "symbol": "Lo"
+  },
+  {
+    "name": "Medium dense Sand",
+    "start": 0.25,
+    "end": 0.4,
+    "type": "soil",
+    "symbol": "Me"
+  },
+  {
+    "name": "Dense Sand",
+    "start": 0.3,
+    "end": 0.45,
+    "type": "soil",
+    "symbol": "De"
+  },
+  {
+    "name": "Silty Sand",
+    "start": 0.2,
+    "end": 0.4,
+    "type": "soil",
+    "symbol": "Si"
+  },
+  {
+    "name": "Sand and Gravel",
+    "start": 0.15,
+    "end": 0.35,
+    "type": "soil",
+    "symbol": "Sa"
+  },
+  {
+    "name": "Saturated cohesive Soil",
+    "start": 0.5,
+    "end": 0.5,
+    "type": "soil",
+    "symbol": "Sa"
+  },
+  {
+    "name": "α-Cristobalite (SiO2)",
+    "start": -0.164,
+    "end": -0.164,
+    "type": "mineral",
+    "symbol": "α-"
+  },
+  {
+    "name": "Diamond (C)",
+    "start": 0.069,
+    "end": 0.069,
+    "type": "mineral",
+    "symbol": "Di"
+  },
+  {
+    "name": "α-Quartz (SiO2)",
+    "start": 0.079,
+    "end": 0.079,
+    "type": "mineral",
+    "symbol": "α-"
+  },
+  {
+    "name": "Periclase (MgO)",
+    "start": 0.182,
+    "end": 0.182,
+    "type": "mineral",
+    "symbol": "Pe"
+  },
+  {
+    "name": "Topaz (Al2(F,OH)2SiO4)",
+    "start": 0.221,
+    "end": 0.221,
+    "type": "mineral",
+    "symbol": "To"
+  },
+  {
+    "name": "Graphite (C)",
+    "start": 0.223,
+    "end": 0.223,
+    "type": "mineral",
+    "symbol": "Gr"
+  },
+  {
+    "name": "Sapphire (Al2O3)",
+    "start": 0.234,
+    "end": 0.234,
+    "type": "mineral",
+    "symbol": "Sa"
+  },
+  {
+    "name": "Magnesite (MgCO3)",
+    "start": 0.251,
+    "end": 0.251,
+    "type": "mineral",
+    "symbol": "Ma"
+  },
+  {
+    "name": "Halite (NaCl)",
+    "start": 0.253,
+    "end": 0.253,
+    "type": "mineral",
+    "symbol": "Ha"
+  },
+  {
+    "name": "Magnetite (Fe3O4)",
+    "start": 0.262,
+    "end": 0.262,
+    "type": "mineral",
+    "symbol": "Ma"
+  },
+  {
+    "name": "Galena (PbS)",
+    "start": 0.27,
+    "end": 0.27,
+    "type": "mineral",
+    "symbol": "Ga"
+  },
+  {
+    "name": "Anhydrite (CaSO4)",
+    "start": 0.273,
+    "end": 0.273,
+    "type": "mineral",
+    "symbol": "An"
+  },
+  {
+    "name": "Rutile (TiO2)",
+    "start": 0.278,
+    "end": 0.278,
+    "type": "mineral",
+    "symbol": "Ru"
+  },
+  {
+    "name": "Chromite (FeOCr2O3)",
+    "start": 0.28,
+    "end": 0.28,
+    "type": "mineral",
+    "symbol": "Ch"
+  },
+  {
+    "name": "Albite (NaAlSi3O8)",
+    "start": 0.285,
+    "end": 0.285,
+    "type": "mineral",
+    "symbol": "Al"
+  },
+  {
+    "name": "Fluorite (CaF2)",
+    "start": 0.289,
+    "end": 0.289,
+    "type": "mineral",
+    "symbol": "Fl"
+  },
+  {
+    "name": "Dolomite (CaMg(CO3)2)",
+    "start": 0.292,
+    "end": 0.292,
+    "type": "mineral",
+    "symbol": "Do"
+  },
+  {
+    "name": "Calcite (CaCO3)",
+    "start": 0.309,
+    "end": 0.309,
+    "type": "mineral",
+    "symbol": "Ca"
+  },
+  {
+    "name": "Sphalerite (ZnS)",
+    "start": 0.32,
+    "end": 0.32,
+    "type": "mineral",
+    "symbol": "Sp"
+  },
+  {
+    "name": "Uraninite (UO2)",
+    "start": 0.325,
+    "end": 0.325,
+    "type": "mineral",
+    "symbol": "Ur"
+  },
+  {
+    "name": "Gypsum (CaSO4 2H2O)",
+    "start": 0.336,
+    "end": 0.336,
+    "type": "mineral",
+    "symbol": "Gy"
+  },
+  {
+    "name": "Zincite (ZnO)",
+    "start": 0.353,
+    "end": 0.353,
+    "type": "mineral",
+    "symbol": "Zi"
+  },
+  {
+    "name": "Bunsenite (NiO)",
+    "start": 0.369,
+    "end": 0.369,
+    "type": "mineral",
+    "symbol": ""
+  },
+  {
+    "name": "Celestite (SrSO4)",
+    "start": 0.379,
+    "end": 0.379,
+    "type": "mineral",
+    "symbol": ""
+  }
+]
