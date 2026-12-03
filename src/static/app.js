@@ -221,20 +221,36 @@
   }
 
   // ---------- Elements list filter (also handles ?q= from the search form) ----------
-  var filter = $('[data-filter-for]');
-  if (filter) {
-    // Rows or cards with data-search; groups (e.g. an equation category) hide when nothing in them matches.
-    var rows = $$('#' + filter.dataset.filterFor + ' [data-search]');
-    var groups = $$('#' + filter.dataset.filterFor + ' .eq-category');
-    var run = function () {
-      var q = filter.value.trim().toLowerCase();
-      rows.forEach(function (r) { r.hidden = Boolean(q) && r.dataset.search.indexOf(q) < 0; });
-      groups.forEach(function (g) { g.hidden = !$$('[data-search]', g).some(function (r) { return !r.hidden; }); });
-    };
-    filter.addEventListener('input', run);
-    var q = new URLSearchParams(location.search).get('q');
-    if (q) { filter.value = q; run(); }
+  // A search box ([data-filter-for=listId]) and an optional Categories menu ([data-category-for=listId]) filter the
+  // rows with data-search / data-category in #listId. Delegated, so it also works for PRO tables loaded later.
+  var categories = {};
+  function runFilter(listId) {
+    var input = $('[data-filter-for="' + listId + '"]');
+    var q = input ? input.value.trim().toLowerCase() : '';
+    var cat = categories[listId] || '';
+    $$('#' + listId + ' [data-search]').forEach(function (r) {
+      r.hidden = (Boolean(q) && r.dataset.search.indexOf(q) < 0) || (Boolean(cat) && r.dataset.category !== cat);
+    });
   }
+  document.addEventListener('input', function (ev) {
+    var t = ev.target.closest && ev.target.closest('[data-filter-for]');
+    if (t) runFilter(t.dataset.filterFor);
+  });
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-category-for]');
+    if (!b) return;
+    var listId = b.dataset.categoryFor;
+    categories[listId] = b.dataset.category;
+    var menu = b.closest('.menu');
+    $$('[data-category-for]', menu).forEach(function (x) { x.setAttribute('aria-checked', String(x === b)); });
+    var label = menu.parentNode.querySelector('[data-category-label]');
+    if (label) label.textContent = b.dataset.category ? b.textContent : 'Categories';
+    closeMenus();
+    runFilter(listId);
+  });
+  var firstFilter = $('[data-filter-for]');
+  var q = new URLSearchParams(location.search).get('q');
+  if (firstFilter && q) { firstFilter.value = q; runFilter(firstFilter.dataset.filterFor); }
 
   // ---------- Settings ----------
   $$('[data-setting]').forEach(function (r) {

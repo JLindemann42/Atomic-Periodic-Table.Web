@@ -268,7 +268,7 @@ export function elementPage(site, el, elements) {
   const body = html`
   <article class="element" data-number="${el.number}" data-pro-src="${site.href(`assets/pro/${el.slug}.json`)}" data-element-code="${present(el.code) ? el.code : ''}">
     <div class="element-actions">
-      ${el.isotopes.length ? html`<a class="btn" href="#isotopes" data-action="open-isotopes">Isotopes</a>` : ''}
+      ${el.isotopes.length ? html`<a class="btn" href="${site.href(`tables/isotopes/${el.slug}/`)}">Isotopes</a>` : ''}
       ${present(e.wikilink) ? html`<a class="btn" href="${e.wikilink}" rel="noopener" target="_blank">Wikipedia</a>` : ''}
       <span class="spacer"></span>
       ${present(el.code) ? html`<button class="btn" type="button" data-action="open-notes" data-notes-button>${raw(icon('note'))}<span>Notes</span></button>` : ''}

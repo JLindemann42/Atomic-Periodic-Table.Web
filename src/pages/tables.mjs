@@ -1,12 +1,14 @@
-// The Tables pages, ported from the Windows app (AppRoutes' Tables group).
+// The Tables pages, ported from the Windows app (Atomic.App/Tables, IsotopePage, phPage, SolubilityPage) with the same
+// structure: a search box (and a Categories dropdown where Windows has one) above a list of card rows - a round
+// badge, a title and subtitle, a value and a chevron - and a details page behind each row, as Windows navigates to
+// IsotopeDetailsPage, IonizationDetailsPage, FormulasDetailsPage, PoissonDetailsPage, GeologyDetailsPage and
+// EmissionDetailsPage. pH-Indicators, Solubility and the Nuclide Table keep their own Windows layouts.
 //
-// Data: data/tables/*.json, imported from the Windows app's Atomic.Core/Models by scripts/import-tables.mjs, and
-// the element data (isotopes, ionization energies, nuclides, emission spectra).
+// Data: data/tables/*.json (scripts/import-tables.mjs, from the Windows app's Atomic.Core/Models) and the element data.
 //
-// PRO: the tables the Windows app gates with SettingsStore.HasAnyPro (Poisson's ratio, nuclide table, constants,
-// geology, emission spectrums, alloys) get a public page with an introduction and the "Requires PRO-Version" panel.
-// Their content is built into /assets/pro/tables/{id}.html, which account.js loads for users whose plan includes
-// PRO (Web PRO, Web PRO+ or PRO+ Ultimate), like the PRO values on element pages.
+// PRO: the tables Windows gates with SettingsStore.HasAnyPro (Poisson's ratio, nuclide table, constants, geology,
+// emission spectrums, alloys), and their details pages, show "Requires PRO-Version" with Get PRO Version. Their
+// content is built into /assets/pro/tables/... and loaded by account.js for Web PRO, Web PRO+ and PRO+ Ultimate.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,248 +19,454 @@ import { present } from '../data.mjs';
 const dataDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'tables');
 const load = (name) => JSON.parse(readFileSync(join(dataDir, `${name}.json`), 'utf8'));
 
-const titleCase = (s) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const titleCase = (s) => String(s).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const slugify = (s) =>
+  String(s)
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+/** Unique slugs for a list, adding -2, -3 to repeats (the Poisson table lists Basalt twice). */
+function slugs(items, name) {
+  const seen = {};
+  return items.map((it) => {
+    const base = slugify(name(it)) || 'item';
+    seen[base] = (seen[base] || 0) + 1;
+    return seen[base] === 1 ? base : `${base}-${seen[base]}`;
+  });
+}
 const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '+': '⁺', '-': '⁻' };
 const SUB = (d) => String.fromCharCode(0x2080 + Number(d));
-/** "SO4^2-" → "SO₄²⁻", as the Windows SolubilityData.Label does. */
+/** "SO4^2-" → "SO₄²⁻", as the Windows SolubilityData.Label. */
 function ion(s) {
   const [formula, charge = ''] = String(s).split('^');
   return formula.replace(/\d/g, SUB) + [...charge].map((c) => SUP[c] ?? c).join('');
 }
 
-function filterBox(id, placeholder) {
-  return html`<div class="filter-bar"><label for="${id}-filter">Filter</label>
-    <input id="${id}-filter" class="text-input" type="search" placeholder="${placeholder}" autocomplete="off" data-filter-for="${id}"></div>`;
+// ---------- Building blocks, as the Windows ListView rows ----------
+
+function toolbar(listId, categories) {
+  const menuId = `${listId}-categories`;
+  return html`<div class="table-toolbar">
+    ${categories
+      ? html`<div class="dropdown">
+          <button class="btn" type="button" data-action="toggle-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="${menuId}">
+            <span data-category-label>Categories</span>${raw(icon('chevron', 'icon chevron'))}</button>
+          <div class="menu" id="${menuId}" role="menu" hidden>
+            <button type="button" role="menuitemradio" aria-checked="true" data-category-for="${listId}" data-category="">All</button>
+            ${categories.map(([key, label]) => html`<button type="button" role="menuitemradio" aria-checked="false" data-category-for="${listId}" data-category="${key}">${label}</button>`)}
+          </div>
+        </div>`
+      : ''}
+    <label class="visually-hidden" for="${listId}-filter">Search</label>
+    <input id="${listId}-filter" class="text-input table-search" type="search" placeholder="Search..." autocomplete="off" data-filter-for="${listId}">
+  </div>`;
 }
 
-// ---------- Free tables ----------
+/** One card row. `href` makes it a link to a details page, with a chevron. */
+function row({ href, badge, title, subtitle, right, search, category, image }) {
+  const inner = html`${badge != null ? html`<span class="row-badge">${badge}</span>` : ''}
+    <span class="row-text"><span class="row-title">${title}</span>${subtitle != null ? html`<span class="row-sub">${subtitle}</span>` : ''}</span>
+    ${image || ''}
+    ${right != null ? html`<span class="row-right">${right}</span>` : ''}
+    ${href ? raw('<span class="row-chevron" aria-hidden="true">›</span>') : ''}`;
+  const attrs = { search: String(search ?? title).toLowerCase(), category: category ?? '' };
+  return href
+    ? html`<a class="list-row" href="${href}" data-search="${attrs.search}" data-category="${attrs.category}">${inner}</a>`
+    : html`<div class="list-row" data-search="${attrs.search}" data-category="${attrs.category}">${inner}</div>`;
+}
+
+const list = (id, rows) => html`<div class="row-list" id="${id}">${rows}</div>`;
+const backLink = (site, path, label) => html`<p class="details-back"><a href="${site.href(path)}">‹ ${label}</a></p>`;
+
+// ---------- Isotopes (IsotopePage → IsotopeDetailsPage) ----------
 
 function isotopes(site, elements) {
   const withIso = elements.filter((el) => el.isotopes.length);
-  const total = withIso.reduce((n, el) => n + el.isotopes.length, 0);
-  return html`
-    <p class="table-intro">${total} isotopes of ${withIso.length} elements: atomic number (Z), neutron number (N), half-life and decay mode.</p>
-    ${filterBox('isotope-list', 'Element, symbol or isotope')}
-    <div class="iso-groups" id="isotope-list">${withIso.map(
-      (el) => html`<details class="card iso-group" data-search="${`${el.number} ${el.symbol} ${el.name} ${el.isotopes.map((i) => i.name).join(' ')}`.toLowerCase()}">
-        <summary><span class="chip cat-${el.category.key}">${el.symbol}</span> <strong>${el.name}</strong> <span class="muted">${el.isotopes.length} isotopes</span></summary>
-        <div class="table-wrap"><table class="data-table">
-          <thead><tr><th scope="col">Isotope</th><th scope="col">Z</th><th scope="col">N</th><th scope="col">Half-life</th><th scope="col">Decay</th></tr></thead>
-          <tbody>${el.isotopes.map((i) => html`<tr><th scope="row">${i.name}</th><td>${i.z}</td><td>${i.n}</td><td>${value(i.halfLife)}</td><td>${value(i.decay)}</td></tr>`)}</tbody>
-        </table></div>
-        <p><a href="${site.href(`elements/${el.slug}/`)}">${el.name} element page →</a></p>
-      </details>`,
-    )}</div>`;
+  return html`${toolbar('isotope-list')}${list(
+    'isotope-list',
+    withIso.map((el) =>
+      row({
+        href: site.href(`tables/isotopes/${el.slug}/`),
+        badge: el.symbol,
+        title: el.name,
+        subtitle: String(el.number),
+        right: html`<span class="muted small">${el.isotopes.length} isotopes</span>`,
+        search: `${el.number} ${el.symbol} ${el.name}`,
+      }),
+    ),
+  )}`;
 }
 
-const SWATCH = { yellow: '#f5d90a', green: '#30a46c', blue: '#0090ff', red: '#e5484d', orange: '#f76b15', purple: '#8e4ec6', colorless: 'transparent', pink: '#e93d82' };
-const swatch = (c) => html`<span class="swatch-lg${c === 'colorless' ? ' swatch-clear' : ''}" style="${`background:${SWATCH[c] || c}`}"></span>`;
+function isotopeDetails(site, el) {
+  return html`${backLink(site, 'tables/isotopes/', 'Isotopes')}
+    <div class="iso-cards">${el.isotopes.map(
+      (i) => html`<article class="card iso-card">
+        <h2>${i.name}</h2>
+        <p><strong>Half-life:</strong> ${value(i.halfLife)}</p>
+        <p><strong>Mass:</strong> ${value(i.mass)}${present(i.decay) ? html` · <strong>Decay:</strong> ${value(i.decay)}` : ''}</p>
+        <div class="iso-counts">
+          <div><span>Protons</span><strong>${i.z}</strong></div>
+          <div><span>Neutrons</span><strong>${i.n}</strong></div>
+          <div><span>Nucleons</span><strong>${i.a}</strong></div>
+        </div>
+      </article>`,
+    )}</div>
+    <p><a class="btn" href="${site.href(`elements/${el.slug}/`)}">${el.name} element page</a></p>`;
+}
+
+// ---------- pH-Indicators (phPage: one card per indicator, gradient bar 0–14 with markers) ----------
+
+const PH_CARDS = [
+  {
+    title: 'Bromothymol Blue',
+    desc: 'Also known as bromothymol sulfone phthalein and BTB',
+    info: 'Bromothymol Blue, also known as bromothymol sulfone phthalein and BTB is mostly used in applications that require measuring substances that have relatively neutral pH of around 7. Common usage is measuring the presence of carbonic acid in liquid. Typically sold in solid form as the sodium salt of the acid indicator.',
+    stops: [['#ffe600', 0], ['#9eb22c', 0.43], ['#88bd44', 0.5], ['#0177a0', 0.75], ['#0032e7', 1]],
+    marks: [[100, 50, 'Acid', 'pH 0–6.0'], [300, 240, 'Neutral', 'pH 6.0-7.6'], [500, 450, 'Alkaline', 'pH 8–14']],
+  },
+  {
+    title: 'Universal Indicator',
+    desc: 'A solution made of several compounds',
+    info: 'A universal indicator is usually composed of water, 1-propanol, phenolphtalein, sodium hydroxide, methyl red, bromothymol blue, sodium bisuflite and thymol blue.',
+    stops: [['#ff2100', 0], ['#ffae00', 0.25], ['#00a600', 0.5], ['#2200ff', 0.75], ['#7000a0', 1]],
+    marks: [[100, 50, 'Acid', 'pH 0–6.0'], [300, 240, 'Neutral', 'pH 7.0'], [500, 450, 'Alkaline', 'pH 8–14']],
+  },
+  {
+    title: 'Methyl-orange',
+    info: 'Methyl Orange is frequently used in titration as it has a clear and distinct color variance at different pH values. Usually used in titration of strong acids in weak bases. Does not have a full spectrum of color change, but a sharp end point.',
+    stops: [['#f63136', 0], ['#ffff31', 0.35], ['#ffff31', 1]],
+    marks: [[40, 0, 'Acid', 'pH 0–3.1'], [145, 110, 'Neutral', 'pH 3.1-4.4'], [400, 335, 'Alkaline', 'pH 4.4–14']],
+  },
+  {
+    title: 'Congo Red',
+    info: "Congo Red is an organic compound and is an azo dye. Furthermore it's a water-soluble, resulting in a red colloidal solution and its solubility is greater in organic solvents.",
+    stops: [['#002ac1', 0], ['#672fda', 0.2], ['#ff0000', 0.4], ['#ff0000', 1]],
+    marks: [[40, 0, 'Acid', 'pH 0–3.0'], [150, 110, 'Neutral', 'pH 3.0-5.0'], [425, 350, 'Alkaline', 'pH 5.0–14']],
+  },
+];
 
 function phIndicators() {
-  const rows = load('indicators');
-  return html`
-    <p class="table-intro">The colour of common pH indicators in acidic, transition and basic solutions.</p>
-    <div class="table-wrap card"><table class="data-table ph-table">
-      <thead><tr><th scope="col">Indicator</th><th scope="col">Acidic</th><th scope="col">Transition</th><th scope="col">Basic</th></tr></thead>
-      <tbody>${rows.map(
-        (r) => html`<tr><th scope="row">${titleCase(r.name)}</th>
-          <td>${swatch(r.acidColor)} pH &lt; ${r.acid} <span class="muted">${r.acidColor}</span></td>
-          <td>${swatch(r.neutralColor)} pH ${r.neutral} <span class="muted">${r.neutralColor}</span></td>
-          <td>${swatch(r.alkaliColor)} pH &gt; ${r.alkali} <span class="muted">${r.alkaliColor}</span></td></tr>`,
-      )}</tbody>
-    </table></div>`;
+  return html`<div class="ph-cards">${PH_CARDS.map((c, k) => {
+    const gradient = `linear-gradient(90deg, ${c.stops.map(([col, o]) => `${col} ${o * 100}%`).join(', ')})`;
+    return html`<section class="card ph-card" aria-labelledby="ph-${k}">
+      <div class="ph-head">
+        <div><h2 id="ph-${k}">${c.title}</h2>${c.desc ? html`<p class="ph-desc">${c.desc}</p>` : ''}</div>
+        <details class="ph-info"><summary class="btn">Detailed information</summary><div class="ph-tip"><strong>Details:</strong> ${c.info}</div></details>
+      </div>
+      <div class="ph-scale">
+        <div class="ph-bar" style="${`background:${gradient}`}"></div>
+        <div class="ph-numbers">${[0, 2, 4, 6, 8, 10, 12, 14].map((n) => html`<span style="${`left:${(n / 14) * 100}%`}">${n}</span>`)}</div>
+        <div class="ph-marks">${c.marks.map(([x, lx, label, range], k) => html`<span class="ph-line" style="${`left:${(x / 600) * 100}%`}"></span><span class="ph-label${k === 1 && lx - c.marks[0][1] < 120 ? ' ph-label-low' : ''}" style="${`left:${(lx / 600) * 100}%`}"><strong>${label}</strong> (${range})</span>`)}</div>
+      </div>
+    </section>`;
+  })}</div>`;
 }
+
+// ---------- Electrochemical series (ElectrochemicalPage) ----------
 
 function electrochemical(site, elements) {
-  const rows = load('series');
   const bySlug = Object.fromEntries(elements.map((el) => [el.slug, el]));
-  const max = Math.max(...rows.map((r) => Math.abs(r.voltage)));
-  return html`
-    <p class="table-intro">Standard electrode potentials (E°, in volts, at 25 °C), most negative first. The more negative the
-    potential, the more readily the metal gives up electrons.</p>
-    <div class="table-wrap card"><table class="data-table series-table">
-      <thead><tr><th scope="col">Element</th><th scope="col">Ion</th><th scope="col">E° (V)</th><th scope="col" class="bar-col"><span class="visually-hidden">Potential</span></th></tr></thead>
-      <tbody>${rows.map((r) => {
-        const el = bySlug[r.elementKey];
-        const pct = (Math.abs(r.voltage) / max) * 50;
-        const bar = r.voltage < 0 ? `right:50%;width:${pct}%` : `left:50%;width:${pct}%`;
-        return html`<tr><th scope="row">${el ? html`<a href="${site.href(`elements/${el.slug}/`)}">${el.name}</a>` : r.elementKey}</th>
-          <td>${r.symbol}${ion('^' + r.charge)}</td><td class="num">${r.voltage.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')}</td>
-          <td class="bar-col"><span class="pot-bar"><span class="${r.voltage < 0 ? 'neg' : 'pos'}" style="${bar}"></span></span></td></tr>`;
-      })}</tbody>
-    </table></div>`;
+  return html`${toolbar('series-list')}${list(
+    'series-list',
+    load('series').map((r) => {
+      const el = bySlug[r.elementKey];
+      const name = el ? el.name : titleCase(r.elementKey);
+      return row({
+        href: el ? site.href(`elements/${el.slug}/`) : null,
+        badge: r.symbol,
+        title: name,
+        subtitle: `${r.voltage} V`,
+        right: html`<span class="row-value">${ion('^' + r.charge)}</span>`,
+        search: `${r.symbol} ${name} ${r.voltage}`,
+      });
+    }),
+  )}`;
 }
+
+// ---------- Equations (FormulasPage → FormulasDetailsPage) ----------
+
+function equationData() {
+  const rows = load('equations').map((r) => ({ ...r, category: r.category.trim() }));
+  const s = slugs(rows, (r) => r.title);
+  return rows.map((r, k) => ({ ...r, slug: s[k] }));
+}
+const EQ_CATEGORIES = ['General', 'Mechanics', 'Thermodynamics', 'Wavelengths', 'Electricity', 'Magnetism and Induction', 'Nuclear Physics', 'Atomic Physics', 'Theory of Relativity'];
 
 function equations(site) {
-  const rows = load('equations').map((r) => ({ ...r, category: r.category.trim() }));
-  const cats = [...new Set(rows.map((r) => r.category))];
-  return html`
-    <p class="table-intro">${rows.length} physics and chemistry equations with the meaning of each symbol.</p>
-    ${filterBox('equation-list', 'Equation or category')}
-    <div id="equation-list">${cats.map(
-      (c) => html`<section class="eq-category" aria-label="${c}"><h2>${c}</h2>
-        <div class="eq-grid">${rows
-          .filter((r) => r.category === c)
-          .map(
-            (r) => html`<article class="card eq-card" data-search="${`${r.title} ${r.category}`.toLowerCase()}">
-              <h3>${r.title}</h3>
-              <img class="eq-img" src="${site.href(`assets/equations/${r.image}.png`)}" alt="${`${r.title} equation`}" loading="lazy" decoding="async" onerror="this.hidden=true">
-              <ul class="eq-vars" role="list">${r.description.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => html`<li>${l}</li>`)}</ul>
-            </article>`,
-          )}</div></section>`,
-    )}</div>`;
+  const rows = equationData();
+  const cats = EQ_CATEGORIES.filter((c) => rows.some((r) => r.category === c)).concat([...new Set(rows.map((r) => r.category))].filter((c) => !EQ_CATEGORIES.includes(c)));
+  return html`${toolbar('equation-list', cats.map((c) => [slugify(c), c]))}${list(
+    'equation-list',
+    rows.map((r) =>
+      row({
+        href: site.href(`tables/equations/${r.slug}/`),
+        title: r.title,
+        subtitle: r.category,
+        image: html`<img class="row-eq" src="${site.href(`assets/equations/${r.image}.png`)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`,
+        right: html`<span class="muted small">Details</span>`,
+        search: `${r.title} ${r.category}`,
+        category: slugify(r.category),
+      }),
+    ),
+  )}`;
 }
 
-function ionization(site, elements) {
-  const rows = elements.filter((el) => el.ionizationEnergies.length);
-  return html`
-    <p class="table-intro">The energy needed to remove each successive electron, in electronvolts. Open an element for all of its ionization energies.</p>
-    ${filterBox('ion-list', 'Element or symbol')}
-    <div class="table-wrap card"><table class="data-table" id="ion-list">
-      <thead><tr><th scope="col">#</th><th scope="col">Element</th><th scope="col">1st</th><th scope="col">2nd</th><th scope="col">3rd</th><th scope="col">All</th></tr></thead>
-      <tbody>${rows.map(
-        (el) => html`<tr data-search="${`${el.number} ${el.symbol} ${el.name}`.toLowerCase()}"><td>${el.number}</td>
-          <th scope="row"><a href="${site.href(`elements/${el.slug}/`)}">${el.name}</a></th>
-          ${[0, 1, 2].map((k) => html`<td class="num">${value(el.ionizationEnergies[k])}</td>`)}
-          <td><details class="ion-all"><summary>${el.ionizationEnergies.length}</summary><ol>${el.ionizationEnergies.map((v) => html`<li>${value(v)}</li>`)}</ol></details></td></tr>`,
-      )}</tbody>
-    </table></div>`;
+function equationDetails(site, r) {
+  return html`${backLink(site, 'tables/equations/', 'Equations')}
+    <section class="card details-card">
+      <h2>${r.title}</h2>
+      <p class="muted">${r.category}</p>
+      <img class="details-eq" src="${site.href(`assets/equations/${r.image}.png`)}" alt="${`${r.title} equation`}" onerror="this.remove()">
+      <ul class="details-lines" role="list">${r.description.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => html`<li>${l}</li>`)}</ul>
+    </section>`;
 }
+
+// ---------- Ionization energies (IonizationPage → IonizationDetailsPage) ----------
+
+const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+
+function ionization(site, elements) {
+  return html`${toolbar('ion-list')}${list(
+    'ion-list',
+    elements
+      .filter((el) => el.ionizationEnergies.length)
+      .map((el) =>
+        row({
+          href: site.href(`tables/ionization-energies/${el.slug}/`),
+          badge: el.symbol,
+          title: el.name,
+          subtitle: String(el.number),
+          right: html`<span class="muted small">${text(el.ionizationEnergies[0])}</span>`,
+          search: `${el.number} ${el.symbol} ${el.name}`,
+        }),
+      ),
+  )}`;
+}
+
+function ionizationDetails(site, el) {
+  return html`${backLink(site, 'tables/ionization-energies/', 'Ionization Energies')}
+    <section class="card details-card">
+      <h2>Ionization Energies:</h2>
+      <ol class="details-list" role="list">${el.ionizationEnergies.map((v, k) => html`<li><span class="muted">${ordinal(k + 1)}</span> ${value(v)}</li>`)}</ol>
+    </section>
+    <p><a class="btn" href="${site.href(`elements/${el.slug}/`)}">${el.name} element page</a></p>`;
+}
+
+// ---------- Solubility (SolubilityPage: 64×48 cells, legend on the right) ----------
 
 function solubility() {
   const { anions, columns } = load('solubility');
-  const word = { S: 'Soluble', Ss: 'Slightly soluble', I: 'Insoluble' };
-  return html`
-    <p class="table-intro">Solubility of common ionic compounds in water at room temperature.</p>
-    <ul class="legend sol-legend" role="list">
-      <li><span class="sol sol-S">S</span> Soluble</li><li><span class="sol sol-Ss">Ss</span> Slightly soluble</li>
-      <li><span class="sol sol-I">I</span> Insoluble</li><li><span class="sol sol-none">—</span> Does not exist or reacts with water</li>
+  const word = { S: 'soluble', Ss: 'slightly soluble', I: 'insoluble' };
+  const cell = (code) => (word[code] ? html`<td class="sol sol-${code}" title="${word[code]}">${code}</td>` : html`<td class="sol sol-none" title="does not exist">—</td>`);
+  return html`<div class="sol-layout">
+    <div class="sol-scroll"><table class="sol-grid">
+      <thead><tr><th class="sol-corner"></th>${columns.map((c) => html`<th class="sol-head">${ion(c.cation)}</th>`)}</tr></thead>
+      <tbody>${anions.map((a, k) => html`<tr><th class="sol-head">${ion(a)}</th>${columns.map((c) => cell(c.values[k]))}</tr>`)}</tbody>
+    </table></div>
+    <ul class="sol-legend" role="list">
+      <li><span class="sol sol-S">S</span>Soluble</li>
+      <li><span class="sol sol-Ss">Ss</span>Slightly soluble</li>
+      <li><span class="sol sol-I">I</span>Insoluble</li>
+      <li><span class="sol sol-none">—</span>Does not exist</li>
     </ul>
-    <div class="table-wrap card"><table class="data-table sol-table">
-      <thead><tr><th scope="col"><span class="visually-hidden">Anion</span></th>${columns.map((c) => html`<th scope="col">${ion(c.cation)}</th>`)}</tr></thead>
-      <tbody>${anions.map(
-        (a, k) => html`<tr><th scope="row">${ion(a)}</th>${columns.map((c) => {
-          const v = c.values[k];
-          return word[v]
-            ? html`<td><span class="sol sol-${v}" title="${`${ion(c.cation)} + ${ion(a)}: ${word[v]}`}">${v}</span></td>`
-            : html`<td><span class="sol sol-none" title="${`${ion(c.cation)} + ${ion(a)}: does not exist`}">—</span></td>`;
-        })}</tr>`,
-      )}</tbody>
-    </table></div>`;
+  </div>`;
 }
 
-// ---------- PRO tables (content goes into /assets/pro/tables/{id}.html) ----------
+// ---------- PRO: Poisson's ratio (PoissonPage → PoissonDetailsPage) ----------
 
-function poisson() {
+function poissonData() {
   const rows = load('poisson');
-  const groups = [['rock', 'Rocks'], ['soil', 'Soils'], ['mineral', 'Minerals']];
-  return html`${groups.map(
-    ([type, label]) => html`<section class="card pro-table-section"><h2>${label}</h2>
-      <div class="table-wrap"><table class="data-table">
-        <thead><tr><th scope="col">Name</th><th scope="col">Symbol</th><th scope="col">Poisson's ratio</th><th scope="col" class="bar-col"><span class="visually-hidden">Range</span></th></tr></thead>
-        <tbody>${rows
-          .filter((r) => r.type === type)
-          .map(
-            (r) => html`<tr><th scope="row">${r.name}</th><td>${r.symbol}</td><td class="num">${r.start === r.end ? r.start : `${r.start} – ${r.end}`}</td>
-              <td class="bar-col"><span class="range-bar"><span style="${`left:${r.start * 200}%;width:${Math.max(1, (r.end - r.start) * 200)}%`}"></span></span></td></tr>`,
-          )}</tbody>
-      </table></div></section>`,
-  )}<p class="muted small">The bar spans Poisson's ratio from 0 to 0.5.</p>`;
+  const s = slugs(rows, (r) => r.name);
+  return rows.map((r, k) => ({ ...r, slug: s[k] }));
+}
+const POISSON_CATS = [['rock', 'Rock'], ['soil', 'Soil'], ['mineral', 'Mineral']];
+
+function poisson(site) {
+  return html`${toolbar('poisson-list', POISSON_CATS)}${list(
+    'poisson-list',
+    poissonData().map((r) =>
+      row({
+        href: site.href(`tables/poissons-ratio/${r.slug}/`),
+        badge: r.symbol,
+        title: r.name,
+        subtitle: html`${r.start} - ${r.end} · ${titleCase(r.type)}`,
+        search: `${r.name} ${r.symbol} ${r.type}`,
+        category: r.type,
+      }),
+    ),
+  )}`;
 }
 
+function poissonDetails(site, r) {
+  return html`${backLink(site, 'tables/poissons-ratio/', "Poisson's Ratio")}
+    <section class="card details-card">
+      <h2>${r.name}</h2>
+      <p class="details-big">Poisson's ratio: ${r.start} - ${r.end}</p>
+      <p class="muted">${titleCase(r.type)} · ${r.symbol}</p>
+      <div class="poisson-scale">
+        <div class="poisson-bar"><span style="${`left:${r.start * 200}%;width:${Math.max(1, (r.end - r.start) * 200)}%`}"></span></div>
+        <div class="poisson-ticks">${[0.05, 0.15, 0.25, 0.35, 0.45].map((t) => html`<span style="${`left:${t * 200}%`}">${t}</span>`)}</div>
+      </div>
+    </section>`;
+}
+
+// ---------- PRO: Nuclide table (NuclidePage: blocks on a canvas, info panel) ----------
+
+// Colours and symbols as NuclidePage.GetDecayColor / GetChargeSymbol.
 const DECAY = [
-  ['b-', 'β⁻', '#cd5c5c', /^(B-|2B-)$/],
-  ['b+', 'β⁺', '#90ee90', /^B\+$/],
-  ['ec', 'Electron capture', '#20b2aa', /^(EC|2EC|ε|e-? ?capture)$/i],
-  ['alpha', 'α', '#ffd700', /^(α|alpha|a)$/i],
-  ['p', 'Proton emission', '#add8e6', /^\d?p$/],
-  ['n', 'Neutron emission', '#daa520', /^\d?n$/],
-  ['sf', 'Spontaneous fission', '#ffb6c1', /^SF$/],
-  ['stable', 'Stable', '#d3d3d3', /stable/i],
+  ['bm', 'β⁻', 'Beta decay (β⁻)', /^(B-|2B-)$/],
+  ['bp', 'β⁺', 'Beta decay (β⁺)', /^B\+$/],
+  ['ec', 'ε', 'Electron capture', /^(EC|2EC|ε|e-? ?capture)$/i],
+  ['al', 'α', 'Alpha decay (α)', /^(α|alpha|a)$/i],
+  ['pe', 'p', 'Proton emission', /^\d?p$/],
+  ['ne', 'n', 'Neutron emission', /^\d?n$/],
+  ['sf', 'SF', 'Spontaneous fission', /^SF$/],
+  ['st', '', 'Stable', /stable/i],
 ];
-const decayOf = (d) => DECAY.find(([, , , re]) => re.test(String(d || '').trim())) || ['other', 'Other / unknown', '#778899'];
+const decayOf = (d) => DECAY.find(([, , , re]) => re.test(String(d || '').trim())) || ['ot', '?', 'Other / unknown'];
 
 function nuclide(site, elements) {
-  const cells = [];
+  const B = 64; // block, as IsotopeBlockWidth/Height
+  const G = 4; // spacing
   let maxN = 0;
+  const blocks = [];
   for (const el of elements) {
     for (const i of el.isotopes) {
       const z = Number(i.z);
       const n = Number(i.n);
       if (!Number.isFinite(z) || !Number.isFinite(n)) continue;
       maxN = Math.max(maxN, n);
-      cells.push({ z, n, i, el, d: decayOf(i.decay) });
+      const d = decayOf(i.decay);
+      blocks.push(
+        `<i class="nb d-${d[0]}" style="left:${n * (B + G)}px;top:${(z - 1) * (B + G)}px" title="${esc(`${i.name} (${el.name}) · Z ${z}, N ${n} · ${text(i.halfLife) || '—'} · ${d[2]}`)}"><b>${esc(i.a)}</b>${esc(el.symbol)}<s>${d[1]}</s></i>`,
+      );
     }
   }
-  const s = 6; // cell size in SVG units
-  const w = (maxN + 1) * s;
-  const h = 119 * s;
-  return html`
-    <ul class="legend nuc-legend" role="list">${DECAY.concat([['other', 'Other / unknown', '#778899']]).map(
-      ([, label, color]) => html`<li><span class="swatch" style="${`background:${color};border-color:${color}`}"></span>${label}</li>`,
-    )}</ul>
-    <div class="card nuc-wrap">
-      <svg class="nuclide-chart" viewBox="${`0 0 ${w} ${h}`}" role="img" aria-label="${`Chart of ${cells.length} nuclides: proton number against neutron number, coloured by decay mode`}">
-        ${raw(
-          cells
-            .map(({ z, n, i, el, d }) => `<rect x="${n * s}" y="${(118 - z) * s}" width="${s - 0.6}" height="${s - 0.6}" fill="${d[2]}"><title>${esc(i.name)} (${esc(el.name)}) · Z ${z}, N ${n} · ${esc(text(i.halfLife) || '—')} · ${esc(d[1])}</title></rect>`)
-            .join(''),
-        )}
-      </svg>
-      <p class="muted small">Horizontal: neutrons (N). Vertical: protons (Z). Hover a square for the isotope, half-life and decay mode.</p>
+  const w = (maxN + 1) * (B + G);
+  const h = 118 * (B + G);
+  return html`<div class="nuc-toolbar">
+      <details class="nuc-info"><summary class="btn">Show info</summary>
+        <div class="card nuc-legend">
+          <strong>Nuclide Table Info</strong>
+          ${DECAY.concat([['ot', '?', 'Other / unknown']]).map(([k, sym, label]) => html`<span><i class="sw d-${k}"></i>${sym ? `${sym}: ` : 'Grey: '}${label}</span>`)}
+          <span class="muted">Horizontal: neutrons (N). Down: protons (Z). Top right: mass number.</span>
+        </div>
+      </details>
+    </div>
+    <div class="nuc-scroll" tabindex="0" aria-label="${`Chart of ${blocks.length} nuclides`}">
+      <div class="nuc-canvas" style="${`width:${w}px;height:${h}px`}">${raw(blocks.join(''))}</div>
     </div>`;
 }
 
+// ---------- PRO: Constants (ConstantsPage: name + symbol left, value + unit right) ----------
+
+const CONST_CATS = [['physics', 'Physics'], ['mathematics', 'Math'], ['water', 'Water']];
 function constants() {
-  const rows = load('constants');
-  const groups = [...new Set(rows.map((r) => r.category))];
-  return html`${groups.map(
-    (g) => html`<section class="card pro-table-section"><h2>${titleCase(g)}</h2>
-      <div class="table-wrap"><table class="data-table">
-        <thead><tr><th scope="col">Constant</th><th scope="col">Symbol</th><th scope="col">Value</th><th scope="col">Unit</th></tr></thead>
-        <tbody>${rows
-          .filter((r) => r.category === g)
-          .map((r) => html`<tr><th scope="row">${r.name}</th><td>${r.info}</td><td class="num wrap">${value(r.value)}</td><td>${r.unit === '-' ? '—' : value(r.unit)}</td></tr>`)}</tbody>
-      </table></div></section>`,
+  return html`${toolbar('constant-list', CONST_CATS)}${list(
+    'constant-list',
+    load('constants').map((r) =>
+      row({
+        title: r.name,
+        subtitle: r.info,
+        right: html`<span class="const-value">${value(r.value)}</span><span class="row-sub">${r.unit === '-' ? '' : value(r.unit)}</span>`,
+        search: `${r.name} ${r.info} ${r.category}`,
+        category: r.category,
+      }),
+    ),
   )}`;
 }
 
-function geology() {
+// ---------- PRO: Geology (GeologyPage → GeologyDetailsPage) ----------
+
+function geologyData() {
   const rows = load('geology');
-  const fields = [
-    ['Type', 'type'], ['Group', 'group'], ['Color', 'color'], ['Streak', 'streak'], ['Crystal system', 'crystal'],
-    ['Hardness (Mohs)', 'hardness'], ['Luster', 'luster'], ['Density', 'density'], ['Magnetism', 'magnetism'],
-    ['Reaction with hydrochloric acid', 'hydrochloride'],
-  ];
-  return html`<div class="geo-grid">${rows.map(
-    (r) => html`<details class="card geo-card"><summary><strong>${r.name}</strong> <span class="muted">${r.type} · ${r.group}</span></summary>
-      <dl class="props">${fields.map(([k, f]) => (present(r[f]) ? html`<div><dt>${k}</dt><dd>${value(r[f])}</dd></div>` : ''))}</dl></details>`,
-  )}</div>`;
+  const s = slugs(rows, (r) => r.name);
+  return rows.map((r, k) => ({ ...r, slug: s[k] }));
+}
+const GEO_CATS = [['mineral', 'Mineral'], ['rock', 'Rocks'], ['soil', 'Soils']];
+
+function geology(site) {
+  return html`${toolbar('geology-list', GEO_CATS)}${list(
+    'geology-list',
+    geologyData().map((r) =>
+      row({
+        href: site.href(`tables/geology/${r.slug}/`),
+        badge: r.name.slice(0, 2),
+        title: r.name,
+        subtitle: r.type,
+        right: html`<span class="muted small">Details</span>`,
+        search: `${r.name} ${r.type} ${r.group}`,
+        category: String(r.type).toLowerCase(),
+      }),
+    ),
+  )}`;
 }
 
-function emission(site, elements) {
-  return html`<div class="emi-grid">${elements.map(
-    (el) => html`<figure class="card emi-card"><figcaption><a href="${site.href(`elements/${el.slug}/`)}"><strong>${el.symbol}</strong> ${el.name}</a></figcaption>
-      <img src="${site.config.emissionSpectrumUrl(el.symbol)}" alt="${`Emission spectrum of ${el.name}`}" loading="lazy" decoding="async" onerror="this.closest('figure').hidden=true"></figure>`,
-  )}</div>`;
+function geologyDetails(site, r) {
+  const fields = [
+    ['Type', 'type'], ['Group', 'group'], ['Color', 'color'], ['Streak', 'streak'], ['Crystal Structure', 'crystal'],
+    ['Hardness', 'hardness'], ['Luster', 'luster'], ['Density', 'density'], ['Magnetism', 'magnetism'], ['Hydrochloride', 'hydrochloride'],
+  ];
+  return html`${backLink(site, 'tables/geology/', 'Geology Table')}
+    <section class="card details-card">
+      <h2>${r.name}</h2>
+      <ul class="details-lines geo-lines" role="list">${fields.filter(([, f]) => present(r[f])).map(([k, f]) => html`<li>- <strong>${k}:</strong> ${value(r[f])}</li>`)}</ul>
+    </section>`;
 }
+
+// ---------- PRO: Emission spectrums (EmissionPage → EmissionDetailsPage) ----------
+
+function emission(site, elements) {
+  return html`${toolbar('emission-list')}${list(
+    'emission-list',
+    elements.map((el) =>
+      row({
+        href: site.href(`tables/emission-spectrums/${el.slug}/`),
+        badge: el.symbol,
+        title: el.name,
+        image: html`<img class="row-spectrum" src="${site.config.emissionSpectrumUrl(el.symbol)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.list-row').hidden=true">`,
+        right: html`<span class="muted small">Detail View</span>`,
+        search: `${el.number} ${el.symbol} ${el.name}`,
+      }),
+    ),
+  )}`;
+}
+
+function emissionDetails(site, el) {
+  return html`${backLink(site, 'tables/emission-spectrums/', 'Emission Spectrums')}
+    <section class="card details-card">
+      <h2>Emission Spectrum: ${el.name}</h2>
+      <p>Wavelength range: 380-720 nm</p>
+      <p>Wavelength in: Vacuum</p>
+      <img class="details-spectrum" src="${site.config.emissionSpectrumUrl(el.symbol)}" alt="${`Emission spectrum of ${el.name}`}" onerror="this.replaceWith(Object.assign(document.createElement('p'),{textContent:'No emission spectrum available.'}))">
+      <div class="spectrum-axis">${['400', '500', '600', '700'].map((nm) => html`<strong style="${`left:${((Number(nm) - 380) / 340) * 100}%`}">${nm} (nm)</strong>`)}</div>
+    </section>
+    <p><a class="btn" href="${site.href(`elements/${el.slug}/`)}">${el.name} element page</a></p>`;
+}
+
+// ---------- PRO: Alloys (AlloyPage: search, name + composition) ----------
 
 function alloys(site, elements) {
   const bySlug = Object.fromEntries(elements.map((el) => [el.slug, el]));
-  return html`<div class="alloy-grid">${load('alloys').map((a) => {
+  return html`${toolbar('alloy-list')}<div class="row-list" id="alloy-list">${load('alloys').map((a) => {
     const base = bySlug[a.base];
-    return html`<article class="card alloy-card"><h2>${a.name}</h2>
-      <p class="muted">${a.composition}${base ? html` · based on <a href="${site.href(`elements/${base.slug}/`)}">${base.name}</a>` : ''}</p>
-      <p>${a.description}</p>
-      ${a.wiki ? html`<p class="source"><a href="${a.wiki}" rel="noopener" target="_blank">Wikipedia${raw(icon('external', 'icon icon-inline'))}</a></p>` : ''}</article>`;
+    return html`<details class="list-row alloy-row" data-search="${`${a.name} ${a.composition} ${a.base}`.toLowerCase()}" data-category="">
+      <summary><span class="row-badge">${base ? base.symbol : a.name.slice(0, 2)}</span>
+        <span class="row-text"><span class="row-title">${a.name}</span><span class="row-sub">${a.composition}</span></span>
+        <span class="row-chevron" aria-hidden="true">›</span></summary>
+      <div class="alloy-body"><p>${a.description}</p>
+        <p>${base ? html`<a href="${site.href(`elements/${base.slug}/`)}">${base.name}</a> · ` : ''}${a.wiki ? html`<a href="${a.wiki}" rel="noopener" target="_blank">Wikipedia${raw(icon('external', 'icon icon-inline'))}</a>` : ''}</p></div>
+    </details>`;
   })}</div>`;
 }
 
 // ---------- Pages ----------
 
 const TABLES = [
-  { id: 'isotopes', title: 'Isotopes', render: isotopes, description: 'Every known isotope of all 118 elements with half-life and decay mode.' },
-  { id: 'ph-indicators', title: 'pH-Indicators', render: phIndicators, description: 'Colours of common pH indicators in acidic and basic solutions.' },
+  { id: 'isotopes', title: 'Isotopes', render: isotopes, description: 'Every known isotope of all 118 elements with half-life, mass and decay mode.' },
+  { id: 'ph-indicators', title: 'pH-Indicators', render: phIndicators, description: 'Colour ranges of bromothymol blue, universal indicator, methyl orange and congo red across pH 0–14.' },
   { id: 'electrochemical-series', title: 'Electrochemical Series', render: electrochemical, description: 'Standard electrode potentials of the elements, most negative first.' },
   { id: 'equations', title: 'Equations', render: equations, description: 'Physics and chemistry equations with the meaning of every symbol.' },
   { id: 'ionization-energies', title: 'Ionization Energies', render: ionization, description: 'Successive ionization energies of the elements in electronvolts.' },
@@ -273,12 +481,11 @@ const TABLES = [
 
 export const TABLE_PATH = (id) => `tables/${id}/`;
 
-function proGate(site, t) {
-  return html`<div class="pro-table" data-pro-table data-pro-table-src="${site.href(`assets/pro/tables/${t.id}.html`)}">
-      <section class="card pro-gate" data-pro-gate>
-        <div class="pro-gate-icon" aria-hidden="true">${raw(icon('lock'))}</div>
+/** The Windows NoProContent panel: "Requires PRO-Version" and Get PRO Version (plus Sign in on the web). */
+function proGate(site, src) {
+  return html`<div class="pro-table" data-pro-table data-pro-table-src="${site.href(src)}">
+      <section class="pro-gate" data-pro-gate>
         <h2>Requires PRO-Version</h2>
-        <p>${t.description} This table is part of Web PRO, Web PRO+ and PRO+ Ultimate.</p>
         <p class="pro-gate-actions">
           <a class="btn btn-accent" href="${site.href('pro/')}">Get PRO Version</a>
           <a class="btn" href="${site.href('account/')}" data-pro-gate-signin>Sign in</a>
@@ -288,27 +495,70 @@ function proGate(site, t) {
     </div>`;
 }
 
-/** Page objects for every table. PRO tables carry their content as an extra file, written by the build. */
+function page(site, { path, title, description, parent, pro, content, fragment, noindex, bodyClass }) {
+  const crumbs = [{ label: 'Periodic Table', path: '' }];
+  if (parent) crumbs.push({ label: parent.title, path: TABLE_PATH(parent.id) });
+  crumbs.push({ label: title, path });
+  const p = {
+    path,
+    title: parent ? `${title} – ${parent.title}` : title,
+    heading: title,
+    description,
+    navKey: parent ? TABLE_PATH(parent.id) : path,
+    bodyClass,
+    breadcrumbs: crumbs,
+    noindex,
+    body: pro ? proGate(site, fragment) : content,
+  };
+  if (pro) p.files = { [fragment]: content.toString() };
+  return p;
+}
+
+/** Page objects for every table and details page. PRO ones carry their content as an extra file for the build. */
 export function tablePages(site, elements) {
-  return TABLES.map((t) => {
-    const content = t.render(site, elements);
-    const path = TABLE_PATH(t.id);
-    const page = {
-      path,
-      title: t.title,
-      heading: t.title,
-      description: t.description,
-      navKey: path,
-      bodyClass: `page-table-${t.id}`,
-      breadcrumbs: [
-        { label: 'Periodic Table', path: '' },
-        { label: t.title, path },
-      ],
-      body: t.pro ? proGate(site, t) : content,
-    };
-    if (t.pro) page.files = { [`assets/pro/tables/${t.id}.html`]: content.toString() };
-    return page;
-  });
+  const out = [];
+  const byId = Object.fromEntries(TABLES.map((t) => [t.id, t]));
+  for (const t of TABLES) {
+    out.push(
+      page(site, {
+        path: TABLE_PATH(t.id),
+        title: t.title,
+        description: t.description,
+        pro: t.pro,
+        content: t.render(site, elements),
+        fragment: `assets/pro/tables/${t.id}.html`,
+        bodyClass: `page-tables page-table-${t.id}`,
+      }),
+    );
+  }
+  const details = (parentId, slug, title, description, content, pro) =>
+    out.push(
+      page(site, {
+        path: `${TABLE_PATH(parentId)}${slug}/`,
+        title,
+        description,
+        parent: byId[parentId],
+        pro,
+        content,
+        fragment: `assets/pro/tables/${parentId}/${slug}.html`,
+        noindex: pro, // a PRO details page has no public content of its own
+        bodyClass: `page-tables page-details page-table-${parentId}`,
+      }),
+    );
+
+  for (const el of elements.filter((e) => e.isotopes.length)) {
+    details('isotopes', el.slug, `${el.name} Isotopes`, `All ${el.isotopes.length} isotopes of ${el.name} (${el.symbol}) with half-life, mass, protons, neutrons and nucleons.`, isotopeDetails(site, el));
+  }
+  for (const el of elements.filter((e) => e.ionizationEnergies.length)) {
+    details('ionization-energies', el.slug, `${el.name} Ionization Energies`, `All ${el.ionizationEnergies.length} ionization energies of ${el.name} (${el.symbol}) in electronvolts.`, ionizationDetails(site, el));
+  }
+  for (const r of equationData()) {
+    details('equations', r.slug, r.title, `${r.title} equation (${r.category}) and the meaning of each symbol.`, equationDetails(site, r));
+  }
+  for (const r of poissonData()) details('poissons-ratio', r.slug, r.name, `Poisson's ratio of ${r.name}.`, poissonDetails(site, r), true);
+  for (const r of geologyData()) details('geology', r.slug, r.name, `Identification properties of ${r.name}.`, geologyDetails(site, r), true);
+  for (const el of elements) details('emission-spectrums', el.slug, el.name, `Emission spectrum of ${el.name}.`, emissionDetails(site, el), true);
+  return out;
 }
 
 export const PRO_TABLE_IDS = TABLES.filter((t) => t.pro).map((t) => t.id);
