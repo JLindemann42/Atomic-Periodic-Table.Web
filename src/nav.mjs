@@ -7,6 +7,7 @@
 // so links work today and the URL never changes once the real page ships.
 //
 // Kinds: 'item' (link, may have `children`), 'header' (section label), 'separator'.
+// `hidden: true` leaves an item out of the pane and builds no page for it.
 // `icon` names an SVG in src/icons.mjs.
 
 export const mainNav = [
@@ -37,7 +38,8 @@ export const mainNav = [
 ];
 
 export const footerNav = [
-  { kind: 'item', label: 'Get PRO Version', path: 'pro/', icon: 'plus', ready: false },
+  // Hidden: PRO content is not offered on the web yet. Remove `hidden` to bring it back.
+  { kind: 'item', label: 'Get PRO Version', path: 'pro/', icon: 'plus', ready: false, hidden: true },
   { kind: 'item', label: 'Settings', path: 'settings/', icon: 'settings', ready: true },
 ];
 
@@ -46,7 +48,7 @@ export function allNavItems() {
   const out = [];
   const walk = (items, parent) => {
     for (const it of items) {
-      if (it.kind !== 'item') continue;
+      if (it.kind !== 'item' || it.hidden) continue;
       if (typeof it.path === 'string') out.push({ ...it, parent });
       if (it.children) walk(it.children, it);
     }

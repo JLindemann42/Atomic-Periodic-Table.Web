@@ -453,10 +453,8 @@ a.tile:focus-visible { outline-offset: 2px; border-radius: calc(var(--t) * 0.098
 .props dt { color: var(--text-2); }
 .props dd { margin: 0; overflow-wrap: anywhere; }
 .na { color: var(--text-3); }
-.card-split { display: flex; gap: 16px; align-items: center; }
-.card-split .props { flex: 1; }
-.nfpa { flex: none; }
-.nfpa text { font: 700 16px var(--font); text-anchor: middle; dominant-baseline: middle; }
+.card h2 .soon { vertical-align: 2px; margin-left: 6px; font-family: var(--font); font-weight: 400; }
+.props .coming-soon dd { color: var(--text-3); font-style: italic; }
 .subtable { margin-top: 10px; border-top: 1px solid var(--card-stroke); padding-top: 8px; }
 .subtable summary { cursor: pointer; padding: 4px 0; font-weight: 600; }
 .ion-list { margin: 6px 0 0; padding-left: 28px; columns: 2; font-variant-numeric: tabular-nums; }

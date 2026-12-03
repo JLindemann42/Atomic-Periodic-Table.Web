@@ -1,5 +1,5 @@
 // One page per element: ElementDetailsPage.xaml, at /elements/{slug}/.
-import { html, raw, esc, value, text, truncate, wikimediaImage } from '../format.mjs';
+import { html, raw, value, text, truncate, wikimediaImage } from '../format.mjs';
 
 // Try the original once if a thumbnail fails, then hide the image's figure/section.
 const IMG_ONERROR =
@@ -122,53 +122,30 @@ function sections(el, site) {
           </table></div></details>`
         : '',
     },
-    {
-      id: 'hardness',
-      title: 'Hardness Properties',
-      rows: [
-        ['Mohs Hardness', e.mohs_hardness],
-        ['Vickers Hardness', e.vickers_hardness],
-        ['Brinell Hardness', e.brinell_hardness],
-      ],
-    },
+    // PRO sections in the Windows app: labels only, no values (the data is stripped in data.mjs).
+    { id: 'hardness', title: 'Hardness Properties', comingSoon: ['Mohs Hardness', 'Vickers Hardness', 'Brinell Hardness'] },
     {
       id: 'additional',
       title: 'Additional Properties',
-      rows: [
-        ['Speed of Sound (Solid)', e.speed_of_sound_solid],
-        ['Speed of Sound (Liquid)', e.speed_of_sound_liquid],
-        ['Speed of Sound (Gas)', e.speed_of_sound_gas],
-        ["Poisson's Ratio", e.poisson_ratio],
-        ["Young's Modulus", e.young_modulus],
-        ['Bulk Modulus', e.bulk_modulus],
-        ['Shear Modulus', e.shear_modulus],
-      ],
+      comingSoon: ['Speed of Sound', "Poisson's Ratio", "Young's Modulus", 'Bulk Modulus', 'Shear Modulus'],
     },
     {
       id: 'abundance',
       title: 'Abundance',
       rows: [
-        ["In Earth's Crust", e.earth_crust],
-        ["In Earth's Soil", e.earth_soils],
-        ['In Urban Soil', e.urban_soils],
-        ['In Crustal Rocks', e.crustal_rocks],
-        ['In Sea Water', e.sea_water],
-        ['In Sun (atoms)', e.sun],
-        ['In Solar System (atoms)', e.solar_system],
+        // Units as the Windows app shows them.
+        ["In Earth's Crust", unit(e.earth_crust, 'mg/kg (ppm)')],
+        ["In Earth's Soil", unit(e.earth_soils, 'mg/kg (ppm)')],
+        ['In Urban Soil', unit(e.urban_soils, 'mg/kg (ppm)')],
+        ['In Crustal Rocks', unit(e.crustal_rocks, 'μg/l')],
+        ['In Sea Water', unit(e.sea_water, 'mg/kg (ppm)')],
+        ['In Sun', unit(e.sun, 'atoms per 10^6 atoms of silicon')],
+        ['In Solar System', unit(e.solar_system, 'atoms per 10^6 atoms of silicon')],
         ['In Meteorites', e.meteorites],
         ['In Human Body', e.human_body],
       ],
     },
-    {
-      id: 'hazard',
-      title: 'Hazard of Materials (NFPA 704)',
-      rows: [
-        ['Health Hazard', e.health],
-        ['Fire Hazard', e.flammability],
-        ['Reactivity', e.instability],
-      ],
-      aside: nfpa(e),
-    },
+    { id: 'hazard', title: 'Hazard of Materials', comingSoon: ['Health Hazard', 'Fire Hazard', 'Reactivity', 'Specific Hazard'] },
     {
       id: 'grid',
       title: 'Grid Properties',
@@ -188,20 +165,11 @@ function sections(el, site) {
       ],
     },
   ]
-    .map((s) => ({ ...s, rows: s.rows.filter(([, v]) => present(v)) }))
-    .filter((s) => s.rows.length || s.extra);
+    .map((s) => ({ ...s, rows: (s.rows || []).filter(([, v]) => present(v)) }))
+    .filter((s) => s.rows.length || s.extra || s.comingSoon);
 }
 
-function nfpa(e) {
-  if (![e.health, e.flammability, e.instability].some(present)) return '';
-  const v = (x) => (present(x) ? esc(x) : '');
-  return raw(`<svg class="nfpa" viewBox="0 0 100 100" width="96" height="96" role="img" aria-label="NFPA 704 diamond: health ${v(e.health) || 'n/a'}, fire ${v(e.flammability) || 'n/a'}, reactivity ${v(e.instability) || 'n/a'}">
-  <polygon points="50,2 74,26 50,50 26,26" fill="#d32f2f"/><polygon points="26,26 50,50 26,74 2,50" fill="#1565c0"/>
-  <polygon points="74,26 98,50 74,74 50,50" fill="#f9c80e"/><polygon points="50,50 74,74 50,98 26,74" fill="#fff"/>
-  <path d="M50 2 98 50 50 98 2 50Z M26 26 74 74 M74 26 26 74" fill="none" stroke="#000" stroke-width="1.5"/>
-  <text x="50" y="31" fill="#fff">${v(e.flammability)}</text><text x="26" y="55" fill="#fff">${v(e.health)}</text>
-  <text x="74" y="55" fill="#000">${v(e.instability)}</text></svg>`);
-}
+const unit = (v, u) => (present(v) ? `${v} ${u}` : undefined);
 
 export function elementPage(site, el, elements) {
   const e = el.raw;
@@ -260,11 +228,11 @@ export function elementPage(site, el, elements) {
     <div class="cards">
       ${secs.map(
         (s) => html`<section class="card" id="${s.id}" aria-labelledby="h-${s.id}">
-          <h2 id="h-${s.id}">${s.title}</h2>
-          <div class="${s.aside ? 'card-split' : ''}">
-            <dl class="props">${s.rows.map(([k, v]) => html`<div><dt>${k}</dt><dd>${value(v)}</dd></div>`)}</dl>
-            ${s.aside || ''}
-          </div>
+          <h2 id="h-${s.id}">${s.title}${s.comingSoon ? raw(' <span class="soon">Coming soon</span>') : ''}</h2>
+          <dl class="props">
+            ${s.rows.map(([k, v]) => html`<div><dt>${k}</dt><dd>${value(v)}</dd></div>`)}
+            ${(s.comingSoon || []).map((k) => html`<div class="coming-soon"><dt>${k}</dt><dd>(coming soon)</dd></div>`)}
+          </dl>
           ${s.extra || ''}
         </section>`,
       )}

@@ -99,6 +99,7 @@ function searchBox(site) {
 
 function navItems(site, items, active) {
   return items
+    .filter((it) => !it.hidden)
     .map((it) => {
       if (it.kind === 'header') return `<li class="nav-header" role="presentation">${esc(it.label)}</li>`;
       if (it.kind === 'separator') return '<li class="nav-sep" role="separator"></li>';

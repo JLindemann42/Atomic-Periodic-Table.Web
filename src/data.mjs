@@ -10,6 +10,23 @@ export async function loadRaw(source) {
   return JSON.parse(await readFile(source, 'utf8'));
 }
 
+/**
+ * Fields the Windows app shows only to PRO users (ElementDetailsPage: hardness, additional properties, hazards).
+ * The web version does not publish them anywhere (pages, JSON-LD, data.json) until PRO exists on the web.
+ */
+export const PRO_KEYS = [
+  'mohs_hardness', 'vickers_hardness', 'brinell_hardness',
+  'speed_of_sound_solid', 'speed_of_sound_liquid', 'speed_of_sound_gas',
+  'poisson_ratio', 'young_modulus', 'bulk_modulus', 'shear_modulus',
+  'health', 'flammability', 'instability', 'special',
+];
+
+export function withoutPro(e) {
+  const out = { ...e };
+  for (const k of PRO_KEYS) delete out[k];
+  return out;
+}
+
 /** Treat the data's placeholders as missing. */
 export function present(v) {
   if (v === undefined || v === null) return false;
@@ -92,7 +109,8 @@ export function normalize(raw) {
       category: category(e.element_group),
       isotopes: isotopes(e),
       ionizationEnergies: ionizationEnergies(e),
-      raw: e,
+      raw: withoutPro(e), // PRO fields never reach a page
+
     };
   });
   elements.sort((a, b) => a.number - b.number);
