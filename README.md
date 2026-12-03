@@ -23,6 +23,8 @@ settings).
 
 Element pages carry a canonical URL, Open Graph tags and schema.org JSON-LD (`ChemicalSubstance`, `BreadcrumbList`).
 
+**New here? Read [GUIDE.md](GUIDE.md)**: how to edit, preview, build and upload, step by step.
+
 ## Develop
 
 Needs Node 22 or later; no npm packages.
