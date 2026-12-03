@@ -6,6 +6,31 @@ const IMG_ONERROR =
   "if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.closest('figure,section').hidden=true}";
 import { present } from '../data.mjs';
 import { icon } from '../icons.mjs';
+import { FAVORITE_PROPERTIES, DEFAULT_FAVORITES } from '../favorites.mjs';
+
+/** Every non-PRO favorite-bar value for this element, pre-formatted. PRO ones come from the PRO file. */
+function favoriteValues(el) {
+  const out = {};
+  for (const f of FAVORITE_PROPERTIES) {
+    if (f.pro) continue;
+    const v = el.raw[f.field];
+    if (present(v)) out[f.key] = value(v).toString();
+  }
+  return out;
+}
+
+function favoriteBar(site, el) {
+  const values = favoriteValues(el);
+  const items = DEFAULT_FAVORITES.filter((k) => values[k]).map((k) => {
+    const f = FAVORITE_PROPERTIES.find((p) => p.key === k);
+    return html`<li class="fav-item" data-key="${k}"><span class="fav-label">${f.label}:</span> <span class="fav-value">${raw(values[k])}</span></li>`;
+  });
+  return html`<div class="favorite-bar card" data-favorite-bar>
+      <ul class="fav-items" role="list" aria-label="Favorite properties" data-fav-items>${items}</ul>
+      <button class="nav-btn fav-edit" type="button" data-action="edit-favorites" aria-label="Edit favorite properties" title="Edit favorite properties">${raw(icon('edit'))}</button>
+      <script type="application/json" data-fav-values>${raw(JSON.stringify(values).replace(/</g, '\\u003c'))}</script>
+    </div>`;
+}
 
 const objText = (o) =>
   o && typeof o === 'object'
@@ -123,7 +148,7 @@ function sections(el, site) {
         ['Known Isotopes', el.isotopes.length || undefined],
       ],
       extra: el.isotopes.length
-        ? html`<details class="subtable"><summary>Isotopes (${el.isotopes.length})</summary>
+        ? html`<details class="subtable" id="isotopes"><summary>Isotopes (${el.isotopes.length})</summary>
           <div class="table-wrap"><table class="data-table">
             <thead><tr><th scope="col">Isotope</th><th scope="col">Z</th><th scope="col">N</th><th scope="col">Half-life</th><th scope="col">Decay</th></tr></thead>
             <tbody>${el.isotopes.map((i) => html`<tr><th scope="row">${i.name}</th><td>${i.z}</td><td>${i.n}</td><td>${value(i.halfLife)}</td><td>${value(i.decay)}</td></tr>`)}</tbody>
@@ -242,48 +267,77 @@ export function elementPage(site, el, elements) {
 
   const body = html`
   <article class="element" data-number="${el.number}" data-pro-src="${site.href(`assets/pro/${el.slug}.json`)}" data-element-code="${present(el.code) ? el.code : ''}">
-    <div class="hero card">
-      <div class="hero-tile cat-${el.category.key}" aria-hidden="true">
-        <span class="tile-num">${el.number}</span><span class="tile-sym">${el.symbol}</span><span class="tile-name">${el.name}</span>
-        <span class="tile-mass">${text(e.element_atomicmass)}</span>
-      </div>
-      <div class="hero-text">
-        <dl class="quick">
-          <div><dt>Symbol</dt><dd>${el.symbol}</dd></div>
-          <div><dt>Atomic number</dt><dd>${el.number}</dd></div>
-          <div><dt>Atomic weight</dt><dd>${value(e.element_atomicmass)}</dd></div>
-          <div><dt>Group</dt><dd>${el.category.label}</dd></div>
-          <div><dt>Phase (STP)</dt><dd>${value(e.element_phase)}</dd></div>
-          <div><dt>Electron configuration</dt><dd>${value(e.element_electron_config)}</dd></div>
-        </dl>
-        <div class="particles" aria-label="Particles">
-          <div><span class="particle-n">${value(e.element_electrons)}</span><span>Electrons</span></div>
-          <div><span class="particle-n">${value(e.element_protons)}</span><span>Protons</span></div>
-          <div><span class="particle-n">${value(e.element_neutron_common)}</span><span>Neutrons</span></div>
-        </div>
-      </div>
-      ${image ? html`<figure class="hero-img"><img src="${image}" data-fallback="${imageFallback}" alt="${`Sample of ${el.name}`}" loading="eager" decoding="async" onerror="${IMG_ONERROR}"><figcaption>Image: Wikimedia Commons</figcaption></figure>` : ''}
+    <div class="element-actions">
+      ${el.isotopes.length ? html`<a class="btn" href="#isotopes" data-action="open-isotopes">Isotopes</a>` : ''}
+      ${present(e.wikilink) ? html`<a class="btn" href="${e.wikilink}" rel="noopener" target="_blank">Wikipedia</a>` : ''}
+      <span class="spacer"></span>
+      ${present(el.code) ? html`<button class="btn" type="button" data-action="open-notes" data-notes-button>${raw(icon('note'))}<span>Notes</span></button>` : ''}
     </div>
 
-    ${present(e.description)
-      ? html`<section class="card" id="description" aria-labelledby="h-description">
-          <h2 id="h-description">Description</h2>
-          <p class="description">${e.description}</p>
-          ${present(e.wikilink) ? html`<p class="source">Source: <a href="${e.wikilink}" rel="noopener" target="_blank">Wikipedia${raw(icon('external', 'icon icon-inline'))}</a></p>` : ''}
-        </section>`
-      : ''}
+    ${favoriteBar(site, el)}
+
+    <section class="card overview" id="overview" aria-labelledby="h-overview">
+      <h2 id="h-overview">Overview</h2>
+      <div class="overview-top">
+        ${image
+          ? html`<figure class="overview-img"><img src="${image}" data-fallback="${imageFallback}" alt="${`Sample of ${el.name}`}" width="120" height="120" loading="eager" decoding="async" onerror="${IMG_ONERROR}"></figure>`
+          : html`<div class="overview-img overview-tile cat-${el.category.key}" aria-hidden="true"><span>${el.symbol}</span></div>`}
+        <div class="overview-desc">
+          <h3>Description:</h3>
+          <p class="description">${present(e.description) ? e.description : description}</p>
+        </div>
+      </div>
+      <dl class="stacked">
+        ${[
+          ['Year Discovered', e.element_year],
+          ['Discovered By', e.element_discovered_name],
+          ['Group', e.element_group],
+          ['Appearance', e.element_appearance],
+          ['Electrons', e.element_electrons],
+        ]
+          .filter(([, v]) => present(v))
+          .map(([k, v]) => html`<div><dt>${k}:</dt><dd>${value(v)}</dd></div>`)}
+      </dl>
+      <div class="isotope-box">
+        <h3>Most Common Isotope</h3>
+        <div class="particles">
+          <div><span>Electrons</span><span class="particle-n">${value(e.element_electrons)}</span></div>
+          <div><span>Protons</span><span class="particle-n">${value(e.element_protons)}</span></div>
+          <div><span>Neutrons</span><span class="particle-n">${value(e.element_neutron_common)}</span></div>
+        </div>
+      </div>
+      ${image ? html`<p class="source">Image: Wikimedia Commons${present(e.wikilink) ? raw(' · Description: ') : ''}${present(e.wikilink) ? html`<a href="${e.wikilink}" rel="noopener" target="_blank">Wikipedia</a>` : ''}</p>` : ''}
+    </section>
 
     ${present(el.code)
-      ? html`<section class="card notes" id="notes" aria-labelledby="h-notes" data-notes>
-          <h2 id="h-notes">Notes</h2>
-          <label class="visually-hidden" for="note-text">${`Your notes on ${el.name}`}</label>
-          <textarea id="note-text" class="note-text" rows="3" placeholder="${`Write your own notes about ${el.name}…`}" data-note-input></textarea>
-          <p class="note-status muted small" data-note-status>Saved on this device.</p>
-        </section>`
+      ? html`<dialog class="dialog" data-notes data-notes-dialog aria-labelledby="notes-title">
+          <form method="dialog" class="dialog-body">
+            <h2 id="notes-title">${`${el.name} Notes`}</h2>
+            <label class="visually-hidden" for="note-text">${`Your notes on ${el.name}`}</label>
+            <textarea id="note-text" class="note-text" rows="7" placeholder="${`Write your own notes about ${el.name}…`}" data-note-input></textarea>
+            <p class="note-status muted small" data-note-status>Saved on this device.</p>
+            <div class="dialog-buttons">
+              <button class="btn btn-accent" type="submit" value="save" data-action="save-notes">Save</button>
+              <button class="btn" type="submit" value="cancel">Cancel</button>
+            </div>
+          </form>
+        </dialog>`
       : ''}
 
+    <dialog class="dialog" data-favorites-dialog aria-labelledby="fav-title">
+      <form method="dialog" class="dialog-body">
+        <h2 id="fav-title">Select Favorite Properties</h2>
+        <div class="fav-choices" data-fav-choices></div>
+        <p class="muted small" data-fav-status></p>
+        <div class="dialog-buttons">
+          <button class="btn btn-accent" type="submit" value="save" data-action="save-favorites">Save</button>
+          <button class="btn" type="submit" value="cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
     <div class="cards">
-      ${secs.map(
+      ${secs.filter((s) => s.id !== 'overview').map(
         (s) => html`<section class="card" id="${s.id}" aria-labelledby="h-${s.id}">
           <h2 id="h-${s.id}">${s.title}${s.proOnly ? raw(' <span class="tier-badge" data-pro-badge>PRO</span>') : ''}</h2>
           <dl class="props">${s.rows.map((r) => row(site, r))}</dl>
@@ -336,6 +390,7 @@ export function elementPage(site, el, elements) {
     breadcrumbs: crumbs,
     image,
     navKey: '',
+    bodyClass: 'page-element',
     alternateJson: site.href(`elements/${el.slug}/data.json`),
     jsonLd,
     body,

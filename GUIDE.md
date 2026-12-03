@@ -70,6 +70,7 @@ an internet connection (or see "Work offline" below).
 | The PRO page | `src/pages/pro.mjs` |
 | The user page (laid out like Android's) | `src/pages/account.mjs` |
 | Sign-in, plan lookup, unlocking PRO values | `src/static/account.js` |
+| Favorite bar: which properties can be pinned, defaults | `src/favorites.mjs` |
 | Which element fields are PRO | `PRO_KEYS` in `src/data.mjs` and the `P(...)` rows in `src/pages/element.mjs` |
 | Firebase settings | `firebase` in `site.config.mjs` |
 | Shared account data: memberships, notes format and merge | `src/static/sync.js` |
@@ -217,13 +218,14 @@ a Web row once they read it. The key alone unlocks nothing; only the server leas
 
 | Data | Field in `users/{uid}` | On the website |
 |---|---|---|
-| Element notes | `notes` | **Read and written.** Notes box on every element page; saved on the device for everyone, synced with Web PRO, Web PRO+ or PRO+ Ultimate. Same format and merge as the apps (per element, the longer note wins). |
+| Favorite bar | `favoriteBar` = `{ keys: [...], updatedAt }` | **Read and written.** The bar above each element's Overview; the pencil picks properties. Saved on the device for everyone, synced with Web PRO, Web PRO+ or PRO+ Ultimate. The whole list syncs, newest edit wins. Keys are the Windows app's (`ElementAtomicWeight`, `Phase`, …); the field is new, so the apps need to read and write it to share the bar. |
+| Element notes | `notes` | **Read and written.** The Notes button on every element page; saved on the device for everyone, synced with Web PRO, Web PRO+ or PRO+ Ultimate. Same format and merge as the apps (per element, the longer note wins). |
 | Progress (XP, level, streak, statistics, achievements) | `xp`, `level`, … | Usage statistics and achievements on the user page |
 | Study coach cards | `study.cards` | Not on the website yet (left untouched) |
 | Saved compounds, equations, gas results, unit conversions | `favorites` | Not on the website yet (left untouched) |
 | Chat history | `chats` | Not on the website yet (left untouched) |
 
-Besides `entitlements.web`, the website writes only `notes` and `lastUpdated`, merged into the document, so
+Besides `entitlements.web`, the website writes only `notes`, `favoriteBar` and `lastUpdated`, merged into the document, so
 everything the apps own is left untouched. When a calculator, flashcards or chat come to the web, they read and write their own field the
 same way; the formats are documented in the apps' `ProgressDocument` and `FavoritesDocument` files and in
 Atomic-Shared-Data `sync/study.md`.

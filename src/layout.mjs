@@ -3,6 +3,7 @@ import { html, raw, esc } from './format.mjs';
 import { icon } from './icons.mjs';
 import { mainNav, footerNav } from './nav.mjs';
 import { TIERS } from './tiers.mjs';
+import { FAVORITE_PROPERTIES, DEFAULT_FAVORITES } from './favorites.mjs';
 
 /**
  * @param {object} site   build context (config, href(), abs(), assetVersion)
@@ -97,6 +98,10 @@ function accountConfig(site) {
     sdk: site.config.firebaseSdk,
     base: site.basePath,
     tiers: TIERS.map(({ id, rank, name, badge, checkoutUrl }) => ({ id, rank, name, badge, checkoutUrl })),
+    favorites: {
+      defaults: DEFAULT_FAVORITES,
+      properties: FAVORITE_PROPERTIES.map(({ key, label, pro, proId }) => ({ key, label, pro: Boolean(pro), proId })),
+    },
   }).replace(/</g, '\\u003c');
 }
 

@@ -3,7 +3,7 @@
 // users/{uid} is co-owned by every platform. These names are wire identifiers shared with
 // Android's ProgressDocument.kt and Windows' Atomic.Core/Sync/ProgressDocument.cs; renaming one forks
 // the apps' data. The website follows the same rule the apps do: it writes only the fields it owns:
-// `notes`, `lastUpdated`, and `entitlements.web` (its own tier, copied from its server lease so the apps can
+// `notes`, `favoriteBar`, `lastUpdated`, and `entitlements.web` (its own tier, copied from its server lease so the apps can
 // show it). Never another platform's tier, and never `entitlements.ultimate`.
 //
 //   xp, level, streak, streakLastPlay, achievements[], statistics{}   progress (Android/Windows)
@@ -11,6 +11,8 @@
 //   study.cards.<skill:element> {s, d, due, last, reps, lapses}       study coach (Atomic-Shared-Data sync/study.md)
 //   favorites.{compounds, equations, idealGas, unitConversions}[]     saved tool results
 //   chats                     chat history (owned by the apps' chat managers)
+//   favoriteBar               { keys: ["ElementAtomicWeight", ...], updatedAt: <ms> }  the element page's favorite bar
+//                             (new, introduced by the website; keys are the Windows app's FavoriteProperty keys)
 //   entitlements.android / .windows / .web  "free" | "pro" | "pro+"  each platform's own tier, written by that platform
 //   entitlements.ultimate     true                                     legacy Ultimate flag, being replaced by the lease
 //
@@ -25,6 +27,7 @@ export const FIELDS = {
   favorites: 'favorites',
   study: 'study',
   chats: 'chats',
+  favoriteBar: 'favoriteBar',
 };
 
 // ---------- Membership ----------
@@ -177,6 +180,27 @@ export function mergeNotes(local, cloud) {
 /** A note's text must not contain its own closing tag, or the blob stops parsing on every device. */
 export function sanitizeNote(code, text) {
   return String(text).split(`</${code}>`).join('');
+}
+
+// ---------- Favorite bar ----------
+//
+// users/{uid}.favoriteBar = { keys: string[], updatedAt: epoch ms }. The list is one choice, so it is merged
+// whole: the newer edit wins, and on a tie the cloud's (as study cards tie-break to the cloud). A device that has
+// never edited the bar has updatedAt 0, so it adopts the account's choice instead of overwriting it with defaults.
+
+export function normalizeFavoriteBar(v) {
+  if (!v || !Array.isArray(v.keys)) return null;
+  const keys = [...new Set(v.keys.filter((k) => typeof k === 'string' && k))];
+  const updatedAt = Number(v.updatedAt) || 0;
+  return { keys, updatedAt };
+}
+
+export function mergeFavoriteBar(local, cloud) {
+  const l = normalizeFavoriteBar(local);
+  const c = normalizeFavoriteBar(cloud);
+  if (!c) return l;
+  if (!l) return c;
+  return l.updatedAt > c.updatedAt ? l : c;
 }
 
 // ---------- Summaries for the account page ----------

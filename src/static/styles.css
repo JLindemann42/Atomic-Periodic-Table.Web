@@ -421,28 +421,9 @@ a.tile:focus-visible { outline-offset: 2px; border-radius: calc(var(--t) * 0.098
 
 /* ---------- Element page ---------- */
 .element { max-width: 1200px; }
-.hero { display: grid; grid-template-columns: auto 1fr minmax(0, 320px); gap: 24px; align-items: start; margin-bottom: 16px; }
-.hero-tile {
-  --t: 152px;
-  width: var(--t); height: var(--t); position: relative;
-  display: grid; grid-template-rows: 1fr auto auto 1fr; justify-items: center; align-items: center;
-  border-radius: 12px; padding: 12px;
-  background: color-mix(in srgb, var(--cat) var(--cat-mix), var(--card-solid));
-  border: 1px solid color-mix(in srgb, var(--cat) 45%, transparent);
-}
-.hero-tile .tile-num { font-size: 16px; top: 10px; right: 12px; }
-.hero-tile .tile-sym { grid-row: 2; font-size: 56px; }
-.hero-tile .tile-name { grid-row: 3; font-size: 15px; margin-top: 10px; align-self: start; }
-.hero-tile .tile-mass { grid-row: 4; font-size: 12px; color: var(--text-2); align-self: end; }
-.quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px 20px; margin: 0; }
-.quick dt { color: var(--text-2); font-size: 12px; }
-.quick dd { margin: 0; font-weight: 600; }
 .particles { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
 .particles > div { display: flex; flex-direction: column; align-items: center; min-width: 88px; padding: 8px 12px; border-radius: 6px; background: var(--subtle-hover); color: var(--text-2); font-size: 12px; }
 .particle-n { font-size: 20px; line-height: 28px; font-weight: 600; color: var(--text); }
-.hero-img { margin: 0; }
-.hero-img img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: var(--subtle-hover); }
-.hero-img figcaption { font-size: 11px; color: var(--text-3); margin-top: 4px; }
 .description { margin: 0; max-width: 80ch; line-height: 22px; }
 .source { margin: 8px 0 0; font-size: 12px; color: var(--text-2); }
 #description { margin-bottom: 16px; }
@@ -471,14 +452,7 @@ a.tile:focus-visible { outline-offset: 2px; border-radius: calc(var(--t) * 0.098
 .pager { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .data-note { color: var(--text-3); font-size: 12px; margin-top: 24px; }
 
-@media (max-width: 1100px) {
-  .hero { grid-template-columns: auto 1fr; }
-  .hero-img { grid-column: 1 / -1; max-width: 480px; }
-}
 @media (max-width: 640px) {
-  .hero { grid-template-columns: 1fr; justify-items: start; }
-  .hero-tile { --t: 128px; }
-  .hero-tile .tile-sym { font-size: 46px; }
   .card { padding: 14px 14px; }
   .props > div { grid-template-columns: 1fr; gap: 0; }
 }
@@ -621,7 +595,6 @@ code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-siz
 }
 
 /* ---------- Notes and sync ---------- */
-.notes { margin-bottom: 16px; }
 .note-text {
   display: block; width: 100%; min-height: 72px; resize: vertical; padding: 8px 11px;
   font: inherit; color: var(--text); background: var(--control);
@@ -630,3 +603,65 @@ code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-siz
 .note-text:hover { background: var(--control-hover); }
 .note-text:focus { background: var(--card-solid); border-bottom: 2px solid var(--accent); }
 .note-status { margin: 6px 0 0; }
+
+/* ---------- Element page, as the Windows app's ElementDetailsPage ---------- */
+.page-element .page-header h1 { font-size: 54px; line-height: 64px; font-weight: 700; letter-spacing: -0.5px; }
+.page-element .element { max-width: 1200px; }
+.element-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
+.element-actions .spacer { flex: 1; }
+.element-actions .btn .icon { width: 16px; height: 16px; }
+.element-actions .has-note { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+
+.favorite-bar { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 14px; margin-bottom: 12px; }
+.fav-items { list-style: none; margin: 0; padding: 8px 0; display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; white-space: nowrap; }
+.fav-item { display: inline-flex; align-items: baseline; }
+.fav-item + .fav-item::before { content: ""; align-self: stretch; width: 1px; margin: 0 10px; background: var(--card-stroke-strong); }
+.fav-label { font-weight: 600; margin-right: 4px; }
+.fav-value .pro-lock { font-size: 14px; }
+.fav-edit { flex: none; }
+
+.overview h2 { font-size: 20px; line-height: 28px; margin: 0 0 12px; }
+.overview-top { display: grid; grid-template-columns: 120px 1fr; gap: 24px; align-items: start; }
+.overview-img { margin: 0; width: 120px; height: 120px; border-radius: 12px; overflow: hidden; border: 1px solid var(--card-stroke); background: var(--subtle-hover); }
+.overview-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.overview-tile { display: grid; place-items: center; font: 700 44px/1 var(--font-display); background: color-mix(in srgb, var(--cat) var(--cat-mix), var(--card-solid)); }
+.overview-desc { max-height: 120px; overflow-y: auto; padding-right: 8px; margin-top: 4px; }
+.overview-desc h3, .stacked dt { font-size: 14px; font-weight: 600; margin: 0 0 4px; }
+.overview-desc .description { margin: 0; max-width: none; line-height: 20px; }
+.stacked { margin: 16px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 24px; }
+.stacked dd { margin: 0; }
+.isotope-box { margin-top: 16px; padding: 16px; border-radius: 8px; border: 1px solid var(--card-stroke); background: var(--subtle-hover); }
+.isotope-box h3 { margin: 0 0 12px; font-size: 20px; line-height: 28px; }
+.isotope-box .particles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+.isotope-box .particles > div { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; padding: 0; min-width: 0; color: var(--text-2); font-weight: 600; font-size: 14px; }
+.isotope-box .particle-n { font-size: 24px; line-height: 32px; font-weight: 700; }
+.overview .source { margin: 12px 0 0; }
+
+/* The other cards: full width and stacked like the Windows page, "Label:" above the value. */
+.page-element .cards { columns: auto; }
+.page-element .cards > .card { margin: 12px 0 0; }
+.page-element .card h2 { font-size: 20px; line-height: 28px; }
+.page-element .props { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 24px; }
+.page-element .props > div { display: block; padding: 0; border: 0; }
+.page-element .props dt { color: var(--text); font-weight: 600; margin-bottom: 4px; }
+.page-element .props dt::after { content: ":"; }
+.page-element .props dd { color: var(--text); }
+
+/* Dialogs (ContentDialog) */
+.dialog { border: 1px solid var(--card-stroke-strong); border-radius: 8px; padding: 0; background: var(--flyout); color: var(--text); box-shadow: 0 32px 64px rgba(0, 0, 0, .28); width: min(440px, calc(100vw - 32px)); }
+.dialog::backdrop { background: rgba(0, 0, 0, .3); }
+.dialog-body { display: flex; flex-direction: column; gap: 12px; padding: 24px; margin: 0; }
+.dialog h2 { margin: 0; font-size: 20px; line-height: 28px; }
+.dialog-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px -24px -24px; padding: 24px; background: var(--card); border-top: 1px solid var(--card-stroke); border-radius: 0 0 8px 8px; }
+.dialog-buttons .btn { justify-content: center; }
+.note-text { min-height: 150px; }
+.fav-choices { max-height: 400px; overflow-y: auto; display: grid; gap: 2px; }
+.fav-choice { display: flex; align-items: center; gap: 8px; padding: 5px 2px; cursor: pointer; }
+.fav-choice input { accent-color: var(--accent); width: 16px; height: 16px; }
+.fav-choice.disabled { color: var(--text-3); cursor: default; }
+
+@media (max-width: 640px) {
+  .page-element .page-header h1 { font-size: 40px; line-height: 48px; }
+  .overview-top { grid-template-columns: 1fr; }
+  .overview-desc { max-height: none; }
+}

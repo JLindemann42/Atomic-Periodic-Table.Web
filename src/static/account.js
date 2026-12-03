@@ -12,6 +12,7 @@
 import {
   membership, licenceLabel, achievementsWithProgress, summarize,
   mergeNotes, parseNotes, formatNotes, sanitizeNote, FIELDS,
+  normalizeFavoriteBar, mergeFavoriteBar,
 } from './sync.js';
 
 const cfgEl = document.getElementById('atomic-config');
@@ -114,9 +115,9 @@ async function start() {
     }
     await refresh(user);
     render('signed-in');
-    if (canSync() && (notesEl || accountEl)) {
+    if (canSync() && (notesEl || favBar || accountEl)) {
       setSyncStatus('Syncing progress…');
-      const ok = await syncNotes();
+      const ok = await syncAccount();
       if (accountEl && current) {
         await refresh(user);
         render('signed-in');
@@ -161,33 +162,138 @@ async function signOut() {
   store.set(ACCOUNT_KEY, null);
 }
 
-// ---------- Notes ----------
-// Saved on this device for everyone; synced with users/{uid}.notes for PRO, PRO+ and Ultimate, as in the apps.
+// ---------- Notes and favorite bar ----------
+// Both are saved on this device for everyone and synced with users/{uid} for Web PRO, Web PRO+ and PRO+ Ultimate,
+// as the apps sync for their PRO users. Notes use the apps' format and merge; the favorite bar is new
+// (users/{uid}.favoriteBar, see sync.js).
+
+const FAV_KEY = 'atomic.favoriteBar'; // { keys, updatedAt }
+const favBar = $('[data-favorite-bar]');
+const favProps = (cfg.favorites && cfg.favorites.properties) || [];
+const favDefaults = (cfg.favorites && cfg.favorites.defaults) || [];
+const favValues = (() => {
+  const n = $('[data-fav-values]');
+  try { return n ? JSON.parse(n.textContent) : {}; } catch { return {}; }
+})();
+let proValues = null; // this element's PRO values, once loaded for an entitled user
 
 const canSync = () => Boolean(current && tierInfo(current.m.plan).rank >= 1);
+const hasPro = () => canSync();
 const localNotes = () => store.get(NOTES_KEY) || '';
+const localFavorites = () => normalizeFavoriteBar(store.get(FAV_KEY)) || { keys: favDefaults.slice(), updatedAt: 0 };
 
 function setNoteStatus(text) {
-  const el = $('[data-note-status]');
-  if (el) el.textContent = text;
+  const n = $('[data-note-status]');
+  if (n) n.textContent = text;
+}
+
+function syncHint() {
+  if (canSync()) return 'Synced with your account.';
+  if (current) return 'Saved on this device. Syncing needs Web PRO or PRO+ Ultimate.';
+  return 'Saved on this device. Sign in with PRO to sync with your apps.';
 }
 
 function noteStatusIdle() {
-  if (!notesEl) return;
-  if (canSync()) setNoteStatus('Synced with your account.');
-  else if (current) setNoteStatus('Saved on this device. Syncing notes needs PRO.');
-  else setNoteStatus('Saved on this device. Sign in with PRO to sync notes with your apps.');
+  if (notesEl) setNoteStatus(syncHint());
+  const fs = $('[data-fav-status]');
+  if (fs) fs.textContent = syncHint();
+  const btn = $('[data-notes-button]');
+  if (btn) btn.classList.toggle('has-note', Boolean((parseNotes(localNotes())[elementCode] || '').trim()));
 }
 
 function showNote() {
   const input = $('[data-note-input]');
-  if (!input || !elementCode || document.activeElement === input) return;
-  input.value = parseNotes(localNotes())[elementCode] ?? '';
+  if (input && elementCode) input.value = parseNotes(localNotes())[elementCode] ?? '';
+}
+
+function saveNote(text) {
+  const map = parseNotes(localNotes());
+  const clean = sanitizeNote(elementCode, text);
+  if (clean.trim()) map[elementCode] = clean;
+  else delete map[elementCode];
+  store.set(NOTES_KEY, formatNotes(map));
+}
+
+/** The favorite bar: "Label: value" items with separators, as in the Windows app. */
+function renderFavoriteBar() {
+  if (!favBar) return;
+  const list = $('[data-fav-items]', favBar);
+  list.replaceChildren();
+  for (const key of localFavorites().keys) {
+    const p = favProps.find((x) => x.key === key);
+    if (!p) continue; // a key from a newer build: kept in the list, just not shown here
+    let html = null;
+    if (p.pro) html = proValues ? proValues[p.proId] : undefined;
+    else html = favValues[key];
+    if (html === undefined && !p.pro) continue; // this element has no value for it
+    const li = el('li', 'fav-item');
+    li.dataset.key = key;
+    li.append(el('span', 'fav-label', p.label + ':'), document.createTextNode(' '));
+    const v = el('span', 'fav-value');
+    if (p.pro && !proValues) {
+      const a = el('a', 'pro-lock', 'Requires PRO');
+      a.href = (cfg.base || '/') + 'pro/';
+      v.append(a);
+    } else if (html === undefined) {
+      v.textContent = '—';
+    } else {
+      v.innerHTML = html; // pre-formatted by the build from our own data
+    }
+    li.append(v);
+    list.append(li);
+  }
+  favBar.hidden = false;
+}
+
+function openFavoritesDialog() {
+  const dlg = $('[data-favorites-dialog]');
+  if (!dlg) return;
+  const box = $('[data-fav-choices]', dlg);
+  const chosen = new Set(localFavorites().keys);
+  box.replaceChildren();
+  for (const p of favProps) {
+    const label = el('label', 'fav-choice');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.value = p.key;
+    cb.checked = chosen.has(p.key);
+    // PRO properties can only be chosen with PRO, like the Windows dialog's "(PRO)" entries.
+    if (p.pro && !hasPro()) {
+      cb.disabled = true;
+      cb.checked = false;
+      label.classList.add('disabled');
+    }
+    label.append(cb, document.createTextNode(' ' + p.label + (p.pro ? ' (PRO)' : '')));
+    box.append(label);
+  }
+  noteStatusIdle();
+  dlg.showModal();
+}
+
+function saveFavoritesFromDialog() {
+  const dlg = $('[data-favorites-dialog]');
+  const picked = $$('input[type="checkbox"]', dlg).filter((c) => c.checked).map((c) => c.value);
+  // Keep keys this build doesn't know (from a newer app), so saving here doesn't drop them.
+  const unknown = localFavorites().keys.filter((k) => !favProps.some((p) => p.key === k));
+  const lockedPro = localFavorites().keys.filter((k) => favProps.find((p) => p.key === k)?.pro && !hasPro());
+  store.set(FAV_KEY, { keys: [...picked, ...lockedPro, ...unknown], updatedAt: Date.now() });
+  renderFavoriteBar();
+  scheduleSync();
+}
+
+let syncTimer = null;
+function scheduleSync() {
+  clearTimeout(syncTimer);
+  // Same 2 s debounce as the Android app's NotesSyncManager.
+  if (canSync()) syncTimer = setTimeout(syncAccount, 2000);
 }
 
 let syncing = null;
-/** Merge the local blob with the cloud's and write the result back if it changed. Never writes anything else. */
-async function syncNotes() {
+/**
+ * Merge this device's notes and favorite bar with the account's and write back what changed, in one write.
+ * Writes only `notes`, `favoriteBar` and `lastUpdated`, merged, so the apps' fields are untouched.
+ */
+async function syncAccount() {
   if (!canSync() || !fb) return false;
   if (syncing) return syncing;
   syncing = (async () => {
@@ -196,23 +302,30 @@ async function syncNotes() {
       const uid = current.user.uid;
       const fresh = await readDoc('users', uid);
       if (fresh === undefined) throw new Error('read failed');
-      const cloud = (fresh && fresh[FIELDS.notes]) || '';
-      const merged = mergeNotes(localNotes(), cloud);
-      store.set(NOTES_KEY, merged);
-      if (merged !== cloud) {
-        await fb.fs.setDoc(
-          fb.fs.doc(fb.db, 'users', uid),
-          { [FIELDS.notes]: merged, [FIELDS.lastUpdated]: fb.fs.serverTimestamp() },
-          { merge: true },
-        );
+      const cloudNotes = (fresh && fresh[FIELDS.notes]) || '';
+      const notes = mergeNotes(localNotes(), cloudNotes);
+      const cloudFav = normalizeFavoriteBar(fresh && fresh[FIELDS.favoriteBar]);
+      const fav = mergeFavoriteBar(store.get(FAV_KEY), cloudFav);
+
+      const write = {};
+      if (notes !== cloudNotes) write[FIELDS.notes] = notes;
+      if (fav && (!cloudFav || fav.updatedAt !== cloudFav.updatedAt || fav.keys.join() !== cloudFav.keys.join())) {
+        write[FIELDS.favoriteBar] = { keys: fav.keys, updatedAt: fav.updatedAt };
       }
-      current.userDoc = { ...(fresh || {}), [FIELDS.notes]: merged };
+      if (Object.keys(write).length) {
+        write[FIELDS.lastUpdated] = fb.fs.serverTimestamp();
+        await fb.fs.setDoc(fb.fs.doc(fb.db, 'users', uid), write, { merge: true });
+      }
+      store.set(NOTES_KEY, notes);
+      if (fav) store.set(FAV_KEY, fav);
+      current.userDoc = { ...(fresh || {}), [FIELDS.notes]: notes, ...(fav ? { [FIELDS.favoriteBar]: fav } : {}) };
       showNote();
+      renderFavoriteBar();
       noteStatusIdle();
       return true;
     } catch (e) {
-      console.warn('Notes sync failed', e);
-      setNoteStatus("Couldn't sync. Your notes are saved on this device.");
+      console.warn('Sync failed', e);
+      setNoteStatus("Couldn't sync. Your changes are saved on this device.");
       return false;
     } finally {
       syncing = null;
@@ -222,27 +335,22 @@ async function syncNotes() {
 }
 
 if (notesEl && elementCode) {
-  const input = $('[data-note-input]');
-  showNote();
-  noteStatusIdle();
-  let saveTimer = null;
-  let syncTimer = null;
-  input.addEventListener('input', () => {
-    clearTimeout(saveTimer);
-    setNoteStatus('Saving…');
-    saveTimer = setTimeout(() => {
-      const map = parseNotes(localNotes());
-      const text = sanitizeNote(elementCode, input.value);
-      if (text.trim()) map[elementCode] = text;
-      else delete map[elementCode];
-      store.set(NOTES_KEY, formatNotes(map));
+  const dlg = $('[data-notes-dialog]');
+  dlg.addEventListener('close', () => {
+    if (dlg.returnValue === 'save') {
+      saveNote($('[data-note-input]', dlg).value);
       noteStatusIdle();
-      // Same 2 s debounce as the Android app's NotesSyncManager.
-      clearTimeout(syncTimer);
-      if (canSync()) syncTimer = setTimeout(syncNotes, 2000);
-    }, 400);
+      scheduleSync();
+    }
   });
-  input.addEventListener('blur', showNote);
+  noteStatusIdle();
+}
+if (favBar) {
+  const dlg = $('[data-favorites-dialog]');
+  dlg.addEventListener('close', () => {
+    if (dlg.returnValue === 'save') saveFavoritesFromDialog();
+  });
+  renderFavoriteBar();
 }
 
 // ---------- Rendering ----------
@@ -253,8 +361,9 @@ function render(state) {
   renderNav(signed ? { name: signed.user.displayName || signed.user.email, photo: signed.user.photoURL } : null);
   if (accountEl) renderAccount(state, signed);
   if (onProPage) renderProPage(signed, t);
-  if (proRows.length) renderProRows(t);
-  if (notesEl) noteStatusIdle();
+  if (proRows.length || favBar) renderProRows(t);
+  if (notesEl || favBar) noteStatusIdle();
+  if (favBar) renderFavoriteBar();
 }
 
 function avatarNode(photo, cls) {
@@ -404,6 +513,8 @@ function renderProPage(signed, t) {
 let proLoaded = false;
 async function renderProRows(t) {
   if (t.rank < 1) {
+    proValues = null;
+    if (favBar) renderFavoriteBar();
     proRows.forEach((row) => {
       const dd = row.querySelector('dd');
       if (dd.dataset.locked) dd.innerHTML = dd.dataset.locked;
@@ -418,6 +529,8 @@ async function renderProRows(t) {
   if (!src) return;
   try {
     const data = await (await fetch(src)).json();
+    proValues = data.values || {};
+    if (favBar) renderFavoriteBar();
     proRows.forEach((row) => {
       const v = data.values?.[row.dataset.pro];
       if (v === undefined) return;
@@ -446,6 +559,21 @@ document.addEventListener('click', async (ev) => {
   const t = ev.target.closest('[data-action]');
   if (!t) return;
   const action = t.dataset.action;
+  if (action === 'open-notes') {
+    showNote();
+    noteStatusIdle();
+    $('[data-notes-dialog]')?.showModal();
+    return;
+  }
+  if (action === 'edit-favorites') {
+    openFavoritesDialog();
+    return;
+  }
+  if (action === 'open-isotopes') {
+    const d = document.getElementById('isotopes');
+    if (d) d.open = true;
+    return; // the link's own #isotopes scroll follows
+  }
   if (action === 'sign-in') signIn();
   else if (action === 'sign-out') signOut();
   else if (action === 'share') {
