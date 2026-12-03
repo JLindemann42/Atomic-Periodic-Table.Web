@@ -60,7 +60,11 @@ src/nav.mjs            navigation pane (mirrors MainWindow.xaml)
 src/layout.mjs         app shell: title bar, pane, header, SEO tags
 src/data.mjs           loads and normalises element data
 src/pages/             page renderers (table, element, index of pages)
-src/static/            styles.css, app.js, favicon (copied to /assets)
+src/tiers.mjs          plans (Free, PRO, PRO+, PRO+ Ultimate) and feature lists
+src/pages/pro.mjs      PRO page with purchase boxes
+src/pages/account.mjs  account (user) page
+src/static/            styles.css, app.js, account.js (sign-in, plans), favicon (copied to /assets)
+firebase/              Firestore security rules
 ```
 
 ## Deploy

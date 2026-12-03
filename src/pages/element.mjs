@@ -23,9 +23,17 @@ function temps(e, kind) {
     .join(' · ');
 }
 
-/** Section definitions, in the order of the Windows details page. Rows with no data are dropped. */
+/**
+ * Section definitions, in the order of the Windows details page. Rows with no data are dropped.
+ * A row is [label, value], or P(label, id, value) for a PRO field: the static page shows "Requires PRO" and the
+ * value is written to /assets/pro/{slug}.json under `id`, which account.js fills in for PRO users.
+ */
+const P = (label, id, v) => ({ label, id, v, pro: true });
+const rowValue = (r) => (Array.isArray(r) ? r[1] : r.v);
+
 function sections(el, site) {
   const e = el.raw;
+  const p = el.pro;
   const states = (v, sign) => (present(v) ? String(v).trim().split(/[\s,]+/) : []).map((n) => (n === '0' ? '0' : sign + n));
   const ox = [...new Set([...states(e.oxidation_state_pos, '+'), ...states(e.oxidation_state_neg, '−')])].join(', ');
   return [
@@ -67,7 +75,7 @@ function sections(el, site) {
         ['Oxidation States', ox],
         ['Electron Configuration', e.element_electron_config],
         ['Ion Charge', e.element_ion_charge],
-        ['Electron Affinity', e.electron_affinity],
+        P('Electron Affinity', 'electron_affinity', p.electron_affinity),
         ['Atomic Radius (Empirical)', e.element_atomic_radius_e],
         ['Atomic Radius (Calculated)', e.element_atomic_radius],
         ['Covalent Radius', e.element_covalent_radius],
@@ -87,9 +95,9 @@ function sections(el, site) {
         ['Electrical Resistivity', e.resistivity],
         ['Magnetic Type', e.magnetic_type],
         ['Superconducting Point', present(e.superconducting_point) ? `${e.superconducting_point} K` : undefined],
-        ['Curie Point', e.curie_point],
-        ['Néel Point', e.neel_point],
-        ['Refractive Index', e.refractive_index],
+        P('Curie Point', 'curie_point', p.curie_point),
+        P('Néel Point', 'neel_point', p.neel_point),
+        P('Refractive Index', 'refractive_index', p.refractive_index),
       ],
     },
     {
@@ -122,12 +130,27 @@ function sections(el, site) {
           </table></div></details>`
         : '',
     },
-    // PRO sections in the Windows app: labels only, no values (the data is stripped in data.mjs).
-    { id: 'hardness', title: 'Hardness Properties', comingSoon: ['Mohs Hardness', 'Vickers Hardness', 'Brinell Hardness'] },
+    {
+      id: 'hardness',
+      title: 'Hardness Properties',
+      rows: [
+        P('Mohs Hardness', 'mohs_hardness', p.mohs_hardness),
+        P('Vickers Hardness', 'vickers_hardness', p.vickers_hardness),
+        P('Brinell Hardness', 'brinell_hardness', p.brinell_hardness),
+      ],
+    },
     {
       id: 'additional',
       title: 'Additional Properties',
-      comingSoon: ['Speed of Sound', "Poisson's Ratio", "Young's Modulus", 'Bulk Modulus', 'Shear Modulus'],
+      rows: [
+        P('Speed of Sound (Solid)', 'speed_of_sound_solid', p.speed_of_sound_solid),
+        P('Speed of Sound (Liquid)', 'speed_of_sound_liquid', p.speed_of_sound_liquid),
+        P('Speed of Sound (Gas)', 'speed_of_sound_gas', p.speed_of_sound_gas),
+        P("Poisson's Ratio", 'poisson_ratio', p.poisson_ratio),
+        P("Young's Modulus", 'young_modulus', p.young_modulus),
+        P('Bulk Modulus', 'bulk_modulus', p.bulk_modulus),
+        P('Shear Modulus', 'shear_modulus', p.shear_modulus),
+      ],
     },
     {
       id: 'abundance',
@@ -145,14 +168,23 @@ function sections(el, site) {
         ['In Human Body', e.human_body],
       ],
     },
-    { id: 'hazard', title: 'Hazard of Materials', comingSoon: ['Health Hazard', 'Fire Hazard', 'Reactivity', 'Specific Hazard'] },
+    {
+      id: 'hazard',
+      title: 'Hazard of Materials (NFPA 704)',
+      rows: [
+        P('Health Hazard', 'health', p.health),
+        P('Fire Hazard', 'flammability', p.flammability),
+        P('Reactivity', 'instability', p.instability),
+        P('Specific Hazard', 'special', p.special),
+      ],
+    },
     {
       id: 'grid',
       title: 'Grid Properties',
       rows: [
         ['Crystal Structure', e.crystal_structure],
         ['Lattice Constants', objText(e.lattice_constants)],
-        ['Space Group', present(e.space_group_name) ? `${e.space_group_name}${present(e.space_group_number) ? ` (No. ${e.space_group_number})` : ''}` : undefined],
+        P('Space Group', 'space_group', present(p.space_group_name) ? `${p.space_group_name}${present(p.space_group_number) ? ` (No. ${p.space_group_number})` : ''}` : undefined),
         ['Debye Temperature', objText(e.debye_temperature)],
       ],
     },
@@ -165,8 +197,24 @@ function sections(el, site) {
       ],
     },
   ]
-    .map((s) => ({ ...s, rows: (s.rows || []).filter(([, v]) => present(v)) }))
-    .filter((s) => s.rows.length || s.extra || s.comingSoon);
+    .map((s) => {
+      const rows = s.rows.filter((r) => present(rowValue(r)));
+      return { ...s, rows, proOnly: rows.length > 0 && rows.every((r) => r.pro) };
+    })
+    .filter((s) => s.rows.length || s.extra);
+}
+
+function row(site, r) {
+  if (!r.pro) return html`<div><dt>${r[0]}</dt><dd>${value(r[1])}</dd></div>`;
+  return html`<div class="pro-row" data-pro="${r.id}"><dt>${r.label}</dt>
+    <dd><a class="pro-lock" href="${site.href('pro/')}">${raw(icon('lock', 'icon icon-inline'))} Requires PRO</a></dd></div>`;
+}
+
+/** PRO values for one element, pre-formatted as HTML, keyed by row id. Written to /assets/pro/{slug}.json. */
+export function elementProJson(site, el) {
+  const out = {};
+  for (const s of sections(el, site)) for (const r of s.rows) if (r.pro) out[r.id] = value(r.v).toString();
+  return { tier: 'pro', values: out };
 }
 
 const unit = (v, u) => (present(v) ? `${v} ${u}` : undefined);
@@ -193,7 +241,7 @@ export function elementPage(site, el, elements) {
   const model = present(e.element_model) ? wikimediaImage(e.element_model, 500) : null;
 
   const body = html`
-  <article class="element" data-number="${el.number}">
+  <article class="element" data-number="${el.number}" data-pro-src="${site.href(`assets/pro/${el.slug}.json`)}">
     <div class="hero card">
       <div class="hero-tile cat-${el.category.key}" aria-hidden="true">
         <span class="tile-num">${el.number}</span><span class="tile-sym">${el.symbol}</span><span class="tile-name">${el.name}</span>
@@ -228,11 +276,8 @@ export function elementPage(site, el, elements) {
     <div class="cards">
       ${secs.map(
         (s) => html`<section class="card" id="${s.id}" aria-labelledby="h-${s.id}">
-          <h2 id="h-${s.id}">${s.title}${s.comingSoon ? raw(' <span class="soon">Coming soon</span>') : ''}</h2>
-          <dl class="props">
-            ${s.rows.map(([k, v]) => html`<div><dt>${k}</dt><dd>${value(v)}</dd></div>`)}
-            ${(s.comingSoon || []).map((k) => html`<div class="coming-soon"><dt>${k}</dt><dd>(coming soon)</dd></div>`)}
-          </dl>
+          <h2 id="h-${s.id}">${s.title}${s.proOnly ? raw(' <span class="tier-badge" data-pro-badge>PRO</span>') : ''}</h2>
+          <dl class="props">${s.rows.map((r) => row(site, r))}</dl>
           ${s.extra || ''}
         </section>`,
       )}
@@ -270,7 +315,7 @@ export function elementPage(site, el, elements) {
     additionalProperty: [
       ['Atomic number', el.number],
       ['Symbol', el.symbol],
-      ...secs.flatMap((s) => s.rows.map(([k, v]) => [k, text(v)])),
+      ...secs.flatMap((s) => s.rows.filter((r) => !r.pro).map(([k, v]) => [k, text(v)])),
     ].map(([name, v]) => ({ '@type': 'PropertyValue', name, value: v })),
   };
 

@@ -11,15 +11,23 @@ export async function loadRaw(source) {
 }
 
 /**
- * Fields the Windows app shows only to PRO users (ElementDetailsPage: hardness, additional properties, hazards).
- * The web version does not publish them anywhere (pages, JSON-LD, data.json) until PRO exists on the web.
+ * Fields only PRO users see, as in the Android app's FieldRegistry (tier = PRO). They are kept out of the static
+ * pages, JSON-LD and data.json; signed-in PRO users get them from /assets/pro/{slug}.json, which the page loads
+ * after checking their plan. Note the source data is public in Atomic-Shared-Data, so like in the apps this is a
+ * gate in the interface, not a secret.
  */
 export const PRO_KEYS = [
   'mohs_hardness', 'vickers_hardness', 'brinell_hardness',
   'speed_of_sound_solid', 'speed_of_sound_liquid', 'speed_of_sound_gas',
   'poisson_ratio', 'young_modulus', 'bulk_modulus', 'shear_modulus',
   'health', 'flammability', 'instability', 'special',
+  'electron_affinity', 'curie_point', 'neel_point', 'refractive_index',
+  'space_group_name', 'space_group_number',
 ];
+
+export function onlyPro(e) {
+  return Object.fromEntries(PRO_KEYS.filter((k) => k in e).map((k) => [k, e[k]]));
+}
 
 export function withoutPro(e) {
   const out = { ...e };
@@ -109,7 +117,8 @@ export function normalize(raw) {
       category: category(e.element_group),
       isotopes: isotopes(e),
       ionizationEnergies: ionizationEnergies(e),
-      raw: withoutPro(e), // PRO fields never reach a page
+      raw: withoutPro(e), // PRO fields never reach a static page
+      pro: onlyPro(e), // served to PRO users only, see build.mjs
 
     };
   });

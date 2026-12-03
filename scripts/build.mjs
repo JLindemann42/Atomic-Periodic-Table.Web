@@ -9,7 +9,7 @@ import config from '../site.config.mjs';
 import { loadRaw, normalize, present } from '../src/data.mjs';
 import { layout } from '../src/layout.mjs';
 import { pages } from '../src/pages/index.mjs';
-import { elementJson } from '../src/pages/element.mjs';
+import { elementJson, elementProJson } from '../src/pages/element.mjs';
 import { text, truncate } from '../src/format.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -61,6 +61,8 @@ await write(
 
 // Machine-readable data.
 for (const el of elements) await write(`elements/${el.slug}/data.json`, JSON.stringify(elementJson(site, el), null, 2));
+// PRO values, loaded by account.js for signed-in users whose plan includes PRO.
+for (const el of elements) await write(`assets/pro/${el.slug}.json`, JSON.stringify(elementProJson(site, el)));
 await write(
   'assets/elements-index.json',
   JSON.stringify(elements.map((el) => [el.number, el.symbol, el.name, site.href(`elements/${el.slug}/`)])),
@@ -77,7 +79,10 @@ ${indexable.map((p) => `  <url><loc>${site.abs(p.path)}</loc><lastmod>${today}</
 </urlset>
 `,
 );
-await write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${site.abs('sitemap.xml')}\n`);
+await write(
+  'robots.txt',
+  `User-agent: *\nAllow: /\nDisallow: ${site.href('assets/pro/')}\nDisallow: ${site.href('account/')}\n\nSitemap: ${site.abs('sitemap.xml')}\n`,
+);
 
 // AI agents: https://llmstxt.org
 await write(

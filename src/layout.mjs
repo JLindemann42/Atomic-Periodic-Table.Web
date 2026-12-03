@@ -2,6 +2,7 @@
 import { html, raw, esc } from './format.mjs';
 import { icon } from './icons.mjs';
 import { mainNav, footerNav } from './nav.mjs';
+import { TIERS } from './tiers.mjs';
 
 /**
  * @param {object} site   build context (config, href(), abs(), assetVersion)
@@ -80,10 +81,23 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
     ${page.body}
   </main>
 </div>
+<script type="application/json" id="atomic-config">${accountConfig(site)}</script>
 <script src="${site.href('assets/app.js')}?v=${site.assetVersion}" defer></script>
+<script type="module" src="${site.href('assets/account.js')}?v=${site.assetVersion}"></script>
 </body>
 </html>
 `;
+}
+
+/** What account.js needs: Firebase config (empty when not set up), SDK location and the plans. */
+function accountConfig(site) {
+  const fb = site.config.firebase;
+  return JSON.stringify({
+    firebase: fb.apiKey && fb.appId ? fb : null,
+    sdk: site.config.firebaseSdk,
+    base: site.basePath,
+    tiers: TIERS.map(({ id, rank, name, badge, checkoutUrl }) => ({ id, rank, name, badge, checkoutUrl })),
+  }).replace(/</g, '\\u003c');
 }
 
 function searchBox(site) {
@@ -115,7 +129,7 @@ function navItems(site, items, active) {
         </li>`;
       }
       const current = it.path === active;
-      return `<li><a class="nav-item${current ? ' selected' : ''}" href="${site.href(it.path)}" title="${esc(it.label)}"${current ? ' aria-current="page"' : ''}>
+      return `<li><a class="nav-item${current ? ' selected' : ''}" href="${site.href(it.path)}" title="${esc(it.label)}"${current ? ' aria-current="page"' : ''}${it.account ? ' data-account-nav' : ''}>
         ${ic}<span class="nav-label">${esc(it.label)}</span>${soon}</a></li>`;
     })
     .join('');

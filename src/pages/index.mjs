@@ -4,6 +4,8 @@ import { allNavItems } from '../nav.mjs';
 import { tableBody } from './table.mjs';
 import { elementPage } from './element.mjs';
 import { breadcrumbLd } from '../layout.mjs';
+import { proPage } from './pro.mjs';
+import { accountPage } from './account.mjs';
 
 export function pages(site, elements) {
   const list = [];
@@ -40,6 +42,8 @@ export function pages(site, elements) {
   list.push(elementsIndex(site, elements));
   for (const el of elements) list.push(elementPage(site, el, elements));
   list.push(settingsPage(site));
+  list.push(proPage(site));
+  list.push(accountPage(site));
 
   // Pages in the navigation that are not built yet get a placeholder so links work and URLs are fixed.
   const built = new Set(list.map((p) => p.path));

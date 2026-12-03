@@ -66,6 +66,13 @@ an internet connection (or see "Work offline" below).
 | The navigation pane (items, order, icons, hide/show) | `src/nav.mjs` |
 | The title bar, `<head>` tags, page frame shared by all pages | `src/layout.mjs` |
 | Icons | `src/icons.mjs` |
+| Plans: names, prices, feature lists, purchase links | `src/tiers.mjs` |
+| The PRO page | `src/pages/pro.mjs` |
+| The account (user) page | `src/pages/account.mjs` |
+| Sign-in, plan lookup, unlocking PRO values | `src/static/account.js` |
+| Which element fields are PRO | `PRO_KEYS` in `src/data.mjs` and the `P(...)` rows in `src/pages/element.mjs` |
+| Firebase settings | `firebase` in `site.config.mjs` |
+| Firestore security rules | `firebase/firestore.rules` |
 | Site name, description, address, store links | `site.config.mjs` |
 | Element data itself (values, descriptions, images) | **Atomic-Shared-Data** repo, `elements/elements_en.json` |
 | What the 404 page, sitemap, robots.txt, llms.txt contain | `scripts/build.mjs` |
@@ -108,8 +115,9 @@ The second value is the field name from `elements_en.json`. Rows with no data (`
 
 3. `npm run dev` and open http://localhost:4321/dictionary/.
 
-**Show PRO sections for real.** The hidden fields are listed in `PRO_KEYS` in `src/data.mjs`, and the
-"coming soon" sections are the entries with `comingSoon:` in `src/pages/element.mjs`.
+**Make a field PRO or free.** PRO fields are listed in `PRO_KEYS` in `src/data.mjs` and shown with `P(...)`
+rows in `src/pages/element.mjs`. To make one free, remove it from `PRO_KEYS` and change its row from
+`P('Label', 'id', p.field)` to `['Label', e.field]`.
 
 ---
 
@@ -177,7 +185,58 @@ colours only work in English.
 
 ---
 
-## 7. Troubleshooting
+## 7. Accounts and PRO plans
+
+Sign-in uses **Firebase Auth with Google**, in the same Firebase project as the Android app
+(`atomic---periodic-table-41532`), so it's the same account everywhere. Plans are **PRO**, **PRO+** and
+**PRO+ Ultimate** (`src/tiers.mjs`).
+
+How a plan is decided: each user can have a document `entitlements/{uid}` in Firestore with a field `tier`.
+Users can read their own document but can never write it, so nobody can give themselves a plan from the browser.
+The element pages show "Requires PRO" on PRO fields and fill in the values for users whose plan includes PRO.
+
+### One-time Firebase setup
+
+Until steps 1–2 are done the site works as before and the account page says "Accounts are not available yet".
+
+1. **Register the website as a Firebase web app.** Firebase console → Project settings → *Your apps* →
+   *Add app* → Web (`</>`). Copy `apiKey` and `appId` from the config it shows into `firebase` in
+   `site.config.mjs`. These values are public by design; security comes from the rules in step 3.
+2. **Allow the domain.** Authentication → Settings → *Authorized domains* → add `atomic.jlindemann.se`
+   (`localhost` is there by default, so sign-in works with `npm run dev`). Google must be enabled under
+   Authentication → Sign-in method (it already is for the Android app).
+3. **Security rules.** Firestore → Rules. Compare with `firebase/firestore.rules` and add the
+   `entitlements` block. Publishing replaces the live rules, so keep anything the Android app needs.
+
+Then `npm run release` and upload as usual.
+
+### Give someone a plan (until purchases open)
+
+1. The user signs in on https://atomic.jlindemann.se/account/ and copies their **Account ID**.
+2. Firebase console → Firestore → collection `entitlements` (create it the first time) → *Add document*:
+   - Document ID: the Account ID
+   - Field `tier` (string): `pro`, `pro_plus` or `pro_plus_ultimate`
+   - Optional field `expiresAt` (timestamp): the plan stops counting after this date
+3. The user reloads the page. Their plan shows on the account page, and PRO values unlock.
+
+To remove a plan, delete the document or set `tier` to `free`.
+
+### Opening purchases later
+
+The purchase boxes on the PRO page are greyed out until a plan has a `checkoutUrl` in `src/tiers.mjs`; set
+`price` there too. Checkout requires being signed in, and the link gets `client_reference_id=<Account ID>`
+added (the parameter Stripe Payment Links use), so the payment can be matched to the account.
+The piece still to build is the payment provider's webhook, a small server function that writes
+`entitlements/{uid}` after a successful payment. The site's code doesn't need to change for that.
+
+### Test your own plan locally
+
+With the config in place, run `npm run dev`, sign in at http://localhost:4321/account/ and give your own
+Account ID an `entitlements` document. Change `tier` to try each plan.
+
+---
+
+## 8. Troubleshooting
 
 | Problem | Fix |
 |---|---|
@@ -186,4 +245,6 @@ colours only work in English.
 | `Fetching … failed` | No internet, or GitHub is down. Use the offline `DATA_URL` above. |
 | Port 4321 already in use | Another `npm run dev` is still running. Stop it with Ctrl+C, or run `$env:PORT = 4322; npm run serve`. |
 | A style change doesn't show | Hard refresh with Ctrl+F5. |
+| "Signing in is not enabled for this address yet" | Add the domain under Authentication → Settings → Authorized domains (section 7). |
+| Signed in but PRO values stay locked | Check the `entitlements/{Account ID}` document and its `tier` spelling, and that the rules from `firebase/firestore.rules` are published. |
 | The live site shows 403 Forbidden | `index.html` is missing in the subdomain folder. The zip's contents weren't uploaded to the right place. |

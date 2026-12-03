@@ -38,8 +38,9 @@ export const mainNav = [
 ];
 
 export const footerNav = [
-  // Hidden: PRO content is not offered on the web yet. Remove `hidden` to bring it back.
-  { kind: 'item', label: 'Get PRO Version', path: 'pro/', icon: 'plus', ready: false, hidden: true },
+  { kind: 'item', label: 'Get PRO Version', path: 'pro/', icon: 'plus', ready: true },
+  // The label and icon are replaced with the signed-in user's name and photo by account.js.
+  { kind: 'item', label: 'Sign in', path: 'account/', icon: 'user', ready: true, account: true },
   { kind: 'item', label: 'Settings', path: 'settings/', icon: 'settings', ready: true },
 ];
 
