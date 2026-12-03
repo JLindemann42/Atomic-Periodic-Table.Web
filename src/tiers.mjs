@@ -1,5 +1,5 @@
 // Plans and what each one includes. The PRO page, the account page and the PRO gates on element pages
-// all read from here, and the same ids are stored in Firestore (entitlements/{uid}.tier).
+// all read from here. Which plan a user has comes from the apps' shared account data, see src/static/sync.js.
 //
 // To open purchases for a plan, set its `checkoutUrl` (for example a Stripe Payment Link). Until then the
 // plan's box on the PRO page is greyed out with "Coming soon".

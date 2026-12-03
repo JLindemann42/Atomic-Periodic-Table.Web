@@ -119,6 +119,7 @@ export function normalize(raw) {
       ionizationEnergies: ionizationEnergies(e),
       raw: withoutPro(e), // PRO fields never reach a static page
       pro: onlyPro(e), // served to PRO users only, see build.mjs
+      code: e.element_code, // the key element notes are stored under in users/{uid}.notes, on every platform
 
     };
   });

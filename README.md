@@ -63,8 +63,8 @@ src/pages/             page renderers (table, element, index of pages)
 src/tiers.mjs          plans (Free, PRO, PRO+, PRO+ Ultimate) and feature lists
 src/pages/pro.mjs      PRO page with purchase boxes
 src/pages/account.mjs  account (user) page
-src/static/            styles.css, app.js, account.js (sign-in, plans), favicon (copied to /assets)
-firebase/              Firestore security rules
+src/static/            styles.css, app.js, account.js (sign-in, plans, notes sync), sync.js (shared account
+                       data: membership, notes merge; mirrors the apps), favicon (copied to /assets)
 ```
 
 ## Deploy

@@ -71,8 +71,9 @@ an internet connection (or see "Work offline" below).
 | The account (user) page | `src/pages/account.mjs` |
 | Sign-in, plan lookup, unlocking PRO values | `src/static/account.js` |
 | Which element fields are PRO | `PRO_KEYS` in `src/data.mjs` and the `P(...)` rows in `src/pages/element.mjs` |
-| Firebase settings | `firebase` in `site.config.mjs` |
-| Firestore security rules | `firebase/firestore.rules` |
+| Firebase settings, whether app purchases count on the web | `firebase` and `honorAppPurchases` in `site.config.mjs` |
+| Shared account data: memberships, notes format and merge | `src/static/sync.js` |
+| Firestore security rules | Windows repo, `backend/firestore.rules` |
 | Site name, description, address, store links | `site.config.mjs` |
 | Element data itself (values, descriptions, images) | **Atomic-Shared-Data** repo, `elements/elements_en.json` |
 | What the 404 page, sitemap, robots.txt, llms.txt contain | `scripts/build.mjs` |
@@ -185,59 +186,67 @@ colours only work in English.
 
 ---
 
-## 7. Accounts and PRO plans
+## 7. Accounts, PRO memberships and sync
 
-Sign-in uses **Firebase Auth with Google**, in the same Firebase project as the Android app
-(`atomic---periodic-table-41532`), so it's the same account everywhere. Plans are **PRO**, **PRO+** and
-**PRO+ Ultimate** (`src/tiers.mjs`).
+The website signs in to **the same Firebase project the Android and Windows apps sync with**
+(`atomic---periodic-table-41532`, using the Windows app's browser key), so a user has one account everywhere.
+It follows the apps' data model exactly; the shared logic is in `src/static/sync.js`.
 
-How a plan is decided: each user can have a document `entitlements/{uid}` in Firestore with a field `tier`.
-Users can read their own document but can never write it, so nobody can give themselves a plan from the browser.
-The element pages show "Requires PRO" on PRO fields and fill in the values for users whose plan includes PRO.
+### Where memberships come from
+
+| Source | Written by | Meaning on the website |
+|---|---|---|
+| `users/{uid}.entitlements.android` (`free`/`pro`/`pro+`) | the Android app, from Google Play | Shown as "Android PRO+"; unlocks the same plan on the web* |
+| `users/{uid}.entitlements.windows` | the Windows app, from the Microsoft Store | Shown as "Windows PRO"; unlocks the same plan on the web* |
+| `users/{uid}.entitlements.ultimate` (`true`) | the apps (legacy flag) | PRO+ Ultimate |
+| `entitlements/{uid}.ultimate` lease | the backend Cloud Function (planned, Windows repo `backend/`) | PRO+ Ultimate while `active` and before `expiresAt` |
+| `entitlements/{uid}.web` lease | reserved for website purchases | The plan in its `tier` |
+
+* `honorAppPurchases` in `site.config.mjs`. The apps deliberately don't unlock each other (only Ultimate
+crosses stores), but the website sells nothing yet, so by default an app purchase counts here. Set it to
+`false` to follow the apps' rule.
+
+The website **never writes memberships**. Users can't give themselves a plan from the browser any more than
+they can in the apps.
+
+### What syncs
+
+| Data | Field in `users/{uid}` | On the website |
+|---|---|---|
+| Element notes | `notes` | **Read and written.** Notes box on every element page; saved on the device for everyone, synced for PRO and up. Same format and merge as the apps (per element, the longer note wins). |
+| Progress (XP, level, streak, statistics, achievements) | `xp`, `level`, … | Shown on the account page |
+| Study coach cards | `study.cards` | Count and how many are due, on the account page |
+| Saved compounds, equations, gas results, unit conversions | `favorites` | Counts on the account page |
+| Chat history | `chats` | Count on the account page |
+
+The website writes only `notes` and `lastUpdated`, merged into the document, so everything the apps own is
+left untouched. When a calculator, flashcards or chat come to the web, they read and write their own field the
+same way; the formats are documented in the apps' `ProgressDocument` and `FavoritesDocument` files and in
+Atomic-Shared-Data `sync/study.md`.
 
 ### Firebase setup
 
-The website uses the **same Firebase app as the Android app's sync**: the configuration in `site.config.mjs`
-comes from the Android app's `google-services.json` (project `atomic---periodic-table-41532`). The values are
-public by design; security comes from the Firestore rules.
+Already in place: Google sign-in, and `localhost` and `atomic.jlindemann.se` as authorized domains.
 
-Already in place:
+The Firestore rules live in the **Windows repo, `backend/firestore.rules`**, one file for all platforms.
+The website works with both the rules that are live now and those planned ones: it writes only `notes` and
+`lastUpdated` to the user's own document, and treats an unreadable `entitlements/{uid}` as "no lease".
+Follow that repo's `docs/ultimate-sync-plan.md` for when to deploy them.
 
-- **Authorized domains** (Authentication → Settings): `localhost` and `atomic.jlindemann.se` are listed, so
-  sign-in works with `npm run dev` and on the live site.
-- **Google sign-in** is enabled (Authentication → Sign-in method), as the Android app uses it.
+### Test a membership locally
 
-One thing to do yourself:
+Run `npm run dev`, sign in at http://localhost:4321/account/ with an account that owns PRO in one of the apps,
+and open any element page: PRO values unlock and your notes sync. To try other plans without buying, edit
+`entitlements.android` on your own `users/{uid}` document in the Firebase console (it's descriptive data the
+app rewrites on its next sync).
 
-- **Security rules.** Firestore → Rules. Compare with `firebase/firestore.rules` and add the `entitlements`
-  block. Publishing replaces the live rules, so keep anything the Android app needs. Without it, every signed-in
-  user is treated as Free.
+### Opening purchases on the website
 
-If the site is ever moved to another address, add that domain under Authorized domains.
-
-### Give someone a plan (until purchases open)
-
-1. The user signs in on https://atomic.jlindemann.se/account/ and copies their **Account ID**.
-2. Firebase console → Firestore → collection `entitlements` (create it the first time) → *Add document*:
-   - Document ID: the Account ID
-   - Field `tier` (string): `pro`, `pro_plus` or `pro_plus_ultimate`
-   - Optional field `expiresAt` (timestamp): the plan stops counting after this date
-3. The user reloads the page. Their plan shows on the account page, and PRO values unlock.
-
-To remove a plan, delete the document or set `tier` to `free`.
-
-### Opening purchases later
-
-The purchase boxes on the PRO page are greyed out until a plan has a `checkoutUrl` in `src/tiers.mjs`; set
-`price` there too. Checkout requires being signed in, and the link gets `client_reference_id=<Account ID>`
-added (the parameter Stripe Payment Links use), so the payment can be matched to the account.
-The piece still to build is the payment provider's webhook, a small server function that writes
-`entitlements/{uid}` after a successful payment. The site's code doesn't need to change for that.
-
-### Test your own plan locally
-
-With the config in place, run `npm run dev`, sign in at http://localhost:4321/account/ and give your own
-Account ID an `entitlements` document. Change `tier` to try each plan.
+The PRO page's purchase boxes stay greyed out until a plan has a `checkoutUrl` in `src/tiers.mjs`. A website
+purchase should be recorded the way the apps' Ultimate will be: by a Cloud Function that verifies the payment
+and writes a lease to `entitlements/{uid}.web` (`{ active, tier, source, verifiedAt, expiresAt }`). The
+website already reads that lease. Checkout requires sign-in and passes the account ID as
+`client_reference_id`.
 
 ---
 
@@ -251,5 +260,5 @@ Account ID an `entitlements` document. Change `tier` to try each plan.
 | Port 4321 already in use | Another `npm run dev` is still running. Stop it with Ctrl+C, or run `$env:PORT = 4322; npm run serve`. |
 | A style change doesn't show | Hard refresh with Ctrl+F5. |
 | "Signing in is not enabled for this address yet" | Add the domain under Authentication → Settings → Authorized domains in Firebase. |
-| Signed in but PRO values stay locked | Check the `entitlements/{Account ID}` document and its `tier` spelling, and that the rules from `firebase/firestore.rules` are published. |
+| Signed in but PRO values stay locked | The account page lists where the plan comes from. If it says no purchases were found, open the app on a device that owns PRO while signed in, so it writes its tier to the account. |
 | The live site shows 403 Forbidden | `index.html` is missing in the subdomain folder. The zip's contents weren't uploaded to the right place. |

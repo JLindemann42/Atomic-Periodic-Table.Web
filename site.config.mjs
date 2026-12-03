@@ -19,20 +19,23 @@ export default {
   emissionSpectrumUrl: (symbol) => `https://www.jlindemann.se/atomic/emission_lines/${symbol}.gif`,
   description:
     'Interactive periodic table with detailed data for all 118 chemical elements: atomic weight, electron configuration, melting and boiling points, isotopes, hazards and more.',
-  // Firebase (accounts, plans, synced progress): the same Firebase app the Android app uses for sync
-  // (project atomic---periodic-table-41532, key from the Android app's google-services.json). These values are
-  // public by design: they identify the project, and access is controlled by Firestore security rules
-  // (firebase/firestore.rules). Sign-in is allowed on the domains listed under Authentication > Settings >
-  // Authorized domains (localhost and atomic.jlindemann.se are there). A web appId is optional; Auth and
-  // Firestore work without one.
+  // Firebase: the project the Android and Windows apps already sync with (atomic---periodic-table-41532).
+  // The key is the browser API key the Windows app's sync uses (Atomic.Core/Sync/FirebaseConfig.cs), so the website
+  // signs in to the same accounts and reads the same users/{uid} document. These values are public by design;
+  // access is controlled by the Firestore rules in the Windows repo's backend/firestore.rules. Sign-in works on
+  // the Authorized domains in Firebase Authentication (localhost and atomic.jlindemann.se are listed).
   firebase: {
-    apiKey: process.env.FIREBASE_API_KEY || 'AIzaSyD81GAQkK6W-U7qIIrn4cPkiYC2dnlJYww',
+    apiKey: process.env.FIREBASE_API_KEY || 'AIzaSyDNPscfJNeg6wm1cFW6-V5sQm0sm-kfFa0',
     authDomain: 'atomic---periodic-table-41532.firebaseapp.com',
     projectId: 'atomic---periodic-table-41532',
     storageBucket: 'atomic---periodic-table-41532.firebasestorage.app',
     messagingSenderId: '315118082769',
     ...(process.env.FIREBASE_APP_ID ? { appId: process.env.FIREBASE_APP_ID } : {}),
   },
+  // Membership on the website. The apps keep their purchases apart (only PRO+ Ultimate crosses stores), but the
+  // website sells nothing yet, so by default a PRO or PRO+ bought in the Android or Windows app unlocks the same
+  // plan here. Set to false to make the website follow the apps' rule: only Ultimate (or a future web purchase).
+  honorAppPurchases: true,
   firebaseSdk: process.env.FIREBASE_SDK || 'https://www.gstatic.com/firebasejs/13.4.0',
   storeLinks: {
     windows: 'https://apps.microsoft.com/search?query=Atomic%20-%20Periodic%20Table',

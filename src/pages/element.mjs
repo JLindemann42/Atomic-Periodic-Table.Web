@@ -241,7 +241,7 @@ export function elementPage(site, el, elements) {
   const model = present(e.element_model) ? wikimediaImage(e.element_model, 500) : null;
 
   const body = html`
-  <article class="element" data-number="${el.number}" data-pro-src="${site.href(`assets/pro/${el.slug}.json`)}">
+  <article class="element" data-number="${el.number}" data-pro-src="${site.href(`assets/pro/${el.slug}.json`)}" data-element-code="${present(el.code) ? el.code : ''}">
     <div class="hero card">
       <div class="hero-tile cat-${el.category.key}" aria-hidden="true">
         <span class="tile-num">${el.number}</span><span class="tile-sym">${el.symbol}</span><span class="tile-name">${el.name}</span>
@@ -270,6 +270,15 @@ export function elementPage(site, el, elements) {
           <h2 id="h-description">Description</h2>
           <p class="description">${e.description}</p>
           ${present(e.wikilink) ? html`<p class="source">Source: <a href="${e.wikilink}" rel="noopener" target="_blank">Wikipedia${raw(icon('external', 'icon icon-inline'))}</a></p>` : ''}
+        </section>`
+      : ''}
+
+    ${present(el.code)
+      ? html`<section class="card notes" id="notes" aria-labelledby="h-notes" data-notes>
+          <h2 id="h-notes">Notes</h2>
+          <label class="visually-hidden" for="note-text">${`Your notes on ${el.name}`}</label>
+          <textarea id="note-text" class="note-text" rows="3" placeholder="${`Write your own notes about ${el.name}…`}" data-note-input></textarea>
+          <p class="note-status muted small" data-note-status>Saved on this device.</p>
         </section>`
       : ''}
 

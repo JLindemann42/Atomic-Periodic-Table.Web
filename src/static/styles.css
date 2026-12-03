@@ -604,3 +604,19 @@ code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-siz
   .titlebar, .pane, .toolbar, .pager { display: none !important; }
   .content { padding: 0; border: 0; background: none; }
 }
+
+/* ---------- Notes and sync ---------- */
+.notes { margin-bottom: 16px; }
+.note-text {
+  display: block; width: 100%; min-height: 72px; resize: vertical; padding: 8px 11px;
+  font: inherit; color: var(--text); background: var(--control);
+  border: 1px solid var(--control-stroke); border-bottom-color: var(--control-stroke-bottom); border-radius: 4px; outline: none;
+}
+.note-text:hover { background: var(--control-hover); }
+.note-text:focus { background: var(--card-solid); border-bottom: 2px solid var(--accent); }
+.note-status { margin: 6px 0 0; }
+.membership-list { list-style: none; margin: 8px 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.membership-list li { display: inline-flex; align-items: center; gap: 6px; }
+.sync-card { grid-column: 1 / -1; }
+.sync-list dd { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.sync-actions { display: flex; gap: 12px; align-items: center; margin: 12px 0 0; }

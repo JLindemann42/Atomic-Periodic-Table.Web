@@ -96,6 +96,7 @@ function accountConfig(site) {
     firebase: fb.apiKey && fb.projectId ? fb : null,
     sdk: site.config.firebaseSdk,
     base: site.basePath,
+    honorAppPurchases: site.config.honorAppPurchases !== false,
     tiers: TIERS.map(({ id, rank, name, badge, checkoutUrl }) => ({ id, rank, name, badge, checkoutUrl })),
   }).replace(/</g, '\\u003c');
 }

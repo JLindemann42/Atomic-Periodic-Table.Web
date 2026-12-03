@@ -50,6 +50,7 @@ export function accountPage(site) {
           <h2>Your plan</h2>
           <p class="your-plan"><strong data-tier-name>Free</strong></p>
           <p class="muted" data-tier-text>You're on the free version.</p>
+          <ul class="membership-list" role="list" data-memberships></ul>
           <p><a class="btn" href="${site.href('pro/')}" data-upgrade-link>See PRO plans</a></p>
         </section>
 
@@ -58,6 +59,16 @@ export function accountPage(site) {
           <div data-progress>
             <p class="muted">Loading…</p>
           </div>
+        </section>
+
+        <section class="card sync-card">
+          <h2>Sync</h2>
+          <p class="muted small" data-sync-eligibility></p>
+          <dl class="props sync-list" data-sync-list></dl>
+          <p class="sync-actions">
+            <button class="btn" type="button" data-action="sync-now">Sync now</button>
+            <span class="muted small" data-sync-status></span>
+          </p>
         </section>
 
         <section class="card">
