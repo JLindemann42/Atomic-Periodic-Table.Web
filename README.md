@@ -28,13 +28,13 @@ Element pages carry a canonical URL, Open Graph tags and schema.org JSON-LD (`Ch
 Needs Node 20 or later; no npm packages.
 
 ```sh
-npm run dev      # build, then serve at http://localhost:4321/Atomic-Periodic-Table.Web/
+npm run dev      # build, then serve at http://localhost:4321/
 npm run build    # build into dist/
 ```
 
 Settings (environment variables, see `site.config.mjs`):
 
-- `SITE_URL`: public URL including any base path. CI sets it from GitHub Pages.
+- `SITE_URL`: public URL including any base path. Defaults to `https://atomic.jlindemann.se`.
 - `DATA_URL`: element data source. Defaults to `elements_en.json` on the `main` branch of Atomic-Shared-Data;
   point it at a local file to work offline, e.g. `DATA_URL=../Atomic-Shared-Data/elements/elements_en.json`.
 - `LANG_CODE`: which language file to build (`en` by default).
@@ -61,5 +61,18 @@ src/static/            styles.css, app.js, favicon (copied to /assets)
 
 ## Deploy
 
-`.github/workflows/deploy.yml` builds and publishes to GitHub Pages on every push to `main`, daily (to pick up data
-changes), on manual run, and on a `repository_dispatch` of type `element-data-updated`.
+Live at **https://atomic.jlindemann.se**, hosted on Simply.com.
+
+`.github/workflows/deploy.yml` builds and uploads `dist/` over FTPS on every push to `main`, daily (to pick up data
+changes), on manual run, and on a `repository_dispatch` of type `element-data-updated`. Only changed files are
+uploaded. It needs these repository settings (Settings → Secrets and variables → Actions):
+
+| Kind | Name | Value |
+|---|---|---|
+| Secret | `FTP_SERVER` | FTP host from Simply's control panel |
+| Secret | `FTP_USERNAME` | FTP user |
+| Secret | `FTP_PASSWORD` | FTP password |
+| Variable | `FTP_SERVER_DIR` | The subdomain's web folder on the FTP server, ending in `/` |
+| Variable | `SITE_URL` | Optional, defaults to `https://atomic.jlindemann.se` |
+
+The build writes an `.htaccess` (404 page, charset, caching) for Simply's Apache.

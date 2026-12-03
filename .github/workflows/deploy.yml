@@ -1,5 +1,14 @@
 name: Build and deploy
 
+# Builds the static site and uploads it to the Simply.com web hotel over FTPS.
+#
+# Repository settings (Settings > Secrets and variables > Actions):
+#   Secrets:   FTP_SERVER      FTP host from Simply's control panel
+#              FTP_USERNAME    FTP user
+#              FTP_PASSWORD    FTP password
+#   Variables: FTP_SERVER_DIR  The subdomain's web folder on the FTP server, ending in "/"
+#              SITE_URL        Optional; defaults to https://atomic.jlindemann.se
+
 on:
   push:
     branches: [main]
@@ -13,38 +22,53 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: deploy
+  cancel-in-progress: false
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL || 'https://atomic.jlindemann.se' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - id: pages
-        uses: actions/configure-pages@v5
+
       - name: Build
         run: node scripts/build.mjs
         env:
-          # The Pages URL (or your custom domain, once one is set in Settings > Pages).
-          SITE_URL: ${{ steps.pages.outputs.base_url }}
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
+          SITE_URL: ${{ vars.SITE_URL || 'https://atomic.jlindemann.se' }}
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Check FTP settings
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR }}
+        run: |
+          missing=""
+          for v in FTP_SERVER FTP_USERNAME FTP_PASSWORD FTP_SERVER_DIR; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository settings:$missing (see the top of deploy.yml)"
+            exit 1
+          fi
+          case "$FTP_SERVER_DIR" in */) ;; *) echo "::error::FTP_SERVER_DIR must end with /"; exit 1 ;; esac
+
+      # Uploads only files that changed since the last deploy (tracked in .ftp-deploy-sync-state.json on the server)
+      # and removes files this action uploaded earlier that are gone now. Files it did not upload are left alone.
+      - name: Upload to Simply
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./dist/
+          server-dir: ${{ vars.FTP_SERVER_DIR }}

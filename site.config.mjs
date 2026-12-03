@@ -1,8 +1,7 @@
 // Site-wide settings. Override with environment variables in CI or locally.
 //
-//   SITE_URL   Public origin + base path, no trailing slash.
-//              GitHub Pages project site: https://jlindemann42.github.io/Atomic-Periodic-Table.Web
-//              Custom domain:             https://atomic.example.com
+//   SITE_URL   Public origin + base path, no trailing slash. Production: https://atomic.jlindemann.se
+//              (hosted at Simply, deployed over FTP by .github/workflows/deploy.yml).
 //   DATA_URL   Where elements_{lang}.json is read from (http(s) URL or local file path).
 //   LANG       Which language file to build (en, sv, de, ...). One language per build for now.
 
@@ -12,7 +11,7 @@ export default {
   name: 'Atomic - Periodic Table',
   shortName: 'Atomic',
   lang,
-  siteUrl: (process.env.SITE_URL || 'https://jlindemann42.github.io/Atomic-Periodic-Table.Web').replace(/\/$/, ''),
+  siteUrl: (process.env.SITE_URL || 'https://atomic.jlindemann.se').replace(/\/$/, ''),
   dataUrl:
     process.env.DATA_URL ||
     `https://raw.githubusercontent.com/JLindemann42/Atomic-Shared-Data/main/elements/elements_${lang}.json`,

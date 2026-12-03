@@ -113,4 +113,25 @@ await write(
 
 await write('.nojekyll', '');
 
+// Apache (Simply.com web hosting): own 404 page, utf-8, and long caching for versioned assets.
+await write(
+  '.htaccess',
+  `ErrorDocument 404 ${site.href('404.html')}
+DirectoryIndex index.html
+AddDefaultCharset utf-8
+AddType text/plain .txt
+AddType application/json .json
+
+<IfModule mod_headers.c>
+  # styles.css and app.js are requested with ?v=<hash>, so they can be cached for a long time.
+  <FilesMatch "\\.(css|js)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\\.(html|json|xml|txt)$">
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
+</IfModule>
+`,
+);
+
 console.log(`Built ${all.length} pages (${indexable.length} indexable) into dist/ in ${Date.now() - started} ms. Base path: ${basePath}`);
