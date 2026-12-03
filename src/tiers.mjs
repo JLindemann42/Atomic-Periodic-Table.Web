@@ -18,9 +18,9 @@ export const TIERS = [
   {
     id: 'pro',
     rank: 1,
-    name: 'PRO',
-    badge: 'PRO USER',
-    tagline: 'Additional data, tables and features.',
+    name: 'Web PRO',
+    badge: 'WEB PRO',
+    tagline: 'Additional data and features on the website.',
     points: [
       'Everything in Free',
       'Hardness properties',
@@ -39,10 +39,10 @@ export const TIERS = [
   {
     id: 'pro_plus',
     rank: 2,
-    name: 'PRO+',
-    badge: 'PRO+ USER',
-    tagline: 'Everything in PRO, plus more flashcards and early access.',
-    points: ['Everything in PRO', 'Unlimited lives in flashcards', 'Additional flashcard games', 'Early access to DEV features'],
+    name: 'Web PRO+',
+    badge: 'WEB PRO+',
+    tagline: 'Everything in Web PRO, plus more flashcards and early access.',
+    points: ['Everything in Web PRO', 'Unlimited lives in flashcards', 'Additional flashcard games', 'Early access to DEV features'],
     highlight: 'Most popular',
     price: null,
     checkoutUrl: null,
@@ -53,8 +53,8 @@ export const TIERS = [
     rank: 3,
     name: 'PRO+ Ultimate',
     badge: 'PRO+ ULTIMATE',
-    tagline: 'Everything in PRO+, with Ultimate extras to be announced.',
-    points: ['Everything in PRO+', 'Ultimate extras, to be announced'], // add Ultimate features here
+    tagline: 'PRO+ on Android, Windows and the web, with a single purchase.',
+    points: ['PRO+ on the web', 'PRO+ in the Android app', 'PRO+ in the Windows app', 'Notes, achievements and progress on all your devices'], // add Ultimate-only features here
     highlight: 'Most advanced',
     price: null,
     checkoutUrl: null,

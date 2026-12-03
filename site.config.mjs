@@ -32,10 +32,6 @@ export default {
     messagingSenderId: '315118082769',
     ...(process.env.FIREBASE_APP_ID ? { appId: process.env.FIREBASE_APP_ID } : {}),
   },
-  // Membership on the website. The apps keep their purchases apart (only PRO+ Ultimate crosses stores), but the
-  // website sells nothing yet, so by default a PRO or PRO+ bought in the Android or Windows app unlocks the same
-  // plan here. Set to false to make the website follow the apps' rule: only Ultimate (or a future web purchase).
-  honorAppPurchases: true,
   firebaseSdk: process.env.FIREBASE_SDK || 'https://www.gstatic.com/firebasejs/13.4.0',
   storeLinks: {
     windows: 'https://apps.microsoft.com/search?query=Atomic%20-%20Periodic%20Table',

@@ -68,10 +68,10 @@ an internet connection (or see "Work offline" below).
 | Icons | `src/icons.mjs` |
 | Plans: names, prices, feature lists, purchase links | `src/tiers.mjs` |
 | The PRO page | `src/pages/pro.mjs` |
-| The account (user) page | `src/pages/account.mjs` |
+| The user page (laid out like Android's) | `src/pages/account.mjs` |
 | Sign-in, plan lookup, unlocking PRO values | `src/static/account.js` |
 | Which element fields are PRO | `PRO_KEYS` in `src/data.mjs` and the `P(...)` rows in `src/pages/element.mjs` |
-| Firebase settings, whether app purchases count on the web | `firebase` and `honorAppPurchases` in `site.config.mjs` |
+| Firebase settings | `firebase` in `site.config.mjs` |
 | Shared account data: memberships, notes format and merge | `src/static/sync.js` |
 | Firestore security rules | Windows repo, `backend/firestore.rules` |
 | Site name, description, address, store links | `site.config.mjs` |
@@ -194,33 +194,37 @@ It follows the apps' data model exactly; the shared logic is in `src/static/sync
 
 ### Where memberships come from
 
-| Source | Written by | Meaning on the website |
+The website follows the apps' rule: **a PRO version belongs to the platform it was bought on.** The user page
+shows a licence row per platform, like the Android app's.
+
+| Licence | Comes from | Unlocks |
 |---|---|---|
-| `users/{uid}.entitlements.android` (`free`/`pro`/`pro+`) | the Android app, from Google Play | Shown as "Android PRO+"; unlocks the same plan on the web* |
-| `users/{uid}.entitlements.windows` | the Windows app, from the Microsoft Store | Shown as "Windows PRO"; unlocks the same plan on the web* |
-| `users/{uid}.entitlements.ultimate` (`true`) | the apps (legacy flag) | PRO+ Ultimate |
-| `entitlements/{uid}.ultimate` lease | the backend Cloud Function (planned, Windows repo `backend/`) | PRO+ Ultimate while `active` and before `expiresAt` |
-| `entitlements/{uid}.web` lease | reserved for website purchases | The plan in its `tier` |
+| Android PRO / PRO+ | `users/{uid}.entitlements.android`, written by the Android app from Google Play | The Android app |
+| Windows PRO / PRO+ | `users/{uid}.entitlements.windows`, written by the Windows app from the Microsoft Store | The Windows app |
+| Web PRO / PRO+ | `entitlements/{uid}.web` lease `{ active, tier: "pro"|"pro+", source, verifiedAt, expiresAt }`, written by a server function after a website payment | The website |
+| PRO+ Ultimate | `entitlements/{uid}.ultimate` lease (planned, Windows repo `backend/`), or the apps' legacy `users/{uid}.entitlements.ultimate: true` | PRO+ everywhere: Android, Windows and the website |
 
-* `honorAppPurchases` in `site.config.mjs`. The apps deliberately don't unlock each other (only Ultimate
-crosses stores), but the website sells nothing yet, so by default an app purchase counts here. Set it to
-`false` to follow the apps' rule.
+On the user page an Ultimate owner sees "PRO+ Ultimate" on every platform row and an "Owns PRO+ Ultimate" row;
+everyone else sees the PRO+ Ultimate offer ("Upgrade to Ultimate" if they own PRO+ somewhere). A platform that
+has never synced shows "Not synced yet", as on Android.
 
-The website **never writes memberships**. Users can't give themselves a plan from the browser any more than
-they can in the apps.
+The website **never writes another platform's tier or Ultimate**. It writes one membership field: after reading a
+valid web lease it copies the tier to `users/{uid}.entitlements.web` (a nested-field update, so Android's and
+Windows' keys are untouched). That is the same descriptive key the apps keep for themselves, so the apps can show
+a Web row once they read it. The key alone unlocks nothing; only the server lease does.
 
 ### What syncs
 
 | Data | Field in `users/{uid}` | On the website |
 |---|---|---|
-| Element notes | `notes` | **Read and written.** Notes box on every element page; saved on the device for everyone, synced for PRO and up. Same format and merge as the apps (per element, the longer note wins). |
-| Progress (XP, level, streak, statistics, achievements) | `xp`, `level`, … | Shown on the account page |
-| Study coach cards | `study.cards` | Count and how many are due, on the account page |
-| Saved compounds, equations, gas results, unit conversions | `favorites` | Counts on the account page |
-| Chat history | `chats` | Count on the account page |
+| Element notes | `notes` | **Read and written.** Notes box on every element page; saved on the device for everyone, synced with Web PRO, Web PRO+ or PRO+ Ultimate. Same format and merge as the apps (per element, the longer note wins). |
+| Progress (XP, level, streak, statistics, achievements) | `xp`, `level`, … | Usage statistics and achievements on the user page |
+| Study coach cards | `study.cards` | Not on the website yet (left untouched) |
+| Saved compounds, equations, gas results, unit conversions | `favorites` | Not on the website yet (left untouched) |
+| Chat history | `chats` | Not on the website yet (left untouched) |
 
-The website writes only `notes` and `lastUpdated`, merged into the document, so everything the apps own is
-left untouched. When a calculator, flashcards or chat come to the web, they read and write their own field the
+Besides `entitlements.web`, the website writes only `notes` and `lastUpdated`, merged into the document, so
+everything the apps own is left untouched. When a calculator, flashcards or chat come to the web, they read and write their own field the
 same way; the formats are documented in the apps' `ProgressDocument` and `FavoritesDocument` files and in
 Atomic-Shared-Data `sync/study.md`.
 
@@ -235,17 +239,17 @@ Follow that repo's `docs/ultimate-sync-plan.md` for when to deploy them.
 
 ### Test a membership locally
 
-Run `npm run dev`, sign in at http://localhost:4321/account/ with an account that owns PRO in one of the apps,
-and open any element page: PRO values unlock and your notes sync. To try other plans without buying, edit
-`entitlements.android` on your own `users/{uid}` document in the Firebase console (it's descriptive data the
-app rewrites on its next sync).
+Run `npm run dev` and sign in at http://localhost:4321/account/. Your user page lists your licences per
+platform. To try the website's PRO without buying, add an `entitlements/{your Account ID}` document in the
+Firebase console with a map field `web` = `{ active: true, tier: "pro" }` (or `"pro+"`). That collection is
+server-owned in the planned rules, so only you, in the console, can do this.
 
 ### Opening purchases on the website
 
 The PRO page's purchase boxes stay greyed out until a plan has a `checkoutUrl` in `src/tiers.mjs`. A website
 purchase should be recorded the way the apps' Ultimate will be: by a Cloud Function that verifies the payment
 and writes a lease to `entitlements/{uid}.web` (`{ active, tier, source, verifiedAt, expiresAt }`). The
-website already reads that lease. Checkout requires sign-in and passes the account ID as
+website already reads that lease and shows it as Web PRO / Web PRO+. Checkout requires sign-in and passes the account ID as
 `client_reference_id`.
 
 ---
@@ -260,5 +264,5 @@ website already reads that lease. Checkout requires sign-in and passes the accou
 | Port 4321 already in use | Another `npm run dev` is still running. Stop it with Ctrl+C, or run `$env:PORT = 4322; npm run serve`. |
 | A style change doesn't show | Hard refresh with Ctrl+F5. |
 | "Signing in is not enabled for this address yet" | Add the domain under Authentication → Settings → Authorized domains in Firebase. |
-| Signed in but PRO values stay locked | The account page lists where the plan comes from. If it says no purchases were found, open the app on a device that owns PRO while signed in, so it writes its tier to the account. |
+| Signed in but PRO values stay locked | The website needs Web PRO or PRO+ Ultimate; PRO from the Android or Windows app unlocks only that app. The user page shows which licence is on which platform. |
 | The live site shows 403 Forbidden | `index.html` is missing in the subdomain folder. The zip's contents weren't uploaded to the right place. |

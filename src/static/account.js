@@ -1,13 +1,18 @@
 // Accounts, memberships and sync, against the Firebase project the Android and Windows apps already use.
 //
-// Reads users/{uid} (the co-owned progress document) and entitlements/{uid} (server-owned leases), works out the
-// membership with sync.js, and keeps element notes in sync. The website writes only `notes` and `lastUpdated`
-// to users/{uid}, with merge, so everything the apps own is left alone; it never writes entitlements.
+// Reads users/{uid} (the co-owned progress document) and entitlements/{uid} (server-owned leases) and works out
+// the membership with sync.js: each platform's PRO counts on that platform only, Web PRO / PRO+ are the website's
+// own purchases, and PRO+ Ultimate activates PRO+ everywhere. The website writes only its own fields to
+// users/{uid}, with merge: `notes`, `lastUpdated`, and `entitlements.web` copied from its server lease so the
+// apps can show it. It never writes another platform's tier or `entitlements.ultimate`.
 //
 // Firebase is only downloaded when needed: for visitors who have signed in before, on the account and PRO pages,
 // and when someone presses "Sign in". Notes work without it, saved on this device.
 
-import { membership, summarize, mergeNotes, parseNotes, formatNotes, sanitizeNote, FIELDS } from './sync.js';
+import {
+  membership, licenceLabel, achievementsWithProgress, summarize,
+  mergeNotes, parseNotes, formatNotes, sanitizeNote, FIELDS,
+} from './sync.js';
 
 const cfgEl = document.getElementById('atomic-config');
 const cfg = cfgEl ? JSON.parse(cfgEl.textContent) : {};
@@ -65,10 +70,31 @@ async function readDoc(col, uid) {
 
 async function refresh(user) {
   const [userDoc, entDoc] = await Promise.all([readDoc('users', user.uid), readDoc('entitlements', user.uid)]);
-  const m = membership(userDoc || null, entDoc || null, { honorAppPurchases: cfg.honorAppPurchases !== false });
+  const m = membership(userDoc || null, entDoc || null);
   current = { user, userDoc, entDoc, m };
-  store.set(ACCOUNT_KEY, { name: user.displayName || user.email || 'Account', photo: user.photoURL || null, tier: m.tier });
+  store.set(ACCOUNT_KEY, { name: user.displayName || user.email || 'Account', photo: user.photoURL || null, plan: m.plan });
+  await publishWebTier();
   return current;
+}
+
+/**
+ * Keep users/{uid}.entitlements.web equal to the website's verified tier, the way each app writes its own key,
+ * so the apps' account pages can show a Web licence. Only when a web lease exists: a user who never bought on
+ * the website gets no key, which reads as "not synced yet" rather than "free".
+ */
+async function publishWebTier() {
+  const { user, userDoc, entDoc, m } = current;
+  if (!entDoc || !entDoc.web || !userDoc) return;
+  const stored = userDoc[FIELDS.entitlements]?.web;
+  if (stored === m.platforms.web) return;
+  try {
+    // A nested field path, as the Windows app's update mask does: only entitlements.web changes, so the other
+    // platforms' keys in the same map can't be touched.
+    await fb.fs.updateDoc(fb.fs.doc(fb.db, 'users', user.uid), `${FIELDS.entitlements}.web`, m.platforms.web);
+    userDoc[FIELDS.entitlements] = { ...(userDoc[FIELDS.entitlements] || {}), web: m.platforms.web };
+  } catch (e) {
+    console.warn('Could not publish the web tier', e);
+  }
 }
 
 async function start() {
@@ -89,8 +115,13 @@ async function start() {
     await refresh(user);
     render('signed-in');
     if (canSync() && (notesEl || accountEl)) {
+      setSyncStatus('Syncing progress…');
       const ok = await syncNotes();
-      if (ok && accountEl && current) renderSync(current); // counts include what was just merged
+      if (accountEl && current) {
+        await refresh(user);
+        render('signed-in');
+        setSyncStatus(ok ? 'Progress synced' : 'Sync failed');
+      }
     }
   });
 }
@@ -133,7 +164,7 @@ async function signOut() {
 // ---------- Notes ----------
 // Saved on this device for everyone; synced with users/{uid}.notes for PRO, PRO+ and Ultimate, as in the apps.
 
-const canSync = () => Boolean(current && tierInfo(current.m.tier).rank >= 1);
+const canSync = () => Boolean(current && tierInfo(current.m.plan).rank >= 1);
 const localNotes = () => store.get(NOTES_KEY) || '';
 
 function setNoteStatus(text) {
@@ -218,9 +249,9 @@ if (notesEl && elementCode) {
 
 function render(state) {
   const signed = state === 'signed-in' ? current : null;
-  const t = tierInfo(signed ? signed.m.tier : 'free');
+  const t = tierInfo(signed ? signed.m.plan : 'free');
   renderNav(signed ? { name: signed.user.displayName || signed.user.email, photo: signed.user.photoURL } : null);
-  if (accountEl) renderAccount(state, signed, t);
+  if (accountEl) renderAccount(state, signed);
   if (onProPage) renderProPage(signed, t);
   if (proRows.length) renderProRows(t);
   if (notesEl) noteStatusIdle();
@@ -261,91 +292,84 @@ function el(tag, cls, text) {
   return n;
 }
 
-function renderAccount(state, signed, t) {
-  accountEl.dataset.state = state;
-  if (!signed) return;
-  const { user, m } = signed;
-  $('[data-user-name]', accountEl).textContent = user.displayName || 'Signed in';
-  $('[data-user-email]', accountEl).textContent = user.email || '';
-  $('[data-user-uid]', accountEl).textContent = user.uid;
-  const img = avatarNode(user.photoURL, '');
-  if (img) $('[data-avatar]', accountEl).replaceChildren(img);
-  const badge = $('[data-tier-badge]', accountEl);
-  badge.textContent = t.badge;
-  badge.className = `tier-badge tier-${t.id}`;
-  $('[data-tier-name]', accountEl).textContent = t.name;
-  $('[data-tier-text]', accountEl).textContent =
-    t.rank === 0
-      ? "You're on the free version."
-      : `Thank you for supporting Atomic! Your ${t.name} features are unlocked on this site.`;
+const rel = new Intl.RelativeTimeFormat(document.documentElement.lang || 'en', { numeric: 'auto' });
+function relativeTime(ms) {
+  let v = (ms - Date.now()) / 1000;
+  const steps = [[60, 'second'], [60, 'minute'], [24, 'hour'], [30, 'day'], [12, 'month'], [Infinity, 'year']];
+  for (const [n, unit] of steps) {
+    if (Math.abs(v) < n) return rel.format(Math.round(v), unit);
+    v /= n;
+  }
+  return '';
+}
 
-  // Where the membership comes from, as the apps label it ("Android PRO+", "Windows PRO", "PRO+ Ultimate").
-  const list = $('[data-memberships]', accountEl);
-  list.replaceChildren();
-  for (const b of m.badges) {
-    const li = el('li');
-    li.append(el('span', 'tier-badge tier-' + (b.includes('Ultimate') ? 'pro_plus_ultimate' : b.endsWith('PRO+') ? 'pro_plus' : 'pro'), b));
-    if (b.includes('Ultimate') && m.sources.ultimateExpires && m.sources.ultimateVerified) {
-      li.append(el('span', 'muted small', ` verified until ${new Date(m.sources.ultimateExpires).toLocaleDateString()}`));
+function setSyncStatus(text) {
+  const p = accountEl && $('[data-sync-status]', accountEl);
+  if (!p) return;
+  p.textContent = text || '';
+  p.hidden = !text;
+}
+
+/** The user page, as Android's UserActivity fills it. */
+function renderAccount(state, signed) {
+  accountEl.dataset.state = state;
+  const user = signed ? signed.user : null;
+  const m = signed ? signed.m : null;
+
+  $('[data-user-name]', accountEl).textContent = user ? user.displayName || user.email || 'User Page' : 'User Page';
+  $('[data-user-email]', accountEl).textContent = user && user.displayName ? user.email || '' : '';
+  const av = $('[data-avatar]', accountEl);
+  if (!av.dataset.defaultIcon) av.dataset.defaultIcon = av.innerHTML;
+  const img = avatarNode(user ? user.photoURL : null, '');
+  if (img) av.replaceChildren(img);
+  else av.innerHTML = av.dataset.defaultIcon;
+
+  // Licenses: one row per platform. An Ultimate owner sees "PRO+ Ultimate" on every row: that is what they
+  // bought, and the PRO+ it grants on each platform is a consequence rather than a second purchase.
+  for (const row of $$('[data-licence]', accountEl)) {
+    const platform = row.dataset.licence;
+    const value = $('[data-licence-value]', row);
+    if (!m) {
+      value.textContent = state === 'loading' ? '…' : 'Not signed in';
+      row.removeAttribute('data-tier');
+      continue;
     }
+    value.textContent = licenceLabel(m, platform);
+    row.dataset.tier = m.ultimate ? 'pro+' : m.platforms[platform] || 'free';
+  }
+  $('[data-licence-ultimate]', accountEl).hidden = !(m && m.ultimate);
+  $('[data-ultimate-offer]', accountEl).hidden = Boolean(m && m.ultimate);
+  const ownsPlus = Boolean(m) && Object.values(m.platforms).includes('pro+');
+  $('[data-ultimate-btn]', accountEl).textContent = ownsPlus ? 'Upgrade to Ultimate' : 'Get PRO+ Ultimate';
+
+  // Usage Statistics
+  const s = summarize(signed ? signed.userDoc || null : null);
+  for (const k of ['elementsOpened', 'calculations', 'searches']) {
+    $('[data-stat="' + k + '"]', accountEl).textContent = s.progress[k];
+  }
+
+  // Achievements, most complete first
+  const list = $('[data-achievements]', accountEl);
+  list.replaceChildren();
+  for (const ach of achievementsWithProgress(signed ? signed.userDoc || null : null)) {
+    const li = el('li', ach.progress >= ach.max ? 'done' : '');
+    const head = el('div', 'achievement-head');
+    head.append(el('span', 'achievement-title', ach.title), el('span', 'achievement-count', ach.progress + ' / ' + ach.max));
+    li.append(head);
+    if (ach.description) li.append(el('p', 'achievement-desc', ach.description));
+    const bar = el('div', 'achievement-bar');
+    const fill = el('span');
+    fill.style.width = Math.round((ach.progress / ach.max) * 100) + '%';
+    bar.append(fill);
+    li.append(bar);
     list.append(li);
   }
-  if (!m.badges.length) list.append(el('li', 'muted small', 'No purchases found in the Android or Windows app for this account.'));
 
-  const up = $('[data-upgrade-link]', accountEl);
-  up.hidden = t.id === tiers[tiers.length - 1]?.id;
-  up.textContent = t.rank === 0 ? 'See PRO plans' : 'See other plans';
-
-  renderSync(signed);
-}
-
-function stat(label, val) {
-  const div = el('div', 'stat');
-  div.append(el('span', 'stat-n', val), el('span', null, label));
-  return div;
-}
-
-function renderSync(signed) {
-  const progressBox = $('[data-progress]', accountEl);
-  const s = summarize(signed.userDoc || null);
-  progressBox.replaceChildren();
-  if (signed.userDoc === undefined) {
-    progressBox.append(el('p', 'muted', "Your synced progress couldn't be loaded."));
-  } else if (!signed.userDoc) {
-    progressBox.append(el('p', 'muted', 'No synced progress yet. Progress syncs from the Android and Windows apps for PRO users.'));
-  } else {
-    const grid = el('div', 'stats');
-    const p = s.progress;
-    grid.append(
-      stat('Level', p.level), stat('XP', p.xp), stat('Day streak', p.streak),
-      stat('Elements opened', p.elementsOpened), stat('Calculations', p.calculations),
-      stat('Searches', p.searches), stat('Achievements', p.achievements),
-    );
-    progressBox.append(grid);
-    if (s.lastUpdated) progressBox.append(el('p', 'muted small', `Last synced ${new Date(s.lastUpdated).toLocaleString()}`));
-  }
-
-  const eligible = tierInfo(signed.m.tier).rank >= 1;
-  $('[data-sync-eligibility]', accountEl).textContent = eligible
-    ? 'Your account syncs between the Android app, the Windows app and this website.'
-    : 'Sync is part of PRO. Notes you write here are saved on this device until then.';
-  const rows = [
-    ['Element notes', `${s.notes} ${s.notes === 1 ? 'note' : 'notes'}`, 'Synced here'],
-    ['Study coach', `${s.study.cards} cards, ${s.study.due} due`, 'In the apps'],
-    ...s.favorites.map((f) => [f.label, String(f.count), 'In the apps']),
-    ['Chat history', `${s.chats} ${s.chats === 1 ? 'chat' : 'chats'}`, 'In the apps'],
-  ];
-  const dl = $('[data-sync-list]', accountEl);
-  dl.replaceChildren();
-  for (const [k, v, where] of rows) {
-    const row = el('div');
-    const dd = el('dd');
-    dd.append(el('span', null, v), el('span', 'soon', where));
-    row.append(el('dt', null, k), dd);
-    dl.append(row);
-  }
-  const btn = $('[data-action="sync-now"]', accountEl);
-  btn.disabled = !eligible;
+  // Account
+  $('[data-user-uid]', accountEl).textContent = user ? user.uid : 'Not signed in';
+  $('[data-last-synced]', accountEl).textContent = s.lastUpdated ? relativeTime(s.lastUpdated) : 'Never';
+  if (!signed) setSyncStatus(null);
+  else if (!canSync()) setSyncStatus('Get PRO or PRO+ to enable cloud sync');
 }
 
 function renderProPage(signed, t) {
@@ -424,20 +448,17 @@ document.addEventListener('click', async (ev) => {
   const action = t.dataset.action;
   if (action === 'sign-in') signIn();
   else if (action === 'sign-out') signOut();
-  else if (action === 'sync-now' && current) {
-    const status = $('[data-sync-status]');
-    t.disabled = true;
-    if (status) status.textContent = 'Syncing…';
-    const ok = await syncNotes();
-    await refresh(current.user);
-    render('signed-in');
-    if (status) status.textContent = ok ? `Synced ${new Date().toLocaleTimeString()}` : "Couldn't sync. Try again.";
+  else if (action === 'share') {
+    const url = t.dataset.shareUrl || location.origin;
+    const text = "'Atomic' - The open-source Periodic Table!";
+    if (navigator.share) navigator.share({ title: 'Atomic - Periodic Table', text, url }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + url).then(() => (t.textContent = 'Link copied'));
   } else if (action === 'copy-uid' && current) {
     navigator.clipboard?.writeText(current.user.uid).then(() => {
-      const span = t.querySelector('span');
-      if (span) {
-        span.textContent = 'Copied';
-        setTimeout(() => (span.textContent = 'Copy'), 1500);
+      const v = t.querySelector('[data-user-uid]');
+      if (v) {
+        v.textContent = 'Copied';
+        setTimeout(() => (v.textContent = current ? current.user.uid : 'Not signed in'), 1500);
       }
     });
   }

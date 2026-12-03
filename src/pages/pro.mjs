@@ -44,11 +44,13 @@ export function proPage(site) {
         <h2>Get more out of Atomic</h2>
         <p>Atomic - Periodic Table is free and open source, made in Sweden in my spare time. Buying a PRO version
         supports its development and unlocks additional data and features.</p>
+        <p>Web PRO and Web PRO+ unlock the website. PRO bought in the Android or Windows app unlocks that app; PRO+ Ultimate
+        unlocks PRO+ on Android, Windows and the web with one purchase.</p>
       </div>
       <div class="pro-hero-badges" aria-hidden="true">${paid.map((t) => html`<span class="tier-badge tier-${t.id}">${t.name}</span>`)}</div>
     </section>
 
-    ${anyOpen ? '' : html`<p class="notice">${raw(icon('sparkle', 'icon'))}<span>Purchases on the web open soon. Until then, PRO, PRO+ and PRO+ Ultimate can't be bought here.</span></p>`}
+    ${anyOpen ? '' : html`<p class="notice">${raw(icon('sparkle', 'icon'))}<span>Purchases on the web open soon. Until then, Web PRO, Web PRO+ and PRO+ Ultimate can't be bought here.</span></p>`}
 
     <div class="plans" role="list">${TIERS.map((t) => planBox(site, t))}</div>
 
@@ -76,8 +78,10 @@ export function proPage(site) {
 
     <section class="card pro-section" aria-labelledby="h-already">
       <h2 id="h-already">Already bought PRO in the Android or Windows app?</h2>
-      <p>App store purchases aren't linked to accounts on the web yet. Sign in with the same Google account you use
-      in the app; linking app purchases to your account is planned.</p>
+      <p>Each version belongs to the platform it was bought on, like PRO on Android and PRO on Windows. Sign in with
+      the same Google account as in the app, and your <a href="${site.href('account/')}">user page</a> shows which PRO
+      version you have on each platform. PRO+ Ultimate is the one purchase that unlocks PRO+ everywhere, the website
+      included.</p>
     </section>`,
   };
 }

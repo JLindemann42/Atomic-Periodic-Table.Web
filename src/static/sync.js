@@ -2,20 +2,21 @@
 //
 // users/{uid} is co-owned by every platform. These names are wire identifiers shared with
 // Android's ProgressDocument.kt and Windows' Atomic.Core/Sync/ProgressDocument.cs; renaming one forks
-// the apps' data. The website follows the same rule the apps do: it writes only the fields it owns
-// (today: `notes` and `lastUpdated`) and never `entitlements`.
+// the apps' data. The website follows the same rule the apps do: it writes only the fields it owns:
+// `notes`, `lastUpdated`, and `entitlements.web` (its own tier, copied from its server lease so the apps can
+// show it). Never another platform's tier, and never `entitlements.ultimate`.
 //
 //   xp, level, streak, streakLastPlay, achievements[], statistics{}   progress (Android/Windows)
 //   notes                     "<element_code>text</element_code>..."  element notes (all platforms)
 //   study.cards.<skill:element> {s, d, due, last, reps, lapses}       study coach (Atomic-Shared-Data sync/study.md)
 //   favorites.{compounds, equations, idealGas, unitConversions}[]     saved tool results
 //   chats                     chat history (owned by the apps' chat managers)
-//   entitlements.android / .windows   "free" | "pro" | "pro+"         each app's own store tier, client-written
+//   entitlements.android / .windows / .web  "free" | "pro" | "pro+"  each platform's own tier, written by that platform
 //   entitlements.ultimate     true                                     legacy Ultimate flag, being replaced by the lease
 //
 // entitlements/{uid} is server-owned (Windows repo backend/, docs/ultimate-sync-plan.md):
 //   ultimate: { active, source, productId, verifiedAt, expiresAt }    store-verified Ultimate lease
-//   web:      { active, tier, source, verifiedAt, expiresAt }         reserved for purchases made on the website
+//   web:      { active, tier: "pro"|"pro+", source, verifiedAt, expiresAt }  Web PRO / PRO+, bought on the website
 
 export const FIELDS = {
   notes: 'notes',
@@ -27,15 +28,25 @@ export const FIELDS = {
 };
 
 // ---------- Membership ----------
+//
+// The apps' rule (EntitlementRules.kt / Entitlement.cs): PRO and PRO+ are purchases from one store and unlock
+// that platform only. "Android PRO+" does not unlock Windows, and does not unlock the website. PRO+ Ultimate is
+// the one product that crosses platforms: it activates PRO+ everywhere, the website included.
+// The website's own purchases are Web PRO and Web PRO+, recorded server-side in entitlements/{uid}.web.
 
-/** App tier wire strings ("pro", "pro+") to the website's plan ids (src/tiers.mjs). */
-const FROM_WIRE = { pro: 'pro', 'pro+': 'pro_plus' };
-const RANK = { free: 0, pro: 1, pro_plus: 2, pro_plus_ultimate: 3 };
+export const WIRE = { free: 'free', pro: 'pro', proPlus: 'pro+' };
+const RANK = { free: 0, pro: 1, 'pro+': 2 };
+/** Wire tier ("pro+") to the website's plan id (src/tiers.mjs). */
+const PLAN = { free: 'free', pro: 'pro', 'pro+': 'pro_plus' };
+
+const wire = (v) => (v === 'pro' || v === 'pro+' ? v : 'free');
+/** "PRO", "PRO+", or null for free, as the apps name a tier. */
+export const tierName = (w) => (w === 'pro+' ? 'PRO+' : w === 'pro' ? 'PRO' : null);
 
 const millis = (t) =>
   t == null ? null : typeof t.toMillis === 'function' ? t.toMillis() : typeof t === 'number' ? t : Date.parse(t) || null;
 
-/** A lease counts while it is active and not past expiresAt (the plan's offline-tolerant rule). */
+/** A lease counts while it is active and not past expiresAt (offline-tolerant, docs/ultimate-sync-plan.md). */
 export function leaseValid(lease, now = Date.now()) {
   if (!lease || lease.active !== true) return false;
   const exp = millis(lease.expiresAt);
@@ -43,47 +54,89 @@ export function leaseValid(lease, now = Date.now()) {
 }
 
 /**
- * What the user owns, from both documents.
+ * What the user owns on each platform, and what that means on the website.
  *
- * @param userDoc   users/{uid} data, or null
- * @param entDoc    entitlements/{uid} data, or null (server-written; may not exist yet)
- * @param options.honorAppPurchases  whether a PRO/PRO+ bought in the Android or Windows app unlocks the same
- *   plan on the website. The apps don't do this between each other (ProgressMerge: only Ultimate crosses
- *   stores), but the website has no store of its own yet.
- * @returns {{ tier, badges: string[], sources: object }}
+ * @param userDoc  users/{uid} data, or null. entitlements.android / .windows are each app's own store tier,
+ *                 written by that app; entitlements.web is the website's, written by this site from its lease.
+ * @param entDoc   entitlements/{uid} data, or null: server-written leases for Ultimate and for web purchases.
+ * @returns {{
+ *   plan: string,                       website plan id: 'free' | 'pro' | 'pro_plus' | 'pro_plus_ultimate'
+ *   platforms: { android, windows, web },  wire tiers, null when that platform has never reported one
+ *   ultimate: boolean, ultimateVerified: boolean, ultimateExpires: number|null,
+ *   webLease: boolean                   true when the web tier comes from a valid server lease
+ * }}
  */
-export function membership(userDoc, entDoc, { honorAppPurchases = true, now = Date.now() } = {}) {
+export function membership(userDoc, entDoc, { now = Date.now() } = {}) {
   const ent = (userDoc && userDoc[FIELDS.entitlements]) || {};
-  const android = FROM_WIRE[ent.android] || 'free';
-  const windows = FROM_WIRE[ent.windows] || 'free';
-  const ultimateLease = entDoc && entDoc.ultimate;
-  const ultimate = leaseValid(ultimateLease, now) || ent.ultimate === true;
-  const webLease = entDoc && entDoc.web;
-  const web = leaseValid(webLease, now) && RANK[webLease.tier] ? webLease.tier : 'free';
-
-  let tier = web;
-  if (honorAppPurchases) for (const t of [android, windows]) if (RANK[t] > RANK[tier]) tier = t;
-  if (ultimate) tier = 'pro_plus_ultimate';
-
-  const label = (t) => (t === 'pro_plus' ? 'PRO+' : 'PRO');
-  const badges = [];
-  if (ultimate) badges.push('PRO+ Ultimate');
-  if (android !== 'free') badges.push(`Android ${label(android)}`);
-  if (windows !== 'free') badges.push(`Windows ${label(windows)}`);
-  if (web !== 'free') badges.push(`Web ${label(web)}`);
+  const lease = entDoc && entDoc.ultimate;
+  const ultimateVerified = leaseValid(lease, now);
+  const ultimate = ultimateVerified || ent.ultimate === true;
+  const webLeaseDoc = entDoc && entDoc.web;
+  const webLease = leaseValid(webLeaseDoc, now) && RANK[webLeaseDoc.tier] > 0;
+  const web = webLease ? webLeaseDoc.tier : 'free';
 
   return {
-    tier,
-    badges,
-    sources: {
-      android,
-      windows,
+    plan: ultimate ? 'pro_plus_ultimate' : PLAN[web],
+    platforms: {
+      android: ent.android == null ? null : wire(ent.android),
+      windows: ent.windows == null ? null : wire(ent.windows),
       web,
-      ultimate,
-      ultimateVerified: leaseValid(ultimateLease, now),
-      ultimateExpires: ultimateLease ? millis(ultimateLease.expiresAt) : null,
     },
+    ultimate,
+    ultimateVerified,
+    ultimateExpires: lease ? millis(lease.expiresAt) : null,
+    webLease,
   };
+}
+
+/**
+ * The value a platform's licence row shows, as on the Android user page: "PRO+ Ultimate" on every row for an
+ * Ultimate owner, "Not synced yet" for a platform that has never reported, otherwise "PRO", "PRO+" or "FREE".
+ */
+export function licenceLabel(m, platform) {
+  if (m.ultimate) return 'PRO+ Ultimate';
+  const w = m.platforms[platform];
+  if (w == null) return 'Not synced yet';
+  return tierName(w) || 'FREE';
+}
+
+// ---------- Achievements (Android AchievementModel.kt) ----------
+
+export const ACHIEVEMENTS = [
+  [1, "It's a start!", 'Open information about elements 10 times', 10],
+  [2, 'Chemical Junior Certified!', 'Open information about elements 100 times', 100],
+  [3, 'Chemical Professional Certified!', 'Open information about elements 1000 times', 1000],
+  [4, 'Chemical Obsession Certified!', 'Open information about elements 10000 times', 10000],
+  [5, 'Master of Table Manners!', 'Open different tables a 1000 times', 1000],
+  [6, 'Starting to get a hang of stuff!', 'Enter the dictionary 50 times', 50],
+  [7, 'Element of Surprise!', 'Open a random element from the random button', 1],
+  [8, 'Your own search engine', 'Search 1000 times in the app', 1000],
+  [101001, 'Perfect Game', 'Get all questions correct in a game', 1],
+  [101002, 'Quiz Enthusiast', 'Play 10 games', 10],
+  [101003, 'Quiz Master', 'Play 100 games', 100],
+  [101004, 'Getting the hang of it', 'Play 500 games', 500],
+].map(([id, title, description, max]) => ({ id, title, description, max }));
+
+/** Every achievement with its synced progress, most complete first (as the Android list sorts). */
+export function achievementsWithProgress(userDoc) {
+  const synced = new Map();
+  for (const a of Array.isArray(userDoc?.achievements) ? userDoc.achievements : []) {
+    const id = Number(a?.id);
+    if (Number.isFinite(id)) synced.set(id, a);
+  }
+  const list = ACHIEVEMENTS.map((a) => {
+    const s = synced.get(a.id);
+    const max = Number(s?.maxProgress) || a.max;
+    return { ...a, max, progress: Math.min(Number(s?.progress) || 0, max) };
+  });
+  // Achievements another build added that this list doesn't know yet, by the title they were synced with.
+  for (const [id, s] of synced) {
+    if (!ACHIEVEMENTS.some((a) => a.id === id) && s.title) {
+      const max = Number(s.maxProgress) || 1;
+      list.push({ id, title: s.title, description: '', max, progress: Math.min(Number(s.progress) || 0, max) });
+    }
+  }
+  return list.sort((x, y) => y.progress / y.max - x.progress / x.max);
 }
 
 // ---------- Notes (port of NotesCodec.kt / NotesCodec.cs) ----------

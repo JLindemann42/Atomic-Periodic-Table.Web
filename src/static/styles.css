@@ -129,6 +129,7 @@ img { max-width: 100%; }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 600; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 1px; border-radius: 4px; }
+[hidden] { display: none !important; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: 8px; top: -40px; z-index: 100; background: var(--card-solid); padding: 6px 10px; border-radius: 4px; }
 .skip:focus { top: 8px; }
@@ -532,7 +533,7 @@ code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-siz
     var(--card);
 }
 .pro-hero h2 { font-size: 22px; line-height: 28px; margin: 0 0 6px; }
-.pro-hero p { margin: 0; max-width: 62ch; color: var(--text-2); }
+.pro-hero p { margin: 0 0 6px; max-width: 62ch; color: var(--text-2); }
 .pro-hero-badges { display: flex; gap: 6px; flex-wrap: wrap; }
 .pro-hero-badges .tier-badge { font-size: 13px; line-height: 24px; padding: 0 12px; border-radius: 12px; }
 
@@ -565,44 +566,58 @@ code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-siz
 .compare .icon.no { color: var(--text-3); }
 .compare tbody th { font-weight: 400; white-space: normal; }
 
-/* ---------- Account page ---------- */
-.account { max-width: 1000px; }
-.account [data-show] { display: none; }
-.account[data-state="loading"] [data-show="loading"],
-.account[data-state="unconfigured"] [data-show="unconfigured"],
-.account[data-state="signed-out"] [data-show="signed-out"] { display: block; }
-.account[data-state="signed-in"] [data-show="signed-in"] { display: grid; }
-.account-panel { max-width: 560px; }
-.signin { text-align: center; margin: 0 auto; padding: 32px 24px; }
-.signin h2 { font-size: 20px; margin: 12px 0 6px; }
-.signin p { color: var(--text-2); margin: 0 auto 20px; max-width: 46ch; }
-.google-btn { padding: 6px 16px; min-height: 38px; }
-.google-btn .icon { width: 18px; height: 18px; background: #fff; border-radius: 50%; padding: 1px; }
-.avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--subtle-hover); color: var(--text-2); flex: none; }
-.avatar-lg { width: 72px; height: 72px; margin: 0 auto; }
-.avatar-lg .icon { width: 36px; height: 36px; }
+/* ---------- User page (Android activity_user.xml) ---------- */
+.user-page { max-width: 720px; margin: 0 auto; }
+.user-page [data-show] { display: none; }
+.user-page[data-state="signed-out"] [data-show="signed-out"],
+.user-page[data-state="unconfigured"] [data-show="unconfigured"],
+.user-page[data-state="signed-in"] [data-show="signed-in"] { display: block; }
+.user-hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 0 4px; }
+.user-name { margin: 12px 0 2px; font-size: 26px; line-height: 34px; }
+.user-hero p { margin: 0 0 8px; }
+.avatar { display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: var(--subtle-hover); color: var(--text-2); flex: none; }
+.avatar-xl { width: 112px; height: 112px; border: 1px solid var(--card-stroke); }
+.avatar-xl .icon { width: 52px; height: 52px; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
-.account-grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-.profile { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; grid-column: 1 / -1; }
-.profile .avatar-lg { margin: 0; }
-.profile-text { flex: 1; min-width: 200px; }
-.profile-text h2 { margin: 0; font-size: 20px; }
-.profile-text p { margin: 2px 0 6px; }
-.your-plan { margin: 0 0 2px; }
-.your-plan strong { font-size: 18px; }
-.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
-.stat { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 6px; background: var(--subtle-hover); color: var(--text-2); font-size: 12px; }
-.stat-n { font-size: 20px; line-height: 28px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
-.uid-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.google-btn { padding: 6px 16px; min-height: 38px; margin-top: 8px; }
+.google-btn .icon { width: 18px; height: 18px; background: #fff; border-radius: 50%; padding: 1px; }
+.section-title { font: 600 14px/20px var(--font); margin: 24px 4px 8px; }
+.licences, .account-box { padding: 6px 16px; }
+.licence-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--card-stroke); width: 100%; }
+.licences > .licence-row:first-child, .account-box > :first-child { border-top: 0; }
+.licence-platform { color: var(--text); }
+.licence-value { color: var(--text-2); font-weight: 600; text-align: right; }
+.licence-row[data-tier="pro"] .licence-value, .licence-row[data-tier="pro+"] .licence-value, .licence-ultimate .licence-value { color: var(--accent-text); }
+.ultimate-offer { border-top: 1px solid var(--card-stroke); padding: 12px 0 10px; }
+.ultimate-offer p { margin: 0 0 10px; color: var(--text-2); }
+.usage { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; padding: 16px 8px; }
+.usage-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--text-2); font-size: 12px; }
+.usage-n { font: 700 28px/36px var(--font-display); color: var(--text); font-variant-numeric: tabular-nums; }
+.user-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.user-actions .card { display: flex; flex-direction: column; }
+.user-actions h4 { margin: 0 0 6px; font-size: 14px; }
+.user-actions p { margin: 0; }
+.user-actions .card-end { margin-top: auto; padding-top: 10px; text-align: right; }
+.achievements { padding: 4px 16px; }
+.achievement-list { list-style: none; margin: 0; padding: 0; }
+.achievement-list li { padding: 12px 0; border-top: 1px solid var(--card-stroke); }
+.achievement-list li:first-child { border-top: 0; }
+.achievement-head { display: flex; justify-content: space-between; gap: 12px; }
+.achievement-title { font-weight: 600; }
+.achievement-count { color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.achievement-desc { color: var(--text-2); font-size: 13px; margin: 2px 0 8px; }
+.achievement-bar { height: 4px; border-radius: 2px; background: var(--subtle-hover); overflow: hidden; }
+.achievement-bar span { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+.achievement-list li.done .achievement-title::after { content: " ✓"; color: var(--accent); }
+.sync-status { margin: 10px 0 2px; color: var(--text-2); }
+.uid-row { background: none; border-left: 0; border-right: 0; border-bottom: 0; font: inherit; cursor: pointer; text-align: left; }
+.uid-row:hover .uid { color: var(--accent-text); }
+.uid { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-weight: 400; font-size: 12px; overflow-wrap: anywhere; }
+.account-box > p.muted { margin: -4px 0 8px; }
+.signout { text-align: center; margin: 24px 0 8px; }
 .nav-avatar { border-radius: 50%; object-fit: cover; }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
-  @view-transition { navigation: none; }
-}
-@media print {
-  .titlebar, .pane, .toolbar, .pager { display: none !important; }
-  .content { padding: 0; border: 0; background: none; }
+@media (max-width: 640px) {
+  .user-actions { grid-template-columns: 1fr; }
 }
 
 /* ---------- Notes and sync ---------- */
@@ -615,8 +630,3 @@ code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-siz
 .note-text:hover { background: var(--control-hover); }
 .note-text:focus { background: var(--card-solid); border-bottom: 2px solid var(--accent); }
 .note-status { margin: 6px 0 0; }
-.membership-list { list-style: none; margin: 8px 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
-.membership-list li { display: inline-flex; align-items: center; gap: 6px; }
-.sync-card { grid-column: 1 / -1; }
-.sync-list dd { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-.sync-actions { display: flex; gap: 12px; align-items: center; margin: 12px 0 0; }
