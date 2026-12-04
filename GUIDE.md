@@ -247,10 +247,10 @@ the Windows Settings page. They are saved in the browser (`localStorage`, keys `
 | Language | Both | "Use system setting" (the browser's language, the default) or a chosen language. The same pages are shown in that language, from its language pack. |
 | Usage Analytics | Both | Shown as Off: the website collects no usage data |
 | Favorite Bar | Android | The same dialog as on element pages; syncs for PRO |
-| Detail Card Order | Android | Order of the cards on element pages |
+| Detail Card Order | Android | Order of the cards on element pages. The default is the Windows app's (Android has Grid before Hazard and the shell model in Properties). Cards fill two columns left to right in that order |
 | Navigation Pane | Android's "Auto-hide bottom bar", as the web has a pane instead | Expanded or compact |
 | Offline Mode | Android | Blocks external images (element photos, spectra, shell models) |
-| Enable Zoom in Tables | Android Experimental, Windows | On by default: zoom the periodic table like the Windows app (Ctrl + mouse wheel, touchpad or touch pinch, 50–300 %, around the pointer) |
+| Enable Zoom in Tables | Android Experimental, Windows | On by default, like the Windows app: Ctrl + mouse wheel, touchpad or touch pinch, around the pointer. Periodic table 50–300 %, Nuclide Table 10–500 % and drag to move |
 | Clear Data | Android "Clear Cache" | Removes everything the site saved in this browser; synced data stays in the account |
 | Report Issue, Android/Desktop app, GitHub, Credits, Sources, Licenses, app info | Both | Links and information |
 

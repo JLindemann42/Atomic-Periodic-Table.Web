@@ -107,6 +107,11 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
     <img src="${site.asset('favicon.svg')}" width="16" height="16" alt="">
     <span>${esc(site.config.name)}</span>
   </a>
+  <span class="titlebar-spacer"></span>
+  <a class="titlebar-account${page.path === 'account/' ? ' selected' : ''}" href="${site.href('account/')}" title="${esc(t('Sign in'))}" data-account-nav${page.path === 'account/' ? ' aria-current="page"' : ''}>
+    <span class="nav-label">${esc(t('Sign in'))}</span>
+    <span class="titlebar-avatar">${raw(icon('user'))}</span>
+  </a>
 </header>
 <div class="shell">
   <nav class="pane" id="pane" aria-label="${esc(t('Main'))}">

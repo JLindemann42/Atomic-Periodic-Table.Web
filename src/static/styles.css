@@ -993,10 +993,12 @@ a.list-row:active { background: var(--subtle-press); transform: scale(0.998); }
 :root:not([data-unit]) .t-celsius { order: -1; color: var(--text); font-weight: 600; }
 
 /* Offline Mode: no external images, and no empty frames where they were */
-:root[data-offline] .overview-img, :root[data-offline] #spectrum, :root[data-offline] #model, :root[data-offline] .avatar img { display: none; }
+:root[data-offline] .overview-img, :root[data-offline] .spectrum-row, :root[data-offline] .shell-model, :root[data-offline] .avatar img { display: none; }
 
 /* Zoom in Tables (Ctrl + wheel / pinch, see app.js): the browser leaves pinches inside the table to the page */
-.table-scroller.zoomable { touch-action: pan-x pan-y; }
+.table-scroller.zoomable, .nuc-scroll { touch-action: pan-x pan-y; }
+.nuc-scroll { cursor: grab; }
+.nuc-scroll.panning { cursor: grabbing; user-select: none; }
 
 /* Until the language pack is applied (at most 3 s, see layout.mjs), hide the English text */
 html.i18n-pending .shell, html.i18n-pending .titlebar { visibility: hidden; }
@@ -1008,3 +1010,24 @@ html.i18n-pending .shell, html.i18n-pending .titlebar { visibility: hidden; }
 [dir="rtl"] .row-chevron, [dir="rtl"] .details-back a { display: inline-block; transform: scaleX(-1); }
 [dir="rtl"] .details-back a { transform: none; }
 [lang="en"] { unicode-bidi: isolate; }
+
+/* Emission spectrum and shell model as rows in their cards (Properties, Atomic Properties), as in the apps */
+.spectrum-row dd .spectrum { margin-top: 4px; }
+.shell-row .shell-model { margin-top: 8px; }
+.props .subtable { margin: 0; }
+.cards.masonry { columns: auto; display: flex; gap: 16px; align-items: flex-start; }
+.cards-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.cards-col > .card { margin: 0; }
+
+/* Account in the title bar, far right: name (or "Sign in") and the photo (or user icon) */
+.titlebar-spacer { flex: 1; }
+.titlebar-account { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 4px 0 10px; border-radius: 16px; color: var(--text); text-decoration: none; font-size: 13px; }
+.titlebar-account:visited { color: var(--text); }
+.titlebar-account:hover { background: var(--subtle-hover); }
+.titlebar-account:active { background: var(--subtle-press); }
+.titlebar-account.selected { background: var(--subtle-hover); }
+.titlebar-account .nav-label { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.titlebar-avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: var(--subtle-hover); color: var(--text-2); }
+.titlebar-avatar .icon { width: 16px; height: 16px; }
+.titlebar-avatar img.nav-avatar { width: 28px; height: 28px; object-fit: cover; }
+@media (max-width: 640px) { .titlebar-account .nav-label { display: none; } }

@@ -280,48 +280,131 @@
     }
   }
 
-  // Zoom in Tables, on unless turned off in Settings: like the Windows app's ScrollViewer (ZoomMode Enabled,
-  // MinZoomFactor 0.5, MaxZoomFactor 3) — Ctrl + mouse wheel, a touchpad pinch or a two-finger pinch zooms the table
-  // around the pointer, and the table scrolls when it is larger than the window. Each visit starts at 100 %.
-  if (table && store.get('tableZoom', '1') !== '0') {
-    var scroller = table.closest('.table-scroller') || table.parentNode;
-    var zoom = 1;
-    scroller.classList.add('zoomable');
-    var setZoom = function (z, cx, cy) {
-      z = Math.min(3, Math.max(0.5, z));
-      if (Math.abs(z - zoom) < 0.001) return;
-      // Keep the same spot of the tile under the pointer (or of the table, between tiles) where it is.
+  // Two columns of cards in reading order: each card goes into the shorter column, so the order reads left to
+  // right and down, as the apps list them (CSS columns would fill the whole left column first).
+  if (cards) {
+    var cardList = $$('.card', cards).filter(function (c) { return c.parentNode === cards; });
+    var cols = [];
+    var lastCount = 0;
+    var layoutCards = function () {
+      var count = cards.clientWidth >= 2 * 440 + 16 ? 2 : 1;
+      if (count === lastCount) return;
+      lastCount = count;
+      cols.forEach(function (c) { c.remove(); });
+      cols = [];
+      if (count === 1) {
+        cards.classList.remove('masonry');
+        cardList.forEach(function (c) { cards.appendChild(c); });
+        return;
+      }
+      cards.classList.add('masonry');
+      for (var k = 0; k < count; k++) { var col = document.createElement('div'); col.className = 'cards-col'; cards.appendChild(col); cols.push(col); }
+      cardList.forEach(function (c) {
+        if (c.hidden) { cols[0].appendChild(c); return; }
+        var shortest = cols.reduce(function (m, col) { return col.offsetHeight < m.offsetHeight ? col : m; });
+        shortest.appendChild(c);
+      });
+    };
+    layoutCards();
+    if (window.ResizeObserver) new ResizeObserver(function () { layoutCards(); }).observe(cards);
+    // Pictures and PRO values change the heights once loaded: lay the cards out again then.
+    var relayout = function () { lastCount = 0; layoutCards(); };
+    window.addEventListener('load', relayout);
+    document.addEventListener('atomic:i18n', relayout);
+    document.addEventListener('atomic:pro-values', relayout);
+  }
+
+  // Zoom in Tables, on unless turned off in Settings: like the Windows app's ScrollViewers (ZoomMode Enabled).
+  // Ctrl + mouse wheel, a touchpad pinch or a two-finger pinch zooms around the pointer; the table scrolls when it
+  // is larger than its area. No buttons, as in Windows. Each visit starts at 100 %.
+  //   Periodic table: 50–300 % (MinZoomFactor 0.5, MaxZoomFactor 3), the tiles are resized (--zoom in styles.css).
+  //   Nuclide Table:  10–500 % (0.1 / 5), CSS zoom on the chart, and it can be dragged with the mouse, as
+  //                   NuclidePage's PointerPressed/Moved. It is a PRO table loaded later, so events are delegated.
+  var ZOOMS = [
+    { scroller: '.table-scroller', content: '.ptable', anchor: '.tile', min: 0.5, max: 3,
+      apply: function (el, z) { el.style.setProperty('--zoom', z.toFixed(3)); } },
+    { scroller: '.nuc-scroll', content: '.nuc-canvas', anchor: '.nb', min: 0.1, max: 5, pan: true,
+      apply: function (el, z) { el.style.zoom = z.toFixed(3); } },
+  ];
+  if (store.get('tableZoom', '1') !== '0') {
+    var zoomTarget = function (node) {
+      for (var k = 0; k < ZOOMS.length; k++) {
+        var sc = node && node.closest && node.closest(ZOOMS[k].scroller);
+        var content = sc && sc.querySelector(ZOOMS[k].content);
+        if (content) return { cfg: ZOOMS[k], sc: sc, content: content };
+      }
+      return null;
+    };
+    var setZoom = function (t, z, cx, cy) {
+      var cur = t.content._zoom || 1;
+      z = Math.min(t.cfg.max, Math.max(t.cfg.min, z));
+      if (Math.abs(z - cur) < 0.001) return;
+      // Keep the same spot of what is under the pointer (a tile or nuclide, else the whole chart) where it is.
       var hit = document.elementFromPoint(cx, cy);
-      var anchor = (hit && table.contains(hit) && hit.closest('.tile')) || table;
+      var anchor = (hit && t.content.contains(hit) && hit.closest(t.cfg.anchor)) || t.content;
       var r = anchor.getBoundingClientRect();
       var fx = r.width ? (cx - r.left) / r.width : 0, fy = r.height ? (cy - r.top) / r.height : 0;
-      zoom = z;
-      table.style.setProperty('--zoom', z.toFixed(3));
+      t.content._zoom = z;
+      t.cfg.apply(t.content, z);
       var r2 = anchor.getBoundingClientRect();
-      scroller.scrollLeft += r2.left + fx * r2.width - cx;
-      window.scrollBy(0, r2.top + fy * r2.height - cy);
+      var dx = r2.left + fx * r2.width - cx, dy = r2.top + fy * r2.height - cy;
+      var x0 = t.sc.scrollLeft, y0 = t.sc.scrollTop;
+      t.sc.scrollLeft = x0 + dx;
+      t.sc.scrollTop = y0 + dy;
+      window.scrollBy(0, dy - (t.sc.scrollTop - y0)); // what the area itself can't scroll, the page does
     };
-    scroller.addEventListener('wheel', function (ev) {
+    document.addEventListener('wheel', function (ev) {
       if (!ev.ctrlKey) return; // touchpad pinches arrive as Ctrl + wheel too
+      var t = zoomTarget(ev.target);
+      if (!t) return;
       ev.preventDefault();
-      setZoom(zoom * Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0025)), ev.clientX, ev.clientY);
+      setZoom(t, (t.content._zoom || 1) * Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0025)), ev.clientX, ev.clientY);
     }, { passive: false });
     // Safari's touchpad pinch
-    var gestureStart = 1;
-    scroller.addEventListener('gesturestart', function (ev) { ev.preventDefault(); gestureStart = zoom; });
-    scroller.addEventListener('gesturechange', function (ev) { ev.preventDefault(); setZoom(gestureStart * ev.scale, ev.clientX, ev.clientY); });
+    var gesture = null;
+    document.addEventListener('gesturestart', function (ev) {
+      var t = zoomTarget(ev.target);
+      if (t) { ev.preventDefault(); gesture = { t: t, z: t.content._zoom || 1 }; }
+    });
+    document.addEventListener('gesturechange', function (ev) {
+      if (gesture) { ev.preventDefault(); setZoom(gesture.t, gesture.z * ev.scale, ev.clientX, ev.clientY); }
+    });
+    document.addEventListener('gestureend', function () { gesture = null; });
     // Two-finger pinch on touch screens
     var pinch = null;
     var dist = function (t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); };
-    scroller.addEventListener('touchstart', function (ev) {
-      if (ev.touches.length === 2) pinch = { d: dist(ev.touches), z: zoom };
+    document.addEventListener('touchstart', function (ev) {
+      var t = ev.touches.length === 2 && zoomTarget(ev.target);
+      pinch = t ? { t: t, d: dist(ev.touches), z: t.content._zoom || 1 } : null;
     }, { passive: true });
-    scroller.addEventListener('touchmove', function (ev) {
+    document.addEventListener('touchmove', function (ev) {
       if (!pinch || ev.touches.length !== 2) return;
       ev.preventDefault();
       var t = ev.touches;
-      setZoom(pinch.z * dist(t) / pinch.d, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
+      setZoom(pinch.t, pinch.z * dist(t) / pinch.d, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
     }, { passive: false });
-    scroller.addEventListener('touchend', function (ev) { if (ev.touches.length < 2) pinch = null; });
+    document.addEventListener('touchend', function (ev) { if (ev.touches.length < 2) pinch = null; });
+    // Drag to move around (Nuclide Table), with the mouse
+    var drag = null;
+    document.addEventListener('pointerdown', function (ev) {
+      if (ev.pointerType !== 'mouse' || ev.button !== 0) return;
+      var t = zoomTarget(ev.target);
+      if (!t || !t.cfg.pan) return;
+      drag = { sc: t.sc, x: ev.clientX, y: ev.clientY, l: t.sc.scrollLeft, tp: t.sc.scrollTop, moved: false };
+      t.sc.classList.add('panning');
+    });
+    document.addEventListener('pointermove', function (ev) {
+      if (!drag) return;
+      var dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      drag.moved = true;
+      ev.preventDefault();
+      drag.sc.scrollLeft = drag.l - dx;
+      drag.sc.scrollTop = drag.tp - dy;
+    });
+    var endDrag = function () { if (drag) { drag.sc.classList.remove('panning'); drag = null; } };
+    document.addEventListener('pointerup', endDrag);
+    document.addEventListener('pointercancel', endDrag);
+    ZOOMS.forEach(function (z) { $$(z.scroller).forEach(function (s) { s.classList.add('zoomable'); }); });
   }
 })();

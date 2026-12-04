@@ -609,6 +609,7 @@ async function renderProRows(t) {
     });
     $$('[data-pro-badge]').forEach((b) => b.classList.add('unlocked'));
     proLoaded = true;
+    document.dispatchEvent(new CustomEvent('atomic:pro-values')); // card heights changed: app.js lays them out again
   } catch (e) {
     console.warn('Could not load PRO data', e);
   }

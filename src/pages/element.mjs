@@ -4,6 +4,9 @@ import { html, raw, value, text, truncate, wikimediaImage, esc, isRaw } from '..
 // Try the original once if a thumbnail fails, then hide the image's figure/section.
 const IMG_ONERROR =
   "if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.closest('figure,section').hidden=true}";
+// The same inside a card: on failure only the picture goes.
+const IMG_ONERROR_INLINE =
+  "if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.remove()}";
 import { present } from '../data.mjs';
 import { icon } from '../icons.mjs';
 import { FAVORITE_PROPERTIES, DEFAULT_FAVORITES } from '../favorites.mjs';
@@ -57,12 +60,16 @@ function temps(e, kind) {
  * value is written to /assets/pro/{slug}.json under `id`, which account.js fills in for PRO users.
  */
 const P = (label, id, v) => ({ label, id, v, pro: true });
-const rowValue = (r) => (Array.isArray(r) ? r[1] : r.v);
+const rowValue = (r) => (Array.isArray(r) ? r[1] : r.html !== undefined ? r.html : r.v);
+/** A row with its own markup (a picture, a sub-table) at its place in the card, as in the apps. */
+const H = (markup) => ({ html: markup });
 
 function sections(el, site) {
   const t = site.t;
   const e = el.raw;
   const p = el.pro;
+  const model = present(e.element_model) ? wikimediaImage(e.element_model, 500) : null;
+  const shells = present(e.element_shells_electrons) ? String(e.element_shells_electrons).replace(/\s*[A-Z]0\b/g, '') : undefined;
   const states = (v, sign) => (present(v) ? String(v).trim().split(/[\s,]+/) : []).map((n) => (n === '0' ? '0' : sign + n));
   const ox = [...new Set([...states(e.oxidation_state_pos, '+'), ...states(e.oxidation_state_neg, '−')])].join(', ');
   return [
@@ -86,7 +93,8 @@ function sections(el, site) {
         [t('Electronegativity (Pauling)'), e.element_electronegativty],
         [t('Electronegativity (Allen)'), e.electronegativity_allen],
         [t('Block'), e.element_block],
-        [t('Electrons per Shell'), e.element_shells_electrons && String(e.element_shells_electrons).replace(/\s*[A-Z]0\b/g, '')],
+        H(html`<div class="spectrum-row"><dt>${t('Emission Spectrum')}</dt>
+          <dd><img class="spectrum" src="${site.config.emissionSpectrumUrl(el.symbol)}" alt="${t('Emission spectrum of {name}', { name: el.name })}" loading="lazy" decoding="async" onerror="this.closest('.spectrum-row').hidden=true"></dd></div>`),
       ],
     },
     {
@@ -101,20 +109,24 @@ function sections(el, site) {
       id: 'atomic',
       title: t('Atomic Properties'),
       rows: [
+        shells || model
+          ? H(html`<div class="shell-row"><dt>${t('Electrons per Shell')}</dt><dd>${shells ? value(shells) : ''}
+              ${model ? html`<img class="shell-model" src="${model.src}" data-fallback="${model.original}" alt="${t('Electron shell diagram of {name}', { name: el.name }) + (shells ? ': ' + text(shells) : '')}" loading="lazy" decoding="async" onerror="${IMG_ONERROR_INLINE}">` : ''}</dd></div>`)
+          : [t('Electrons per Shell'), undefined],
         [t('Oxidation States'), ox],
         [t('Electron Configuration'), e.element_electron_config],
         [t('Ion Charge'), e.element_ion_charge],
-        P(t('Electron Affinity'), 'electron_affinity', p.electron_affinity),
+        el.ionizationEnergies.length
+          ? H(html`<div><dt>${t('Ionization Energies')}</dt><dd><details class="subtable"><summary>${t('Ionization Energies')} (${el.ionizationEnergies.length})</summary>
+            <ol class="ion-list">${el.ionizationEnergies.map((v) => html`<li>${value(v)}</li>`)}</ol></details></dd></div>`)
+          : [t('Ionization Energies'), undefined],
         [t('Atomic Radius (Empirical)'), e.element_atomic_radius_e],
         [t('Atomic Radius (Calculated)'), e.element_atomic_radius],
         [t('Covalent Radius'), e.element_covalent_radius],
         [t('Van der Waals Radius'), e.element_van_der_waals],
+        P(t('Electron Affinity'), 'electron_affinity', p.electron_affinity),
         [t('Work Function'), e.work_function],
       ],
-      extra: el.ionizationEnergies.length
-        ? html`<details class="subtable"><summary>${t('Ionization Energies')} (${el.ionizationEnergies.length})</summary>
-            <ol class="ion-list">${el.ionizationEnergies.map((v) => html`<li>${value(v)}</li>`)}</ol></details>`
-        : '',
     },
     {
       id: 'electromagnetic',
@@ -148,8 +160,8 @@ function sections(el, site) {
       title: t('Nuclear Properties'),
       rows: [
         [t('Radioactive'), e.radioactive],
-        [t('Neutron Cross Section'), e.neutron_cross_sectional],
         [t('Known Isotopes'), el.isotopes.length || undefined],
+        [t('Neutron Cross Section'), e.neutron_cross_sectional],
       ],
       extra: el.isotopes.length
         ? html`<details class="subtable" id="isotopes"><summary>${t('Isotopes')} (${el.isotopes.length})</summary>
@@ -201,8 +213,8 @@ function sections(el, site) {
       id: 'hazard',
       title: t('Hazard of Materials (NFPA 704)'),
       rows: [
-        P(t('Health Hazard'), 'health', p.health),
         P(t('Fire Hazard'), 'flammability', p.flammability),
+        P(t('Health Hazard'), 'health', p.health),
         P(t('Reactivity'), 'instability', p.instability),
         P(t('Specific Hazard'), 'special', p.special),
       ],
@@ -213,8 +225,8 @@ function sections(el, site) {
       rows: [
         [t('Crystal Structure'), e.crystal_structure],
         [t('Lattice Constants'), objText(e.lattice_constants, t)],
-        P(t('Space Group'), 'space_group', present(p.space_group_name) ? `${p.space_group_name}${present(p.space_group_number) ? ` (${t('No.')} ${p.space_group_number})` : ''}` : undefined),
         [t('Debye Temperature'), objText(e.debye_temperature, t)],
+        P(t('Space Group'), 'space_group', present(p.space_group_name) ? `${p.space_group_name}${present(p.space_group_number) ? ` (${t('No.')} ${p.space_group_number})` : ''}` : undefined),
       ],
     },
     {
@@ -234,6 +246,7 @@ function sections(el, site) {
 }
 
 function row(site, r) {
+  if (r.html !== undefined) return r.html;
   if (!r.pro) return html`<div><dt>${r[0]}</dt><dd>${isRaw(r[1]) ? r[1] : value(r[1])}</dd></div>`;
   return html`<div class="pro-row" data-pro="${r.id}"><dt>${r.label}</dt>
     <dd><a class="pro-lock" href="${site.href('pro/')}">${raw(icon('lock', 'icon icon-inline'))} ${site.t('Requires PRO')}</a></dd></div>`;
@@ -270,7 +283,6 @@ export function elementPage(site, el, elements) {
   const photo = present(e.link) ? wikimediaImage(e.link, 960) : null;
   const image = photo?.src;
   const imageFallback = photo?.original;
-  const model = present(e.element_model) ? wikimediaImage(e.element_model, 500) : null;
 
   const body = html`
   <article class="element" data-slug="${el.slug}" data-number="${el.number}" data-pro-src="${site.dataHref(`pro/${el.slug}.json`)}" data-element-code="${present(el.code) ? el.code : ''}">
@@ -351,16 +363,6 @@ export function elementPage(site, el, elements) {
           ${s.extra || ''}
         </section>`,
       )}
-      <section class="card" id="spectrum" aria-labelledby="h-spectrum">
-        <h2 id="h-spectrum">${t('Emission Spectrum')}</h2>
-        <img class="spectrum" src="${site.config.emissionSpectrumUrl(el.symbol)}" alt="${t('Emission spectrum of {name}', { name: el.name })}" loading="lazy" decoding="async" onerror="this.closest('section').hidden=true">
-      </section>
-      ${model
-        ? html`<section class="card" id="model" aria-labelledby="h-model">
-            <h2 id="h-model">${t('Electron Shell Model')}</h2>
-            <img class="shell-model" src="${model.src}" data-fallback="${model.original}" alt="${t('Electron shell diagram of {name}', { name: el.name }) + ': ' + text(e.element_shells_electrons)}" loading="lazy" decoding="async" onerror="${IMG_ONERROR}">
-          </section>`
-        : ''}
     </div>
 
     <nav class="pager" aria-label="${t('Adjacent elements')}">
@@ -386,7 +388,7 @@ export function elementPage(site, el, elements) {
     additionalProperty: [
       [t('Atomic Number'), el.number],
       [t('Symbol'), el.symbol],
-      ...secs.flatMap((s) => s.rows.filter((r) => !r.pro).map(([k, v]) => [k, isRaw(v) ? String(v).replace(/<\/span><span[^>]*>/g, ' · ').replace(/<[^>]+>/g, '') : text(v)])),
+      ...secs.flatMap((s) => s.rows.filter((r) => Array.isArray(r)).map(([k, v]) => [k, isRaw(v) ? String(v).replace(/<\/span><span[^>]*>/g, ' · ').replace(/<[^>]+>/g, '') : text(v)])),
     ].map(([name, v]) => ({ '@type': 'PropertyValue', name, value: v })),
   };
 

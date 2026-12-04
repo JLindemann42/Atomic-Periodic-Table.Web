@@ -16,7 +16,7 @@ export const DETAIL_CARDS = [
   ['electromagnetic', _t('Electromagnetic Properties')], ['thermodynamic', _t('Thermodynamic Properties')],
   ['nuclear', _t('Nuclear Properties')], ['hardness', _t('Hardness Properties')], ['additional', _t('Additional Properties')],
   ['abundance', _t('Abundance')], ['hazard', _t('Hazard of Materials (NFPA 704)')], ['grid', _t('Grid Properties')],
-  ['others', _t('Others')], ['spectrum', _t('Emission Spectrum')], ['model', _t('Electron Shell Model')],
+  ['others', _t('Others')],
 ];
 
 const setting = (title, desc, control, extra = '') => html`<div class="card setting">
@@ -75,7 +75,7 @@ export function settingsPage(site) {
 
       <h2 class="settings-header">${t('Advanced')}</h2>
       ${setting(t('Offline Mode'), t('Disables loading of images: element photos, emission spectra and shell models'), toggle(t, 'offline', t('Offline Mode')))}
-      ${setting(t('Enable Zoom in Tables'), t('Zoom the periodic table with Ctrl + mouse wheel or a pinch, as in the Windows app'), toggle(t, 'tableZoom', t('Enable Zoom in Tables')))}
+      ${setting(t('Enable Zoom in Tables'), t('Zoom the periodic table and the Nuclide Table with Ctrl + mouse wheel or a pinch, as in the Windows app'), toggle(t, 'tableZoom', t('Enable Zoom in Tables')))}
       ${setting(t('Clear Data'), t('Remove everything this website saved on this device: settings, notes, favorites and flashcard progress. Synced data stays in your account.'),
         html`<button class="btn" type="button" data-action="clear-data">${t('Clear')}</button>`)}
 
