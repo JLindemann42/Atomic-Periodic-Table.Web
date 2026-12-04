@@ -83,7 +83,9 @@ an internet connection (or see "Work offline" below).
 | Shared account data: memberships, notes format and merge | `src/static/sync.js` |
 | Firestore security rules | Windows repo, `backend/firestore.rules` |
 | Site name, description, address, store links | `site.config.mjs` |
-| Element data itself (values, descriptions, images) | **Atomic-Shared-Data** repo, `elements/elements_en.json` |
+| Element data itself (values, descriptions, images) | **Atomic-Shared-Data** repo, `elements/elements_en.json` (and `elements_sv.json` etc. for the other languages) |
+| Texts in other languages | `src/i18n/{code}.json`, see *Translations* below |
+| Which languages the site has | `ALL_LANGUAGES` in `site.config.mjs` |
 | What the 404 page, sitemap, robots.txt, llms.txt contain | `scripts/build.mjs` |
 | The data files the tools load (`assets/tool-data/`) | `src/tooldata.mjs` |
 
@@ -242,7 +244,7 @@ the Windows Settings page. They are saved in the browser (`localStorage`, keys `
 | User Page | Windows | Opens the user page |
 | App theme | Both | System, light or dark |
 | Default temperature unit | Both ("Table Units" on Android) | Display modes on the table, and which unit is shown first on element pages |
-| Language | Both | Element names (table, search, element pages) and descriptions, from `assets/lang/{code}.json` (the build writes one per language in Atomic-Shared-Data). The rest of the site stays English. |
+| Language | Both | Switches the whole site to that language (`/sv/…`, `/de/…`) and remembers it: pages in English then open in the chosen language. |
 | Usage Analytics | Both | Shown as Off: the website collects no usage data |
 | Favorite Bar | Android | The same dialog as on element pages; syncs for PRO |
 | Detail Card Order | Android | Order of the cards on element pages |
@@ -254,6 +256,40 @@ the Windows Settings page. They are saved in the browser (`localStorage`, keys `
 
 To add a setting: add a card in `src/pages/settings.mjs` with `data-setting="<key>"` (a select or toggle saves
 `atomic.<key>` automatically), then read `store.get('<key>')` in `src/static/app.js` where it should take effect.
+
+## 7d. Translations
+
+The site is built in every language Atomic-Shared-Data has element data in: English at the root
+(`/elements/iron/`), the others in their own folder (`/sv/elements/iron/`, `/de/…`, `/zh/…`), each page with
+`hreflang` links to the others and listed in the sitemap, so search engines show people their own language. Urdu is
+written right to left; the periodic table and charts keep their left-to-right layout, as in print.
+
+- **Element data** (names, descriptions, values) comes from `elements_{code}.json` in Atomic-Shared-Data. Groups and
+  colours are worked out from the English file, so they match in every language.
+- **Texts** are written in English in the code, wrapped in `t('…')` in `src/**/*.mjs` and `T('…')` in
+  `src/static/*.js`. The English text is the key: `src/i18n/sv.json` maps it to Swedish. A missing translation
+  shows English, so a new text never breaks the build. `{name}`-style placeholders must stay as they are.
+- **Reference tables** (dictionary entries, equation descriptions, alloys, constants, geology values) are English in
+  the apps too, and stay English on the website (marked `lang="en"`). Their headings and labels are translated.
+
+When you add or change a text:
+
+```powershell
+node scripts/i18n.mjs
+```
+
+This adds new texts to every `src/i18n/*.json` with an empty value, removes unused ones, warns about broken
+placeholders, and shows how many are translated per language. Fill the empty values (or ask Claude to), then build.
+`node scripts/i18n.mjs --missing sv` lists what Swedish lacks. To fill texts that the apps already translate
+(same English wording), point it at clones of the app repos:
+
+```powershell
+node scripts/i18n.mjs --from-apps ..\Atomic-Periodic-Table.Windows ..\Atomic-Periodic-Table.Android
+```
+
+It only fills empty values, so your own translations are never overwritten. To build fewer languages while you work
+(much faster), set `LANGS`: `$env:LANGS = 'en,sv'; npm run build`. Clear it again (`Remove-Item Env:LANGS`)
+before `npm run release`, or the zip only has those languages.
 
 ## 8. Accounts, PRO memberships and sync
 

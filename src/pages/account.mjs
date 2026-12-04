@@ -11,11 +11,12 @@ const licenceRow = (platform, label) =>
   html`<div class="licence-row" data-licence="${platform}"><span class="licence-platform">${label}</span><span class="licence-value" data-licence-value>—</span></div>`;
 
 export function accountPage(site) {
+  const t = site.t;
   return {
     path: 'account/',
-    title: 'User Page',
-    heading: 'User Page',
-    description: `Your ${site.config.name} account: licences, usage statistics and achievements.`,
+    title: t('User Page'),
+    heading: t('User Page'),
+    description: t('Your account: licences, usage statistics and achievements.'),
     noindex: true,
     bodyClass: 'page-account',
     body: html`
@@ -23,62 +24,62 @@ export function accountPage(site) {
 
       <header class="user-hero">
         <div class="avatar avatar-xl" data-avatar aria-hidden="true">${raw(icon('user'))}</div>
-        <h2 class="user-name" data-user-name>User Page</h2>
+        <h2 class="user-name" data-user-name>${t('User Page')}</h2>
         <p class="muted small" data-user-email></p>
         <div data-show="signed-out">
-          <button class="btn btn-accent google-btn" type="button" data-action="sign-in">${raw(GOOGLE_G)}<span>Login to sync data</span></button>
+          <button class="btn btn-accent google-btn" type="button" data-action="sign-in">${raw(GOOGLE_G)}<span>${t('Login to sync data')}</span></button>
           <p class="form-error" data-auth-error hidden></p>
         </div>
-        <p class="muted" data-show="unconfigured">Signing in is not available yet.</p>
+        <p class="muted" data-show="unconfigured">${t('Signing in is not available yet.')}</p>
       </header>
 
-      <h3 class="section-title">Licenses</h3>
-      <section class="card licences" aria-label="Licenses">
+      <h3 class="section-title">${t('Licenses')}</h3>
+      <section class="card licences" aria-label="${t('Licenses')}">
         ${licenceRow('android', 'Android')}
         ${licenceRow('windows', 'Windows')}
         ${licenceRow('web', 'Web')}
         <div class="licence-row licence-ultimate" data-licence-ultimate hidden>
-          <span class="licence-platform">PRO+ Ultimate</span><span class="licence-value">Owns PRO+ Ultimate</span>
+          <span class="licence-platform">PRO+ Ultimate</span><span class="licence-value">${t('Owns PRO+ Ultimate')}</span>
         </div>
         <div class="ultimate-offer" data-ultimate-offer>
-          <p>Unlock PRO+ on Android, Windows and the web with a single purchase. Make sure your notes, achievements and progress are with you on all devices!</p>
-          <a class="btn" href="${site.href('pro/')}" data-ultimate-btn>Get PRO+ Ultimate</a>
+          <p>${t('Unlock PRO+ on Android, Windows and the web with a single purchase. Make sure your notes, achievements and progress are with you on all devices!')}</p>
+          <a class="btn" href="${site.href('pro/')}" data-ultimate-btn>${t('Get PRO+ Ultimate')}</a>
         </div>
       </section>
 
-      <h3 class="section-title">Usage Statistics</h3>
-      <section class="card usage" aria-label="Usage Statistics">
-        <div class="usage-stat"><span class="usage-n" data-stat="elementsOpened">0</span><span>Elements opened</span></div>
-        <div class="usage-stat"><span class="usage-n" data-stat="calculations">0</span><span>Calculations</span></div>
-        <div class="usage-stat"><span class="usage-n" data-stat="searches">0</span><span>Searches</span></div>
+      <h3 class="section-title">${t('Usage Statistics')}</h3>
+      <section class="card usage" aria-label="${t('Usage Statistics')}">
+        <div class="usage-stat"><span class="usage-n" data-stat="elementsOpened">0</span><span>${t('Elements opened')}</span></div>
+        <div class="usage-stat"><span class="usage-n" data-stat="calculations">0</span><span>${t('Calculations')}</span></div>
+        <div class="usage-stat"><span class="usage-n" data-stat="searches">0</span><span>${t('Searches')}</span></div>
       </section>
 
       <section class="card share-card">
         <div>
-          <h4>Share App</h4>
-          <p>If you find the app useful, please share it with your friends and others!</p>
+          <h4>${t('Share App')}</h4>
+          <p>${t('If you find the app useful, please share it with your friends and others!')}</p>
         </div>
-        <button class="btn" type="button" data-action="share" data-share-url="${site.abs('')}">Share</button>
+        <button class="btn" type="button" data-action="share" data-share-url="${site.abs('')}">${t('Share')}</button>
       </section>
 
-      <h3 class="section-title">Achievements</h3>
-      <section class="card achievements" aria-label="Achievements">
+      <h3 class="section-title">${t('Achievements')}</h3>
+      <section class="card achievements" aria-label="${t('Achievements')}">
         <ul class="achievement-list" role="list" data-achievements></ul>
       </section>
 
-      <h3 class="section-title">Account</h3>
-      <section class="card account-box" aria-label="Account">
+      <h3 class="section-title">${t('Account')}</h3>
+      <section class="card account-box" aria-label="${t('Account')}">
         <p class="sync-status" data-sync-status hidden></p>
-        <button class="licence-row uid-row" type="button" data-action="copy-uid" title="Copy Account ID">
-          <span class="licence-platform">Account ID</span>
-          <span class="licence-value uid" data-user-uid>Not signed in</span>
+        <button class="licence-row uid-row" type="button" data-action="copy-uid" title="${t('Copy Account ID')}">
+          <span class="licence-platform">${t('Account ID')}</span>
+          <span class="licence-value uid" data-user-uid>${t('Not signed in')}</span>
         </button>
-        <p class="muted small">This must match the ID shown in the Android and Windows apps. If it differs, the devices are syncing to separate accounts.</p>
-        <div class="licence-row"><span class="licence-platform">Last synced</span><span class="licence-value" data-last-synced>Never</span></div>
+        <p class="muted small">${t('This must match the ID shown in the Android and Windows apps. If it differs, the devices are syncing to separate accounts.')}</p>
+        <div class="licence-row"><span class="licence-platform">${t('Last synced')}</span><span class="licence-value" data-last-synced>${t('Never')}</span></div>
       </section>
 
       <p class="signout" data-show="signed-in">
-        <button class="btn" type="button" data-action="sign-out">${raw(icon('signout'))}<span>Sign out</span></button>
+        <button class="btn" type="button" data-action="sign-out">${raw(icon('signout'))}<span>${t('Sign out')}</span></button>
       </p>
     </div>`,
   };

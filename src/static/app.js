@@ -11,13 +11,9 @@
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
 
-  // Language setting (Settings > Language): resolves to { slug: [name, group, description] }, or null for English.
-  var lang = store.get('lang', 'en');
-  var langData = lang === 'en' ? Promise.resolve(null)
-    : fetch((document.body.dataset.base || '/') + 'assets/lang/' + lang + '.json')
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .catch(function () { return null; });
-  function slugOf(href) { var m = /elements\/([^/]+)\//.exec(href || ''); return m ? m[1] : ''; }
+  // Translations: T('English text') returns this page's language (see src/i18n.mjs and src/static/i18n.js).
+  var I18N = window.ATOMIC_I18N || {}; // assets/{lang}/i18n.js
+  function T(s) { return I18N[s] || s; }
 
   // ---------- Navigation pane ----------
   var wide = window.matchMedia('(min-width: 1008px)');
@@ -98,12 +94,8 @@
 
   function loadIndex() {
     if (index) return Promise.resolve(index);
-    return Promise.all([fetch(form.dataset.index).then(function (r) { return r.json(); }), langData]).then(function (res) {
-      index = res[0];
-      var L = res[1];
-      if (L) index.forEach(function (e) { var t = L[slugOf(e[3])]; if (t && t[0]) { e[4] = e[2]; e[2] = t[0]; } });
-      return index;
-    });
+    // [number, symbol, name, url, English name]: in other languages the English name can be searched too.
+    return fetch(form.dataset.index).then(function (r) { return r.json(); }).then(function (d) { index = d; return d; });
   }
   function match(q) {
     q = q.trim().toLowerCase();
@@ -132,7 +124,8 @@
     list.innerHTML = '';
     if (!input.value.trim()) return closeSuggestions();
     if (!results.length) {
-      list.innerHTML = '<li class="sr-empty">No results found</li>';
+      list.innerHTML = '<li class="sr-empty"></li>';
+      list.firstChild.textContent = T('No results found');
     }
     results.forEach(function (e, i) {
       var li = document.createElement('li');
@@ -210,7 +203,7 @@
     });
     $$('#display-modes [data-mode]').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.mode === mode)); });
     var btnLabel = $('[data-mode-label]');
-    if (btnLabel) btnLabel.textContent = mode === 'name' ? 'Display Modes' : $('#display-modes [data-mode="' + mode + '"]').textContent;
+    if (btnLabel) btnLabel.textContent = mode === 'name' ? T('Display Modes') : $('#display-modes [data-mode="' + mode + '"]').textContent;
     try { sessionStorage.setItem('atomic.mode', mode); } catch (e) {}
   }
   $$('#display-modes [data-mode]').forEach(function (b) {
@@ -270,26 +263,6 @@
 
   // ---------- Settings (see src/pages/settings.mjs; the Settings page itself runs assets/settings.js) ----------
 
-  // Language: element names, groups and descriptions from assets/lang/{code}.json.
-  langData.then(function (L) {
-    if (!L) return;
-    if (table) {
-      $$('a.tile', table).forEach(function (tile) {
-        var t = L[slugOf(tile.getAttribute('href'))];
-        if (t && t[0]) { tile.dataset.name = t[0]; tile.title = t[0]; }
-      });
-      applyMode(table.dataset.mode || 'name', false);
-    }
-    var art = $('article.element[data-slug]');
-    var t = art && L[art.dataset.slug];
-    if (t) {
-      var h1 = $('.page-header h1');
-      if (h1 && t[0]) { h1.textContent = t[0]; h1.lang = lang; }
-      var desc = $('.overview .description', art);
-      if (desc && t[2]) { desc.textContent = t[2]; desc.lang = lang; }
-    }
-  });
-
   // Detail Card Order: the element page's cards in the order chosen in Settings.
   var cards = $('.element .cards');
   if (cards) {
@@ -307,10 +280,13 @@
     var zoom = Number(store.get('zoom', '1')) || 1;
     var bar = document.createElement('div');
     bar.className = 'zoom-bar';
-    bar.innerHTML = '<button class="btn" type="button" data-zoom="-1" aria-label="Zoom out">\u2212</button>' +
+    bar.innerHTML = '<button class="btn" type="button" data-zoom="-1">\u2212</button>' +
       '<span class="zoom-value" aria-live="polite"></span>' +
-      '<button class="btn" type="button" data-zoom="1" aria-label="Zoom in">+</button>' +
-      '<button class="btn" type="button" data-zoom="0">Reset</button>';
+      '<button class="btn" type="button" data-zoom="1">+</button>' +
+      '<button class="btn" type="button" data-zoom="0"></button>';
+    $('[data-zoom="-1"]', bar).setAttribute('aria-label', T('Zoom out'));
+    $('[data-zoom="1"]', bar).setAttribute('aria-label', T('Zoom in'));
+    $('[data-zoom="0"]', bar).textContent = T('Reset');
     var scroller = table.closest('.table-scroller') || table;
     scroller.parentNode.insertBefore(bar, scroller);
     var setZoom = function (z) {

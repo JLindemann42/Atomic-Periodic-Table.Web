@@ -2,21 +2,23 @@
 import { html, raw, esc, tileValue } from '../format.mjs';
 import { icon } from '../icons.mjs';
 import { categories } from '../data.mjs';
+import { _t } from '../i18n.mjs';
 
 // Display modes, as in the Windows app's "Display Modes" flyout. `attr` is the tile's data attribute
 // the client script reads; temperatures pick the unit from Settings.
 export const displayModes = [
-  { id: 'name', label: 'Element Name (Default)' },
-  { id: 'group', label: 'Element Groups' },
-  { id: 'mass', label: 'Atomic Weight' },
-  { id: 'boil', label: 'Boiling Point' },
-  { id: 'melt', label: 'Melting Point' },
-  { id: 'en', label: 'Electronegativity' },
-  { id: 'phase', label: 'Phase (STP)' },
-  { id: 'year', label: 'Year Discovered' },
+  { id: 'name', label: _t('Element Name (Default)') },
+  { id: 'group', label: _t('Element Groups') },
+  { id: 'mass', label: _t('Atomic Weight') },
+  { id: 'boil', label: _t('Boiling Point') },
+  { id: 'melt', label: _t('Melting Point') },
+  { id: 'en', label: _t('Electronegativity') },
+  { id: 'phase', label: _t('Phase (STP)') },
+  { id: 'year', label: _t('Year Discovered') },
 ];
 
 export function tableBody(site, elements) {
+  const t = site.t;
   const tiles = elements.map((el) => tile(site, el)).join('');
   const groupAxis = Array.from({ length: 18 }, (_, i) => `<span class="axis axis-group" style="--c:${i + 1}">${i + 1}</span>`).join('');
   const periodAxis = Array.from({ length: 7 }, (_, i) => `<span class="axis axis-period" style="--r:${i + 1}">${i + 1}</span>`).join('');
@@ -25,30 +27,29 @@ export function tableBody(site, elements) {
   <div class="toolbar">
     <div class="dropdown">
       <button class="btn" type="button" data-action="toggle-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="display-modes">
-        <span data-mode-label>Display Modes</span>${raw(icon('chevron', 'icon chevron'))}
+        <span data-mode-label>${t('Display Modes')}</span>${raw(icon('chevron', 'icon chevron'))}
       </button>
       <div class="menu" id="display-modes" role="menu" hidden>
-        ${displayModes.map((m) => html`<button type="button" role="menuitemradio" aria-checked="${m.id === 'name'}" data-mode="${m.id}">${m.label}</button>`)}
+        ${displayModes.map((m) => html`<button type="button" role="menuitemradio" aria-checked="${m.id === 'name'}" data-mode="${m.id}">${t(m.label)}</button>`)}
       </div>
     </div>
-    <button class="btn" type="button" data-action="random-element">${raw(icon('shuffle'))}<span>Random Element</span></button>
+    <button class="btn" type="button" data-action="random-element">${raw(icon('shuffle'))}<span>${t('Random Element')}</span></button>
   </div>
   <div class="table-scroller">
-    <div class="ptable" data-mode="name" aria-label="Periodic table of the elements">
+    <div class="ptable" data-mode="name" aria-label="${t('Periodic table of the elements')}">
       ${raw(groupAxis)}${raw(periodAxis)}
-      <div class="tile tile-series" style="--r:6;--c:3" aria-hidden="true"><span class="tile-sym">57-71</span><span class="tile-name">Lanthanoids</span></div>
-      <div class="tile tile-series" style="--r:7;--c:3" aria-hidden="true"><span class="tile-sym">89-103</span><span class="tile-name">Actinoids</span></div>
+      <div class="tile tile-series" style="--r:6;--c:3" aria-hidden="true"><span class="tile-sym">57-71</span><span class="tile-name">${t('Lanthanoids')}</span></div>
+      <div class="tile tile-series" style="--r:7;--c:3" aria-hidden="true"><span class="tile-sym">89-103</span><span class="tile-name">${t('Actinoids')}</span></div>
       ${raw(tiles)}
     </div>
   </div>
-  <ul class="legend" role="list" aria-label="Element groups">
-    ${categories.map((c) => html`<li class="cat-${c.key}"><span class="swatch"></span>${c.label}</li>`)}
+  <ul class="legend" role="list" aria-label="${t('Element groups')}">
+    ${categories.map((c) => html`<li class="cat-${c.key}"><span class="swatch"></span>${t(c.label)}</li>`)}
   </ul>
   <section class="intro">
-    <h2>About this periodic table</h2>
-    <p>${site.config.description} Select any element to open its page, or use <strong>Display Modes</strong> to compare
-    atomic weight, boiling and melting points, electronegativity, phase and year of discovery across the whole table.
-    You can also <a href="${site.href('elements/')}">browse all 118 elements as a list</a>.</p>
+    <h2>${t('About this periodic table')}</h2>
+    <p>${t(site.config.description)} ${t('Select any element to open its page, or use Display Modes to compare atomic weight, boiling and melting points, electronegativity, phase and year of discovery across the whole table.')}
+    <a href="${site.href('elements/')}">${t('Browse all 118 elements as a list.')}</a></p>
   </section>`;
 }
 

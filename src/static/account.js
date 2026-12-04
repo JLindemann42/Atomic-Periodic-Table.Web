@@ -16,12 +16,13 @@ import {
   normalizeFavoriteBar, mergeFavoriteBar,
   FAVORITE_KINDS, readFavorites, writeFavorites, mergeFavorites, favoritesDiffer, mergeXp,
 } from './sync.js';
+import { T, BASE } from './i18n.js';
 import { publishAccount, loadFavorites, saveAllFavorites, loadProgress } from './state.js';
 
 const cfgEl = document.getElementById('atomic-config');
 const cfg = cfgEl ? JSON.parse(cfgEl.textContent) : {};
 const tiers = cfg.tiers || [];
-const tierInfo = (id) => tiers.find((t) => t.id === id) || tiers[0] || { id: 'free', rank: 0, name: 'Free', badge: 'NON-PRO' };
+const tierInfo = (id) => tiers.find((t) => t.id === id) || tiers[0] || { id: 'free', rank: 0, name: T('Free'), badge: 'NON-PRO' };
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -78,7 +79,7 @@ async function refresh(user) {
   const [userDoc, entDoc] = await Promise.all([readDoc('users', user.uid), readDoc('entitlements', user.uid)]);
   const m = membership(userDoc || null, entDoc || null);
   current = { user, userDoc, entDoc, m };
-  store.set(ACCOUNT_KEY, { name: user.displayName || user.email || 'Account', photo: user.photoURL || null, plan: m.plan });
+  store.set(ACCOUNT_KEY, { name: user.displayName || user.email || T('Account'), photo: user.photoURL || null, plan: m.plan });
   await publishWebTier();
   return current;
 }
@@ -121,12 +122,12 @@ async function start() {
     await refresh(user);
     render('signed-in');
     if (canSync()) {
-      setSyncStatus('Syncing progress…');
+      setSyncStatus(T('Syncing progress…'));
       const ok = await syncAccount();
       if (accountEl && current) {
         await refresh(user);
         render('signed-in');
-        setSyncStatus(ok ? 'Progress synced' : 'Sync failed');
+        setSyncStatus(ok ? T('Progress synced') : T('Sync failed'));
       }
     }
   });
@@ -152,10 +153,10 @@ async function signIn() {
     if (err) {
       err.textContent =
         e.message === 'not-configured'
-          ? 'Signing in is not available yet.'
+          ? T('Signing in is not available yet.')
           : e.code === 'auth/unauthorized-domain'
-            ? 'Signing in is not enabled for this address yet.'
-            : "Couldn't sign in. Please try again.";
+            ? T('Signing in is not enabled for this address yet.')
+            : T("Couldn't sign in. Please try again.");
       err.hidden = false;
     }
   }
@@ -193,9 +194,9 @@ function setNoteStatus(text) {
 }
 
 function syncHint() {
-  if (canSync()) return 'Synced with your account.';
-  if (current) return 'Saved on this device. Syncing needs Web PRO or PRO+ Ultimate.';
-  return 'Saved on this device. Sign in with PRO to sync with your apps.';
+  if (canSync()) return T('Synced with your account.');
+  if (current) return T('Saved on this device. Syncing needs Web PRO or PRO+ Ultimate.');
+  return T('Saved on this device. Sign in with PRO to sync with your apps.');
 }
 
 function noteStatusIdle() {
@@ -236,8 +237,8 @@ function renderFavoriteBar() {
     li.append(el('span', 'fav-label', p.label + ':'), document.createTextNode(' '));
     const v = el('span', 'fav-value');
     if (p.pro && !proValues) {
-      const a = el('a', 'pro-lock', 'Requires PRO');
-      a.href = (cfg.base || '/') + 'pro/';
+      const a = el('a', 'pro-lock', T('Requires PRO'));
+      a.href = BASE + 'pro/';
       v.append(a);
     } else if (html === undefined) {
       v.textContent = '—';
@@ -303,7 +304,7 @@ async function syncAccount() {
   if (!canSync() || !fb) return false;
   if (syncing) return syncing;
   syncing = (async () => {
-    setNoteStatus('Syncing…');
+    setNoteStatus(T('Syncing…'));
     try {
       const uid = current.user.uid;
       const fresh = await readDoc('users', uid);
@@ -352,7 +353,7 @@ async function syncAccount() {
       return true;
     } catch (e) {
       console.warn('Sync failed', e);
-      setNoteStatus("Couldn't sync. Your changes are saved on this device.");
+      setNoteStatus(T("Couldn't sync. Your changes are saved on this device."));
       return false;
     } finally {
       syncing = null;
@@ -417,13 +418,13 @@ function renderNav(info) {
   if (!link.dataset.defaultIcon) link.dataset.defaultIcon = link.querySelector('svg, img')?.outerHTML || '';
   const iconEl = link.querySelector('svg, img');
   if (info) {
-    label.textContent = info.name || 'Account';
-    link.title = info.name || 'Account';
+    label.textContent = info.name || T('Account');
+    link.title = info.name || T('Account');
     const img = avatarNode(info.photo, 'icon nav-avatar');
     if (img && iconEl) iconEl.replaceWith(img);
   } else {
-    label.textContent = 'Sign in';
-    link.title = 'Sign in';
+    label.textContent = T('Sign in');
+    link.title = T('Sign in');
     if (iconEl && iconEl.tagName === 'IMG' && link.dataset.defaultIcon) iconEl.outerHTML = link.dataset.defaultIcon;
   }
 }
@@ -459,7 +460,7 @@ function renderAccount(state, signed) {
   const user = signed ? signed.user : null;
   const m = signed ? signed.m : null;
 
-  $('[data-user-name]', accountEl).textContent = user ? user.displayName || user.email || 'User Page' : 'User Page';
+  $('[data-user-name]', accountEl).textContent = user ? user.displayName || user.email || T('User Page') : T('User Page');
   $('[data-user-email]', accountEl).textContent = user && user.displayName ? user.email || '' : '';
   const av = $('[data-avatar]', accountEl);
   if (!av.dataset.defaultIcon) av.dataset.defaultIcon = av.innerHTML;
@@ -473,17 +474,17 @@ function renderAccount(state, signed) {
     const platform = row.dataset.licence;
     const value = $('[data-licence-value]', row);
     if (!m) {
-      value.textContent = state === 'loading' ? '…' : 'Not signed in';
+      value.textContent = state === 'loading' ? '…' : T('Not signed in');
       row.removeAttribute('data-tier');
       continue;
     }
-    value.textContent = licenceLabel(m, platform);
+    value.textContent = T(licenceLabel(m, platform));
     row.dataset.tier = m.ultimate ? 'pro+' : m.platforms[platform] || 'free';
   }
   $('[data-licence-ultimate]', accountEl).hidden = !(m && m.ultimate);
   $('[data-ultimate-offer]', accountEl).hidden = Boolean(m && m.ultimate);
   const ownsPlus = Boolean(m) && Object.values(m.platforms).includes('pro+');
-  $('[data-ultimate-btn]', accountEl).textContent = ownsPlus ? 'Upgrade to Ultimate' : 'Get PRO+ Ultimate';
+  $('[data-ultimate-btn]', accountEl).textContent = ownsPlus ? T('Upgrade to Ultimate') : T('Get PRO+ Ultimate');
 
   // Usage Statistics
   const s = summarize(signed ? signed.userDoc || null : null);
@@ -497,9 +498,9 @@ function renderAccount(state, signed) {
   for (const ach of achievementsWithProgress(signed ? signed.userDoc || null : null)) {
     const li = el('li', ach.progress >= ach.max ? 'done' : '');
     const head = el('div', 'achievement-head');
-    head.append(el('span', 'achievement-title', ach.title), el('span', 'achievement-count', ach.progress + ' / ' + ach.max));
+    head.append(el('span', 'achievement-title', T(ach.title)), el('span', 'achievement-count', ach.progress + ' / ' + ach.max));
     li.append(head);
-    if (ach.description) li.append(el('p', 'achievement-desc', ach.description));
+    if (ach.description) li.append(el('p', 'achievement-desc', T(ach.description)));
     const bar = el('div', 'achievement-bar');
     const fill = el('span');
     fill.style.width = Math.round((ach.progress / ach.max) * 100) + '%';
@@ -509,10 +510,10 @@ function renderAccount(state, signed) {
   }
 
   // Account
-  $('[data-user-uid]', accountEl).textContent = user ? user.uid : 'Not signed in';
-  $('[data-last-synced]', accountEl).textContent = s.lastUpdated ? relativeTime(s.lastUpdated) : 'Never';
+  $('[data-user-uid]', accountEl).textContent = user ? user.uid : T('Not signed in');
+  $('[data-last-synced]', accountEl).textContent = s.lastUpdated ? relativeTime(s.lastUpdated) : T('Never');
   if (!signed) setSyncStatus(null);
-  else if (!canSync()) setSyncStatus('Get PRO or PRO+ to enable cloud sync');
+  else if (!canSync()) setSyncStatus(T('Get PRO or PRO+ to enable cloud sync'));
 }
 
 function renderProPage(signed, t) {
@@ -526,8 +527,8 @@ function renderProPage(signed, t) {
     box.classList.toggle('plan-owned', Boolean(signed) && r < rank);
     if (!btn) return;
     if (!btn.dataset.label) btn.dataset.label = btn.textContent;
-    if (signed && r === rank) btn.textContent = 'Current plan';
-    else if (signed && r < rank) btn.textContent = 'Included in your plan';
+    if (signed && r === rank) btn.textContent = T('Current plan');
+    else if (signed && r < rank) btn.textContent = T('Included in your plan');
     else btn.textContent = btn.dataset.label;
     // Open checkouts carry the account, so the payment can be matched to it.
     if (btn.dataset.checkout !== undefined && btn.href) {
@@ -618,7 +619,7 @@ document.addEventListener('click', async (ev) => {
   if (checkout && !current) {
     // A purchase must belong to an account.
     ev.preventDefault();
-    location.href = `${cfg.base || '/'}account/`;
+    location.href = `${BASE}account/`;
     return;
   }
   const t = ev.target.closest('[data-action]');
@@ -643,15 +644,15 @@ document.addEventListener('click', async (ev) => {
   else if (action === 'sign-out') signOut();
   else if (action === 'share') {
     const url = t.dataset.shareUrl || location.origin;
-    const text = "'Atomic' - The open-source Periodic Table!";
+    const text = T("'Atomic' - The open-source Periodic Table!");
     if (navigator.share) navigator.share({ title: 'Atomic - Periodic Table', text, url }).catch(() => {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + url).then(() => (t.textContent = 'Link copied'));
+    else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + url).then(() => (t.textContent = T('Link copied')));
   } else if (action === 'copy-uid' && current) {
     navigator.clipboard?.writeText(current.user.uid).then(() => {
       const v = t.querySelector('[data-user-uid]');
       if (v) {
-        v.textContent = 'Copied';
-        setTimeout(() => (v.textContent = current ? current.user.uid : 'Not signed in'), 1500);
+        v.textContent = T('Copied');
+        setTimeout(() => (v.textContent = current ? current.user.uid : T('Not signed in')), 1500);
       }
     });
   }

@@ -7,12 +7,12 @@ import {
 } from './chem.js';
 import { hasAnyPro, onAccount, liveFavorites, addFavorite, removeFavorite, onFavoritesChanged } from './state.js';
 import { unitConversionKey, parseUnitConversionKey } from './sync.js';
+import { T, BASE, DATA, num } from './i18n.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const root = $('[data-tool]');
 const tool = root?.dataset.tool;
-const base = document.body.dataset.base || '/';
 
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -22,7 +22,7 @@ function el(tag, cls, text) {
 }
 
 async function elements() {
-  const res = await fetch(`${base}assets/tool-data/elements.json`);
+  const res = await fetch(`${DATA}tool-data/elements.json`);
   return res.json(); // { symbol: { mass, name } }
 }
 
@@ -59,13 +59,13 @@ function favoritesCard(kind, { render, onPick, copyText }) {
       const more = el('div', 'dropdown');
       const btn = el('button', 'nav-btn fav-more');
       btn.type = 'button';
-      btn.setAttribute('aria-label', 'More');
+      btn.setAttribute('aria-label', T('More'));
       btn.innerHTML = '<svg class="icon" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M5 10h.01M10 10h.01M15 10h.01" stroke-width="2.4"/></svg>';
       const menu = el('div', 'menu fav-menu');
       menu.hidden = true;
       const text = copyText(it);
       if (text != null) {
-        const copy = el('button', null, 'Copy');
+        const copy = el('button', null, T('Copy'));
         copy.type = 'button';
         copy.addEventListener('click', () => {
           navigator.clipboard?.writeText(text);
@@ -73,7 +73,7 @@ function favoritesCard(kind, { render, onPick, copyText }) {
         });
         menu.append(copy);
       }
-      const remove = el('button', null, 'Remove');
+      const remove = el('button', null, T('Remove'));
       remove.type = 'button';
       remove.addEventListener('click', () => {
         menu.hidden = true;
@@ -104,7 +104,7 @@ function saveButton(onSave) {
   const btn = $('[data-action="save-favorite"]');
   btn.addEventListener('click', () => {
     if (!hasAnyPro()) {
-      location.href = `${base}pro/`;
+      location.href = `${BASE}pro/`;
       return;
     }
     if (onSave()) {
@@ -175,7 +175,7 @@ function unitConverter() {
   const input = $('[data-uc-input]');
   const output = $('[data-uc-output]');
   const formula = $('[data-uc-formula]');
-  const option = (v) => Object.assign(document.createElement('option'), { value: v, textContent: v });
+  const option = (v) => Object.assign(document.createElement('option'), { value: v, textContent: T(v) });
   cat.append(...Object.keys(UNITS).map(option));
 
   function fillUnits() {
@@ -193,7 +193,7 @@ function unitConverter() {
     }
     const r = convertUnit(cat.value, from.value, to.value, v);
     output.value = gfmt(r.result);
-    formula.textContent = r.formula;
+    formula.textContent = r.divisor != null ? T('Divide {category}-value with: {n}', { category: T(cat.value).toLowerCase(), n: gfmt(r.divisor) }) : r.formula;
   }
   cat.addEventListener('change', () => {
     fillUnits();
@@ -206,7 +206,7 @@ function unitConverter() {
   favoritesCard('unitConversions', {
     render: (it) => {
       const p = parseUnitConversionKey(it.key) || {};
-      return { title: `${gfmt(p.inputValue)} ${p.fromUnit} → ${gfmt(Number(it.value))} ${p.toUnit}`.replace(/[&<>]/g, ''), detail: p.category || '' };
+      return { title: `${gfmt(p.inputValue)} ${T(p.fromUnit || '')} → ${gfmt(Number(it.value))} ${T(p.toUnit || '')}`.replace(/[&<>]/g, ''), detail: p.category ? T(p.category) : '' };
     },
     onPick: (it) => {
       const p = parseUnitConversionKey(it.key);
@@ -232,13 +232,13 @@ function unitConverter() {
 // ---------- Equation balancer (EquationBalancerPage) ----------
 
 const FAILURES = {
-  parse: 'I could not read that as a chemical equation. Try a form like Fe + O2 -> Fe2O3.',
-  'one-sided': 'That equation cannot be balanced: an element appears on only one side, so no set of coefficients can even it out.',
-  'no-solution': 'That equation has no balance with whole positive coefficients.',
-  underdetermined: 'That equation has more than one independent balance — it reads as two reactions written as one. Split it and I can balance each.',
-  'too-large': 'That equation needs coefficients too large to be a real reaction. Check the formulas.',
+  parse: T('I could not read that as a chemical equation. Try a form like Fe + O2 -> Fe2O3.'),
+  'one-sided': T('That equation cannot be balanced: an element appears on only one side, so no set of coefficients can even it out.'),
+  'no-solution': T('That equation has no balance with whole positive coefficients.'),
+  underdetermined: T('That equation has more than one independent balance: it reads as two reactions written as one. Split it to balance each.'),
+  'too-large': T('That equation needs coefficients too large to be a real reaction. Check the formulas.'),
 };
-const PROMPT = 'Type an equation with an arrow, for example Fe + O2 -> Fe2O3.';
+const PROMPT = T('Type an equation with an arrow, for example Fe + O2 -> Fe2O3.');
 
 async function equationBalancer() {
   const data = await elements();

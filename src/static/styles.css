@@ -998,3 +998,11 @@ a.list-row:active { background: var(--subtle-press); transform: scale(0.998); }
 /* Enable Zoom in Tables */
 .zoom-bar { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
 .zoom-value { min-width: 5ch; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Right-to-left languages (Urdu): the page mirrors, but charts keep their left-to-right layout as in print */
+[dir="rtl"] .table-scroller, [dir="rtl"] .ptable, [dir="rtl"] .legend, [dir="rtl"] .nuc-scroll, [dir="rtl"] .ph-scale,
+[dir="rtl"] .sol-scroll, [dir="rtl"] .poisson-scale, [dir="rtl"] .spectrum-axis, [dir="rtl"] .details-spectrum,
+[dir="rtl"] .formula-preview, [dir="rtl"] .eb-result p, [dir="rtl"] .tool-input, [dir="rtl"] .calc-sym { direction: ltr; }
+[dir="rtl"] .row-chevron, [dir="rtl"] .details-back a { display: inline-block; transform: scaleX(-1); }
+[dir="rtl"] .details-back a { transform: none; }
+[lang="en"] { unicode-bidi: isolate; }

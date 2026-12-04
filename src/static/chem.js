@@ -265,21 +265,25 @@ export function balancedText(r) {
 
 // ---------- Units (UnitCatalog.cs) ----------
 
+// Unit and category names are identifiers (saved conversions sync with the apps by name); _T marks them for
+// translation where they are shown (tools.js, T()).
+const _T = (s) => s;
+export const UNIT_CATEGORIES = [_T('Length'), _T('Mass'), _T('Volume'), _T('Area'), _T('Velocity'), _T('Energy'), _T('Frequency'), _T('Temperature'), _T('Time'), _T('Force'), _T('Power'), _T('Voltage'), _T('Resistance'), _T('Pressure')];
 export const UNITS = {
-  Length: [['Meter', 1], ['Kilometer', 1000], ['Centimeter', 0.01], ['Millimeter', 0.001], ['Inch', 0.0254], ['Foot', 0.3048], ['Yard', 0.9144], ['Mile', 1609.344]],
-  Mass: [['Kilogram', 1], ['Gram', 0.001], ['Milligram', 0.000001], ['Pound', 0.45359237], ['Ounce', 0.0283495231]],
-  Volume: [['Liter', 1], ['Milliliter', 0.001], ['Cubic meter', 1000], ['Gallon', 3.78541], ['Pint', 0.473176]],
-  Area: [['Square meter', 1], ['Square kilometer', 1000000], ['Square centimeter', 0.0001], ['Square mile', 2589988.11], ['Acre', 4046.85642]],
-  Velocity: [['Meter/second', 1], ['Kilometer/hour', 0.277778], ['Mile/hour', 0.44704], ['Foot/second', 0.3048]],
-  Energy: [['Joule', 1], ['Kilojoule', 1000], ['Calorie', 4.184], ['Kilocalorie', 4184], ['Watt hour', 3600]],
-  Frequency: [['Hertz', 1], ['Kilohertz', 1000], ['Megahertz', 1000000], ['Gigahertz', 1000000000]],
-  Temperature: [['Celsius', 0], ['Fahrenheit', 0], ['Kelvin', 0]],
-  Time: [['Second', 1], ['Millisecond', 0.001], ['Minute', 60], ['Hour', 3600], ['Day', 86400]],
-  Force: [['Newton', 1], ['Kilonewton', 1000], ['Dyne', 0.00001], ['Pound-force', 4.4482216], ['Kilogram-force', 9.80665]],
-  Power: [['Watt', 1], ['Kilowatt', 1000], ['Megawatt', 1000000], ['Horsepower', 745.699872]],
-  Voltage: [['Volt', 1], ['Millivolt', 0.001], ['Kilovolt', 1000]],
-  Resistance: [['Ohm', 1], ['Milliohm', 0.001], ['Kiloohm', 1000], ['Megaohm', 1000000]],
-  Pressure: [['Pascal', 1], ['Kilopascal', 1000], ['Bar', 100000], ['Atmosphere', 101325], ['PSI', 6894.757]],
+  Length: [[_T('Meter'), 1], [_T('Kilometer'), 1000], [_T('Centimeter'), 0.01], [_T('Millimeter'), 0.001], [_T('Inch'), 0.0254], [_T('Foot'), 0.3048], [_T('Yard'), 0.9144], [_T('Mile'), 1609.344]],
+  Mass: [[_T('Kilogram'), 1], [_T('Gram'), 0.001], [_T('Milligram'), 0.000001], [_T('Pound'), 0.45359237], [_T('Ounce'), 0.0283495231]],
+  Volume: [[_T('Liter'), 1], [_T('Milliliter'), 0.001], [_T('Cubic meter'), 1000], [_T('Gallon'), 3.78541], [_T('Pint'), 0.473176]],
+  Area: [[_T('Square meter'), 1], [_T('Square kilometer'), 1000000], [_T('Square centimeter'), 0.0001], [_T('Square mile'), 2589988.11], [_T('Acre'), 4046.85642]],
+  Velocity: [[_T('Meter/second'), 1], [_T('Kilometer/hour'), 0.277778], [_T('Mile/hour'), 0.44704], [_T('Foot/second'), 0.3048]],
+  Energy: [[_T('Joule'), 1], [_T('Kilojoule'), 1000], [_T('Calorie'), 4.184], [_T('Kilocalorie'), 4184], [_T('Watt hour'), 3600]],
+  Frequency: [[_T('Hertz'), 1], [_T('Kilohertz'), 1000], [_T('Megahertz'), 1000000], [_T('Gigahertz'), 1000000000]],
+  Temperature: [[_T('Celsius'), 0], [_T('Fahrenheit'), 0], [_T('Kelvin'), 0]],
+  Time: [[_T('Second'), 1], [_T('Millisecond'), 0.001], [_T('Minute'), 60], [_T('Hour'), 3600], [_T('Day'), 86400]],
+  Force: [[_T('Newton'), 1], [_T('Kilonewton'), 1000], [_T('Dyne'), 0.00001], [_T('Pound-force'), 4.4482216], [_T('Kilogram-force'), 9.80665]],
+  Power: [[_T('Watt'), 1], [_T('Kilowatt'), 1000], [_T('Megawatt'), 1000000], [_T('Horsepower'), 745.699872]],
+  Voltage: [[_T('Volt'), 1], [_T('Millivolt'), 0.001], [_T('Kilovolt'), 1000]],
+  Resistance: [[_T('Ohm'), 1], [_T('Milliohm'), 0.001], [_T('Kiloohm'), 1000], [_T('Megaohm'), 1000000]],
+  Pressure: [[_T('Pascal'), 1], [_T('Kilopascal'), 1000], [_T('Bar'), 100000], [_T('Atmosphere'), 101325], [_T('PSI'), 6894.757]],
 };
 
 function toCelsius(unit, v) {
@@ -306,7 +310,7 @@ export function convertUnit(category, from, to, value) {
   if (!f || !t) return { result: NaN, formula: '' };
   // The formula names the divisor, as the Windows app does: metre → kilometre is "divide with 1000".
   const divisor = t[1] / f[1];
-  return { result: (value * f[1]) / t[1], formula: `Divide ${category.toLowerCase()}-value with: ${gfmt(divisor)}` };
+  return { result: (value * f[1]) / t[1], divisor, formula: `Divide ${category.toLowerCase()}-value with: ${gfmt(divisor)}` };
 }
 
 /** C#'s ToString("G"): up to 15 significant digits, no trailing zeros. */

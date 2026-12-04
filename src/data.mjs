@@ -1,5 +1,6 @@
 // Loads element data from Atomic-Shared-Data (elements_{lang}.json) and shapes it for the pages.
 import { readFile } from 'node:fs/promises';
+import { _t } from './i18n.mjs';
 
 export async function loadRaw(source) {
   if (/^https?:\/\//.test(source)) {
@@ -62,16 +63,16 @@ export function position(n) {
 }
 
 const CATEGORY = [
-  [/alkaline/i, 'alkaline-earth', 'Alkaline Earth Metals'],
-  [/alkali/i, 'alkali', 'Alkali Metals'],
-  [/lanthan/i, 'lanthanide', 'Lanthanides'],
-  [/actin/i, 'actinide', 'Actinides'],
-  [/post-transition/i, 'post-transition', 'Post-transition Metals'],
-  [/transition/i, 'transition', 'Transition Metals'],
-  [/metalloid/i, 'metalloid', 'Metalloids'],
-  [/halogen/i, 'halogen', 'Halogens'],
-  [/noble/i, 'noble-gas', 'Noble Gases'],
-  [/nonmetal/i, 'nonmetal', 'Other Nonmetals'],
+  [/alkaline/i, 'alkaline-earth', _t('Alkaline Earth Metals')],
+  [/alkali/i, 'alkali', _t('Alkali Metals')],
+  [/lanthan/i, 'lanthanide', _t('Lanthanides')],
+  [/actin/i, 'actinide', _t('Actinides')],
+  [/post-transition/i, 'post-transition', _t('Post-transition Metals')],
+  [/transition/i, 'transition', _t('Transition Metals')],
+  [/metalloid/i, 'metalloid', _t('Metalloids')],
+  [/halogen/i, 'halogen', _t('Halogens')],
+  [/noble/i, 'noble-gas', _t('Noble Gases')],
+  [/nonmetal/i, 'nonmetal', _t('Other Nonmetals')],
 ];
 
 export function category(group) {
@@ -103,7 +104,13 @@ function ionizationEnergies(e) {
   return list;
 }
 
-export function normalize(raw) {
+/**
+ * @param raw    elements_{lang}.json
+ * @param enRaw  elements_en.json, for the group: groups are written in each language, and the category (colour,
+ *               filter) is worked out from the English name.
+ * @param t      translation function for the category labels (src/i18n.mjs)
+ */
+export function normalize(raw, enRaw = raw, t = (s) => s) {
   const elements = Object.entries(raw).map(([slug, e]) => {
     const number = Number(e.element_atomic_number);
     const [row, col] = position(number);
@@ -114,7 +121,7 @@ export function normalize(raw) {
       name: e.element,
       row,
       col,
-      category: category(e.element_group),
+      category: (({ key, label }) => ({ key, label: t(label) }))(category((enRaw[slug] || e).element_group)),
       isotopes: isotopes(e),
       ionizationEnergies: ionizationEnergies(e),
       raw: withoutPro(e), // PRO fields never reach a static page

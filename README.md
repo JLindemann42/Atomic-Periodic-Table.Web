@@ -41,7 +41,7 @@ Settings (environment variables, see `site.config.mjs`):
 - `SITE_URL`: public URL including any base path. Defaults to `https://atomic.jlindemann.se`.
 - `DATA_URL`: element data source. Defaults to `elements_en.json` on the `main` branch of Atomic-Shared-Data;
   point it at a local file to work offline, e.g. `DATA_URL=../Atomic-Shared-Data/elements/elements_en.json`.
-- `LANG_CODE`: which language file to build (`en` by default).
+- `LANGS`: build only these languages, e.g. `LANGS=en,sv` (all by default). Translations are in `src/i18n/`; see GUIDE.md, *Translations*.
 
 ## Adding a page
 

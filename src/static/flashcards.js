@@ -7,26 +7,29 @@
 // account's xp by account.js for PRO users, as the apps sync progress.
 import { hasAnyPro, hasProPlus, onAccount, loadProgress, saveProgress } from './state.js';
 import { xpForLevel, levelForXp } from './sync.js';
+import { T, DATA } from './i18n.js';
+
+// Texts kept as data (game names, question templates) are marked _T and translated with T() where shown.
+const _T = (s) => s;
 
 const $ = (s, el = document) => el.querySelector(s);
-const base = document.body.dataset.base || '/';
 const rootEl = $('[data-flashcards]');
 
 // ---------- Catalog (FlashcardCatalog.cs) ----------
 
 const BOXES = [
-  [0, 4, [['element_symbols', 'Element Symbols'], ['element_names', 'Element Names'], ['element_classifications', 'Element Groups'], ['odd_one_out_series', 'Odd One Out'], ['discovered_by', 'Discovered By', 1], ['discovery_year', 'Discovery Year', 1]]],
-  [5, 9, [['appearance', 'Appearance'], ['atomic_number', 'Atomic Number'], ['periodic_period', 'Periods'], ['electrical_type', 'Electrical Type', 1], ['radioactive', 'Radioactive', 1], ['periodic_group', 'Groups', 1]]],
-  [10, 14, [['atomic_mass', 'Atomic Mass'], ['density', 'Density'], ['compare_pair', 'Head To Head'], ['electronegativity', 'Electronegativity', 1], ['block', 'Block', 1], ['valence_electrons', 'Valence Electrons', 1]]],
-  [15, 19, [['magnetic_type', 'Magnetic Type'], ['phase_stp', 'Phase (STP)'], ['crystal_structure', 'Crystal Structure', 1], ['superconducting_point', 'Superconducting Point', 1]]],
-  [20, 24, [['neutron_cross_sectional', 'Neutron Cross Sectional'], ['specific_heat_capacity', 'Specific Heat Capacity'], ['molar_mass', 'Molar Mass'], ['mohs_hardness', 'Mohs Hardness', 1], ['vickers_hardness', 'Vickers Hardness', 1], ['brinell_hardness', 'Brinell Hardness', 1]]],
-  [25, 29, [['element_boiling_celsius', 'Boiling Point (°C)'], ['element_boiling_fahrenheit', 'Boiling Point (°F)'], ['element_boiling_kelvin', 'Boiling Point (K)'], ['isotope_neutrons', 'Neutron Count'], ['element_melting_celsius', 'Melting Point (°C)', 1], ['element_melting_fahrenheit', 'Melting Point (°F)', 1], ['element_melting_kelvin', 'Melting Point (K)', 1]]],
-  [30, 34, [['earth_crust', "In earth's crust"], ['earth_soils', "In earth's soil", 1]]],
-  [35, 39, [['nfpa_health', 'Health Hazard'], ['nfpa_flammability', 'Flammability'], ['nfpa_instability', 'Instability', 1], ['nfpa_diamond', 'Hazard Diamond', 1]]],
-  [40, 44, [['superlative_highest', 'Which Is Highest?'], ['superlative_lowest', 'Which Is Lowest?', 1], ['superlative_advanced', 'Advanced Extremes', 1]]],
-  [45, 49, [['isotope_stability', 'Stable Isotopes'], ['isotope_half_life', 'Half-Life', 1], ['isotope_decay', 'Decay Modes', 1]]],
+  [0, 4, [['element_symbols', _T('Element Symbols')], ['element_names', _T('Element Names')], ['element_classifications', _T('Element Groups')], ['odd_one_out_series', _T('Odd One Out')], ['discovered_by', _T('Discovered By'), 1], ['discovery_year', _T('Discovery Year'), 1]]],
+  [5, 9, [['appearance', _T('Appearance')], ['atomic_number', _T('Atomic Number')], ['periodic_period', _T('Periods')], ['electrical_type', _T('Electrical Type'), 1], ['radioactive', _T('Radioactive'), 1], ['periodic_group', _T('Groups'), 1]]],
+  [10, 14, [['atomic_mass', _T('Atomic Mass')], ['density', _T('Density')], ['compare_pair', _T('Head To Head')], ['electronegativity', _T('Electronegativity'), 1], ['block', _T('Block'), 1], ['valence_electrons', _T('Valence Electrons'), 1]]],
+  [15, 19, [['magnetic_type', _T('Magnetic Type')], ['phase_stp', _T('Phase (STP)')], ['crystal_structure', _T('Crystal Structure'), 1], ['superconducting_point', _T('Superconducting Point'), 1]]],
+  [20, 24, [['neutron_cross_sectional', _T('Neutron Cross Sectional')], ['specific_heat_capacity', _T('Specific Heat Capacity')], ['molar_mass', _T('Molar Mass')], ['mohs_hardness', _T('Mohs Hardness'), 1], ['vickers_hardness', _T('Vickers Hardness'), 1], ['brinell_hardness', _T('Brinell Hardness'), 1]]],
+  [25, 29, [['element_boiling_celsius', _T('Boiling Point (°C)')], ['element_boiling_fahrenheit', _T('Boiling Point (°F)')], ['element_boiling_kelvin', _T('Boiling Point (K)')], ['isotope_neutrons', _T('Neutron Count')], ['element_melting_celsius', _T('Melting Point (°C)'), 1], ['element_melting_fahrenheit', _T('Melting Point (°F)'), 1], ['element_melting_kelvin', _T('Melting Point (K)'), 1]]],
+  [30, 34, [['earth_crust', _T("In earth's crust")], ['earth_soils', _T("In earth's soil"), 1]]],
+  [35, 39, [['nfpa_health', _T('Health Hazard')], ['nfpa_flammability', _T('Flammability')], ['nfpa_instability', _T('Instability'), 1], ['nfpa_diamond', _T('Hazard Diamond'), 1]]],
+  [40, 44, [['superlative_highest', _T('Which Is Highest?')], ['superlative_lowest', _T('Which Is Lowest?'), 1], ['superlative_advanced', _T('Advanced Extremes'), 1]]],
+  [45, 49, [['isotope_stability', _T('Stable Isotopes')], ['isotope_half_life', _T('Half-Life'), 1], ['isotope_decay', _T('Decay Modes'), 1]]],
 ].map(([first, last, cats]) => ({ first, last, cats: cats.map(([key, label, pro]) => ({ key, label, pro: Boolean(pro) })) }));
-const EXAMS = [5, 15, 25, 35, 45].map((lvl) => ({ key: `exam_${lvl}`, unlock: lvl, label: `Exam · Level ${lvl}` }));
+const EXAMS = [5, 15, 25, 35, 45].map((lvl) => ({ key: `exam_${lvl}`, unlock: lvl, label: T('Exam · Level {n}', { n: lvl }) }));
 const examCategories = (exam) => BOXES.filter((b) => b.first <= exam.unlock).flatMap((b) => b.cats);
 function examQuestionCount(exam, difficulty) {
   const baseCount = { medium: 20, hard: 30 }[difficulty] || 12;
@@ -60,7 +63,7 @@ const nextRefillAt = (p) => (maxLives() === Infinity || p.lives >= maxLives() ? 
 
 // ---------- Questions (Atomic.Core/Quiz) ----------
 
-let DATA = null; // [{ name, symbol, number, ... }]
+let DATA_ROWS = null; // [{ name, symbol, number, ... }]
 let PRO_DATA = null; // { slug: { mohs_hardness, ... } } for PRO+ users
 
 const shuffle = (a) => {
@@ -81,17 +84,17 @@ const field = (e, f) => (e[f] !== undefined ? e[f] : PRO_DATA?.[e.slug]?.[f]);
 
 /** A multiple-choice question from a field: the answer plus distinct wrong values from other elements. */
 function lookup(prompt, f, opts = {}) {
-  const pool = DATA.filter((e) => present(field(e, f)));
+  const pool = DATA_ROWS.filter((e) => present(field(e, f)));
   if (pool.length < 4) return null;
   const e = pick(pool);
   const answer = String(field(e, f));
   const wrong = shuffle([...new Set(pool.map((x) => String(field(x, f))).filter((v) => v !== answer))]).slice(0, (opts.options || 4) - 1);
-  return { text: prompt.replace('%s', opts.subject ? opts.subject(e) : e.name), answer, options: shuffle([answer, ...wrong]) };
+  return { text: T(prompt, { name: opts.subject ? opts.subject(e) : e.name }), answer, options: shuffle([answer, ...wrong]) };
 }
 
 function superlative(fields, descending, optionCount = 4) {
   const f = pick(fields);
-  const pool = DATA.filter((e) => Number.isFinite(numOf(field(e, f.key))));
+  const pool = DATA_ROWS.filter((e) => Number.isFinite(numOf(field(e, f.key))));
   const chosen = [];
   for (const e of shuffle(pool)) {
     if (chosen.every((c) => numOf(field(c, f.key)) !== numOf(field(e, f.key)))) chosen.push(e);
@@ -100,54 +103,64 @@ function superlative(fields, descending, optionCount = 4) {
   if (chosen.length < optionCount) return null;
   const high = descending ?? Math.random() < 0.5;
   const best = chosen.reduce((a, b) => ((numOf(field(b, f.key)) > numOf(field(a, f.key))) === high ? b : a));
-  return { text: high ? f.high : f.low, answer: best.name, options: chosen.map((c) => c.name) };
+  return { text: T(high ? f.high : f.low), answer: best.name, options: chosen.map((c) => c.name) };
 }
+// Whole sentences, so each language can phrase them its own way.
 const BASIC = [
-  ['atomic_mass', 'highest atomic mass', 'lowest atomic mass'], ['density', 'highest density', 'lowest density'],
-  ['melting_k', 'highest melting point', 'lowest melting point'], ['boiling_k', 'highest boiling point', 'lowest boiling point'],
-  ['electronegativity', 'highest electronegativity', 'lowest electronegativity'], ['fusion_heat', 'highest heat of fusion', 'lowest heat of fusion'],
-  ['vaporization_heat', 'highest heat of vaporization', 'lowest heat of vaporization'], ['thermal_conductivity', 'highest thermal conductivity', 'lowest thermal conductivity'],
-  ['molar_volume', 'largest molar volume', 'smallest molar volume'], ['atomic_radius', 'largest atomic radius', 'smallest atomic radius'],
-].map(([key, h, l]) => ({ key, high: `Which of these has the ${h}?`, low: `Which of these has the ${l}?` }));
+  ['atomic_mass', _T('Which of these has the highest atomic mass?'), _T('Which of these has the lowest atomic mass?')],
+  ['density', _T('Which of these has the highest density?'), _T('Which of these has the lowest density?')],
+  ['melting_k', _T('Which of these has the highest melting point?'), _T('Which of these has the lowest melting point?')],
+  ['boiling_k', _T('Which of these has the highest boiling point?'), _T('Which of these has the lowest boiling point?')],
+  ['electronegativity', _T('Which of these has the highest electronegativity?'), _T('Which of these has the lowest electronegativity?')],
+  ['fusion_heat', _T('Which of these has the highest heat of fusion?'), _T('Which of these has the lowest heat of fusion?')],
+  ['vaporization_heat', _T('Which of these has the highest heat of vaporization?'), _T('Which of these has the lowest heat of vaporization?')],
+  ['thermal_conductivity', _T('Which of these has the highest thermal conductivity?'), _T('Which of these has the lowest thermal conductivity?')],
+  ['molar_volume', _T('Which of these has the largest molar volume?'), _T('Which of these has the smallest molar volume?')],
+  ['atomic_radius', _T('Which of these has the largest atomic radius?'), _T('Which of these has the smallest atomic radius?')],
+].map(([key, high, low]) => ({ key, high, low }));
 const ADVANCED = [
-  ['mohs_hardness', 'Mohs hardness'], ['vickers_hardness', 'Vickers hardness'], ['brinell_hardness', 'Brinell hardness'],
-  ['young_modulus', "Young's modulus"], ['bulk_modulus', 'bulk modulus'], ['shear_modulus', 'shear modulus'],
-].map(([key, n]) => ({ key, high: `Which of these has the highest ${n}?`, low: `Which of these has the lowest ${n}?` }));
+  ['mohs_hardness', _T('Which of these has the highest Mohs hardness?'), _T('Which of these has the lowest Mohs hardness?')],
+  ['vickers_hardness', _T('Which of these has the highest Vickers hardness?'), _T('Which of these has the lowest Vickers hardness?')],
+  ['brinell_hardness', _T('Which of these has the highest Brinell hardness?'), _T('Which of these has the lowest Brinell hardness?')],
+  ['young_modulus', _T("Which of these has the highest Young's modulus?"), _T("Which of these has the lowest Young's modulus?")],
+  ['bulk_modulus', _T('Which of these has the highest bulk modulus?'), _T('Which of these has the lowest bulk modulus?')],
+  ['shear_modulus', _T('Which of these has the highest shear modulus?'), _T('Which of these has the lowest shear modulus?')],
+].map(([key, high, low]) => ({ key, high, low }));
 
 function classification() {
-  const e = pick(DATA);
-  const groups = [...new Set(DATA.map((x) => x.group))];
-  return { text: `Which group does ${e.name} belong to?`, answer: e.group, options: shuffle([e.group, ...shuffle(groups.filter((g) => g !== e.group)).slice(0, 3)]) };
+  const e = pick(DATA_ROWS);
+  const groups = [...new Set(DATA_ROWS.map((x) => x.group))];
+  return { text: T('Which group does {name} belong to?', { name: e.name }), answer: e.group, options: shuffle([e.group, ...shuffle(groups.filter((g) => g !== e.group)).slice(0, 3)]) };
 }
 function oddOneOut() {
-  const groups = [...new Set(DATA.map((x) => x.group))].filter((g) => DATA.filter((x) => x.group === g).length >= 3);
+  const groups = [...new Set(DATA_ROWS.map((x) => x.group))].filter((g) => DATA_ROWS.filter((x) => x.group === g).length >= 3);
   const g = pick(groups);
-  const same = shuffle(DATA.filter((x) => x.group === g)).slice(0, 3);
-  const odd = pick(DATA.filter((x) => x.group !== g));
-  return { text: 'Which of these is the odd one out?', answer: odd.name, options: shuffle([...same, odd].map((x) => x.name)) };
+  const same = shuffle(DATA_ROWS.filter((x) => x.group === g)).slice(0, 3);
+  const odd = pick(DATA_ROWS.filter((x) => x.group !== g));
+  return { text: T('Which of these is the odd one out?'), answer: odd.name, options: shuffle([...same, odd].map((x) => x.name)) };
 }
 function position(aspect) {
-  const pool = DATA.filter((e) => (aspect === 'period' ? e.period : e.groupNo) && (aspect !== 'valence' || e.valence));
+  const pool = DATA_ROWS.filter((e) => (aspect === 'period' ? e.period : e.groupNo) && (aspect !== 'valence' || e.valence));
   const e = pick(pool);
   const answer = String(aspect === 'period' ? e.period : aspect === 'group' ? e.groupNo : e.valence);
   const range = aspect === 'period' ? [1, 7] : aspect === 'group' ? [1, 18] : [1, 8];
   const all = [];
   for (let i = range[0]; i <= range[1]; i++) if (String(i) !== answer) all.push(String(i));
-  const text = { period: `Which period is ${e.name} in?`, group: `Which group number is ${e.name} in?`, valence: `How many valence electrons does ${e.name} have?` }[aspect];
+  const text = { period: T('Which period is {name} in?', { name: e.name }), group: T('Which group number is {name} in?', { name: e.name }), valence: T('How many valence electrons does {name} have?', { name: e.name }) }[aspect];
   return { text, answer, options: shuffle([answer, ...shuffle(all).slice(0, 3)]) };
 }
 const COMPOUNDS = [['H2O', { H: 2, O: 1 }], ['CO2', { C: 1, O: 2 }], ['NaCl', { Na: 1, Cl: 1 }], ['CH4', { C: 1, H: 4 }], ['NH3', { N: 1, H: 3 }], ['H2SO4', { H: 2, S: 1, O: 4 }], ['CaCO3', { Ca: 1, C: 1, O: 3 }], ['C6H12O6', { C: 6, H: 12, O: 6 }], ['KCl', { K: 1, Cl: 1 }], ['HCl', { H: 1, Cl: 1 }], ['NaOH', { Na: 1, O: 1, H: 1 }], ['Fe2O3', { Fe: 2, O: 3 }], ['MgO', { Mg: 1, O: 1 }], ['C2H5OH', { C: 2, H: 6, O: 1 }], ['HNO3', { H: 1, N: 1, O: 3 }], ['O2', { O: 2 }], ['N2', { N: 2 }], ['H2O2', { H: 2, O: 2 }], ['SO2', { S: 1, O: 2 }], ['CO', { C: 1, O: 1 }], ['NO2', { N: 1, O: 2 }], ['CaCl2', { Ca: 1, Cl: 2 }], ['MgCl2', { Mg: 1, Cl: 2 }], ['KNO3', { K: 1, N: 1, O: 3 }], ['NaHCO3', { Na: 1, H: 1, C: 1, O: 3 }], ['Al2O3', { Al: 2, O: 3 }], ['CuSO4', { Cu: 1, S: 1, O: 4 }], ['AgNO3', { Ag: 1, N: 1, O: 3 }], ['C3H8', { C: 3, H: 8 }], ['CH3COOH', { C: 2, H: 4, O: 2 }], ['Ca(OH)2', { Ca: 1, O: 2, H: 2 }], ['H3PO4', { H: 3, P: 1, O: 4 }], ['C12H22O11', { C: 12, H: 22, O: 11 }], ['NaF', { Na: 1, F: 1 }], ['ZnO', { Zn: 1, O: 1 }]];
 function molar() {
   const [f, counts] = pick(COMPOUNDS);
-  const bySym = Object.fromEntries(DATA.map((e) => [e.symbol, numOf(e.atomic_mass)]));
+  const bySym = Object.fromEntries(DATA_ROWS.map((e) => [e.symbol, numOf(e.atomic_mass)]));
   const m = Object.entries(counts).reduce((s, [k, n]) => s + n * bySym[k], 0);
   const fmt = (v) => `${v.toFixed(2)} g/mol`;
   const wrong = new Set();
   while (wrong.size < 3) wrong.add(fmt(m * (0.6 + Math.random() * 0.9)));
   wrong.delete(fmt(m));
-  return { text: `What is the molar mass of ${f}?`, answer: fmt(m), options: shuffle([fmt(m), ...[...wrong].slice(0, 3)]) };
+  return { text: T('What is the molar mass of {name}?', { name: f }), answer: fmt(m), options: shuffle([fmt(m), ...[...wrong].slice(0, 3)]) };
 }
-const isotopes = () => DATA.flatMap((e) => (e.isotopes || []).map((i) => ({ ...i, el: e })));
+const isotopes = () => DATA_ROWS.flatMap((e) => (e.isotopes || []).map((i) => ({ ...i, el: e })));
 function isoNeutrons() {
   const i = pick(isotopes().filter((x) => x.n != null));
   const answer = String(i.n);
@@ -156,39 +169,39 @@ function isoNeutrons() {
     const w = String(Math.max(0, Number(i.n) + Math.round((Math.random() - 0.5) * 12)));
     if (w !== answer) wrong.add(w);
   }
-  return { text: `How many neutrons does ${i.name} have?`, answer, options: shuffle([answer, ...wrong]) };
+  return { text: T('How many neutrons does {name} have?', { name: i.name }), answer, options: shuffle([answer, ...wrong]) };
 }
 const isStable = (i) => /stable/i.test(String(i.decay || ''));
 function isoStability() {
   const all = isotopes();
   const s = pick(all.filter(isStable));
   const others = shuffle(all.filter((x) => !isStable(x))).slice(0, 3);
-  return { text: 'Which of these isotopes is stable?', answer: s.name, options: shuffle([s, ...others].map((x) => x.name)) };
+  return { text: T('Which of these isotopes is stable?'), answer: s.name, options: shuffle([s, ...others].map((x) => x.name)) };
 }
 function isoField(key, prompt) {
   const pool = isotopes().filter((x) => present(x[key]) && !isStable(x));
   const i = pick(pool);
   const answer = String(i[key]);
   const wrong = shuffle([...new Set(pool.map((x) => String(x[key])).filter((v) => v !== answer))]).slice(0, 3);
-  return { text: prompt.replace('%s', i.name), answer, options: shuffle([answer, ...wrong]) };
+  return { text: T(prompt, { name: i.name }), answer, options: shuffle([answer, ...wrong]) };
 }
 
 const LOOKUPS = {
-  element_symbols: ['What is the symbol for %s?', 'symbol'], element_names: ['What is the name for %s?', 'name', (e) => e.symbol],
-  discovered_by: ['Who discovered %s?', 'discovered_by'], discovery_year: ['In what year was %s discovered?', 'year'],
-  appearance: ['What is the appearance of %s?', 'appearance'], atomic_number: ['What is the atomic number of %s?', 'number'],
-  electrical_type: ['What is the electrical type of %s?', 'electrical_type'], radioactive: ['Is %s radioactive?', 'radioactive'],
-  atomic_mass: ['What is the atomic mass of %s?', 'atomic_mass'], density: ['What is the density of %s?', 'density'],
-  electronegativity: ['What is the electronegativity of %s?', 'electronegativity'], block: ['What block does %s belong to?', 'block'],
-  magnetic_type: ['What is the magnetic type of %s?', 'magnetic_type'], phase_stp: ['What is the phase of %s at STP?', 'phase'],
-  crystal_structure: ['What is the crystal structure of %s?', 'crystal_structure'], superconducting_point: ['What is the superconducting point of %s?', 'superconducting_point'],
-  neutron_cross_sectional: ['What is the neutron cross sectional of %s?', 'neutron_cross_section'], specific_heat_capacity: ['What is the specific heat capacity of %s?', 'specific_heat_capacity'],
-  mohs_hardness: ['What is the mohs hardness of %s?', 'mohs_hardness'], vickers_hardness: ['What is the vickers hardness of %s?', 'vickers_hardness'], brinell_hardness: ['What is the brinell hardness of %s?', 'brinell_hardness'],
-  element_boiling_kelvin: ['What is the boiling point (Kelvin) of %s?', 'boiling_kelvin'], element_boiling_celsius: ['What is the boiling point (°C) of %s?', 'boiling_celsius'], element_boiling_fahrenheit: ['What is the boiling point (°F) of %s?', 'boiling_fahrenheit'],
-  element_melting_kelvin: ['What is the melting point (Kelvin) of %s?', 'melting_kelvin'], element_melting_celsius: ['What is the melting point (°C) of %s?', 'melting_celsius'], element_melting_fahrenheit: ['What is the melting point (°F) of %s?', 'melting_fahrenheit'],
-  earth_crust: ["What is the abundance of %s in the earth's crust? mg/kg (ppm)", 'earth_crust'], earth_soils: ["What is the abundance of %s in the earth's soils? mg/kg (ppm)", 'earth_soils'],
-  nfpa_health: ['What is the NFPA 704 health hazard of %s?', 'health'], nfpa_flammability: ['What is the NFPA 704 flammability of %s?', 'flammability'], nfpa_instability: ['What is the NFPA 704 instability of %s?', 'instability'],
-  nfpa_diamond: ['What is the NFPA 704 hazard diamond of %s? (health / flammability / instability)', 'nfpa_diamond'],
+  element_symbols: [_T('What is the symbol for {name}?'), 'symbol'], element_names: [_T('What is the name for {name}?'), 'name', (e) => e.symbol],
+  discovered_by: [_T('Who discovered {name}?'), 'discovered_by'], discovery_year: [_T('In what year was {name} discovered?'), 'year'],
+  appearance: [_T('What is the appearance of {name}?'), 'appearance'], atomic_number: [_T('What is the atomic number of {name}?'), 'number'],
+  electrical_type: [_T('What is the electrical type of {name}?'), 'electrical_type'], radioactive: [_T('Is {name} radioactive?'), 'radioactive'],
+  atomic_mass: [_T('What is the atomic mass of {name}?'), 'atomic_mass'], density: [_T('What is the density of {name}?'), 'density'],
+  electronegativity: [_T('What is the electronegativity of {name}?'), 'electronegativity'], block: [_T('What block does {name} belong to?'), 'block'],
+  magnetic_type: [_T('What is the magnetic type of {name}?'), 'magnetic_type'], phase_stp: [_T('What is the phase of {name} at STP?'), 'phase'],
+  crystal_structure: [_T('What is the crystal structure of {name}?'), 'crystal_structure'], superconducting_point: [_T('What is the superconducting point of {name}?'), 'superconducting_point'],
+  neutron_cross_sectional: [_T('What is the neutron cross sectional of {name}?'), 'neutron_cross_section'], specific_heat_capacity: [_T('What is the specific heat capacity of {name}?'), 'specific_heat_capacity'],
+  mohs_hardness: [_T('What is the mohs hardness of {name}?'), 'mohs_hardness'], vickers_hardness: [_T('What is the vickers hardness of {name}?'), 'vickers_hardness'], brinell_hardness: [_T('What is the brinell hardness of {name}?'), 'brinell_hardness'],
+  element_boiling_kelvin: [_T('What is the boiling point (Kelvin) of {name}?'), 'boiling_kelvin'], element_boiling_celsius: [_T('What is the boiling point (°C) of {name}?'), 'boiling_celsius'], element_boiling_fahrenheit: [_T('What is the boiling point (°F) of {name}?'), 'boiling_fahrenheit'],
+  element_melting_kelvin: [_T('What is the melting point (Kelvin) of {name}?'), 'melting_kelvin'], element_melting_celsius: [_T('What is the melting point (°C) of {name}?'), 'melting_celsius'], element_melting_fahrenheit: [_T('What is the melting point (°F) of {name}?'), 'melting_fahrenheit'],
+  earth_crust: [_T("What is the abundance of {name} in the earth's crust? mg/kg (ppm)"), 'earth_crust'], earth_soils: [_T("What is the abundance of {name} in the earth's soils? mg/kg (ppm)"), 'earth_soils'],
+  nfpa_health: [_T('What is the NFPA 704 health hazard of {name}?'), 'health'], nfpa_flammability: [_T('What is the NFPA 704 flammability of {name}?'), 'flammability'], nfpa_instability: [_T('What is the NFPA 704 instability of {name}?'), 'instability'],
+  nfpa_diamond: [_T('What is the NFPA 704 hazard diamond of {name}? (health / flammability / instability)'), 'nfpa_diamond'],
 };
 // Base XP per category, as Atomic.Core QuestionGenerators.
 const XP = {
@@ -215,8 +228,8 @@ function question(key) {
     case 'molar_mass': return molar();
     case 'isotope_neutrons': return isoNeutrons();
     case 'isotope_stability': return isoStability();
-    case 'isotope_half_life': return isoField('halfLife', 'What is the half-life of %s?');
-    case 'isotope_decay': return isoField('decay', 'How does %s decay?');
+    case 'isotope_half_life': return isoField('halfLife', _T('What is the half-life of {name}?'));
+    case 'isotope_decay': return isoField('decay', _T('How does {name} decay?'));
     default: {
       const l = LOOKUPS[key];
       return l ? lookup(l[0], l[1], { subject: l[2] }) : null;
@@ -241,7 +254,7 @@ export function buildQuestions(key, difficulty) {
 
 /** For tests: use this data instead of fetching it. */
 export function setData(data, proData) {
-  DATA = data;
+  DATA_ROWS = data;
   PRO_DATA = proData;
 }
 export const CATALOG = { BOXES, EXAMS };
@@ -264,7 +277,7 @@ function renderStats() {
   $('[data-fc-lives]').textContent = max === Infinity ? '∞' : p.lives;
   $('[data-fc-lives-bar]').style.width = max === Infinity ? '100%' : `${(p.lives / max) * 100}%`;
   const at = nextRefillAt(p);
-  $('[data-fc-refill]').textContent = max === Infinity ? 'Unlimited' : !at ? 'Full!' : `Next +5 in ${new Date(Math.max(0, at - Date.now())).toISOString().slice(14, 19)}`;
+  $('[data-fc-refill]').textContent = max === Infinity ? T('Unlimited') : !at ? T('Full!') : T('Next +5 in {time}', { time: new Date(Math.max(0, at - Date.now())).toISOString().slice(14, 19) });
   $('[data-fc-proplus]').hidden = hasProPlus();
   return { p, level };
 }
@@ -279,8 +292,8 @@ function renderCategories() {
     sec.className = 'fc-box' + (level >= b.first ? '' : ' locked');
     const h = document.createElement('h2');
     h.className = 'tool-title';
-    h.textContent = `Level ${b.first}-${b.last}`;
-    if (level < b.first) h.append(Object.assign(document.createElement('span'), { className: 'muted small', textContent: ` · unlocks at level ${b.first}` }));
+    h.textContent = T('Level {from}-{to}', { from: b.first, to: b.last });
+    if (level < b.first) h.append(Object.assign(document.createElement('span'), { className: 'muted small', textContent: ' · ' + T('unlocks at level {n}', { n: b.first }) }));
     sec.append(h);
     const grid = document.createElement('div');
     grid.className = 'fc-cat-grid';
@@ -289,9 +302,10 @@ function renderCategories() {
       btn.type = 'button';
       btn.className = 'fc-cat';
       btn.disabled = level < b.first || (c.pro && !plus);
-      btn.innerHTML = '<span class="fc-cat-name"></span>' + (c.pro ? '<span class="tier-badge tier-pro_plus">PRO+</span>' : '') + '<span class="fc-start">Start Flashcard</span>';
-      btn.querySelector('.fc-cat-name').textContent = c.label;
-      btn.addEventListener('click', () => startGame(c.key, c.label));
+      btn.innerHTML = '<span class="fc-cat-name"></span>' + (c.pro ? '<span class="tier-badge tier-pro_plus">PRO+</span>' : '') + '<span class="fc-start"></span>';
+      btn.querySelector('.fc-start').textContent = T('Start Flashcard');
+      btn.querySelector('.fc-cat-name').textContent = T(c.label);
+      btn.addEventListener('click', () => startGame(c.key, T(c.label)));
       grid.append(btn);
     }
     sec.append(grid);
@@ -316,7 +330,7 @@ let timer = null;
 function startGame(key, label) {
   let p = refill(loadProgress());
   if (maxLives() !== Infinity && p.lives <= 0) {
-    alert('You are out of lives. Lives refill by 5 every 10 minutes.');
+    alert(T('You are out of lives. Lives refill by 5 every 10 minutes.'));
     return;
   }
   const difficulty = $('[data-fc-difficulty]').value;
@@ -340,7 +354,7 @@ function startGame(key, label) {
   }
   function leave() {
     clearInterval(timer);
-    if (index < questions.length && confirm('Are you sure you want to leave? You will lose 5 lives.')) {
+    if (index < questions.length && confirm(T('Are you sure you want to leave? You will lose 5 lives.'))) {
       spend(5);
     } else if (index < questions.length) {
       return;
@@ -396,7 +410,9 @@ function startGame(key, label) {
     const fb = $('[data-feedback]', game);
     fb.hidden = false;
     fb.className = 'fc-feedback ' + (correct ? 'ok' : 'bad');
-    fb.innerHTML = `<strong>${correct ? 'Correct' : choice == null ? "Time's up" : 'Wrong'}</strong> <span>${correct ? `+${gained} XP` : `−${livesLost} ${livesLost === 1 ? 'life' : 'lives'}`}</span>`;
+    fb.innerHTML = '<strong></strong> <span></span>';
+    fb.firstChild.textContent = correct ? T('Correct') : choice == null ? T("Time's up") : T('Wrong');
+    fb.lastChild.textContent = correct ? `+${gained} XP` : livesLost === 1 ? T('−1 life') : T('−{n} lives', { n: livesLost });
     setTimeout(() => {
       index++;
       const out = maxLives() !== Infinity && refill(loadProgress()).lives <= 0;
@@ -417,12 +433,13 @@ function startGame(key, label) {
     p.games += 1;
     p.lastQuizXp = xp;
     saveProgress(p);
+    const esc = (v) => String(v).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
     game.innerHTML = `<section class="card fc-result">
-      <h2>Total XP: ${xp}</h2>
-      <p class="fc-breakdown">Correct answers: ${results.filter((r) => r.correct).length}/${results.length}<br>Base XP: ${baseXp}<br>
-      Bonus for completion: ${completed ? 25 : 0}<br>Bonus for all correct: ${allRight ? 25 : 0}</p>
+      <h2>${esc(T('Total XP'))}: ${xp}</h2>
+      <p class="fc-breakdown">${esc(T('Correct answers'))}: ${results.filter((r) => r.correct).length}/${results.length}<br>${esc(T('Base XP'))}: ${baseXp}<br>
+      ${esc(T('Bonus for completion'))}: ${completed ? 25 : 0}<br>${esc(T('Bonus for all correct'))}: ${allRight ? 25 : 0}</p>
       <ul class="fc-results" role="list"></ul>
-      <button class="btn btn-accent" type="button" data-close>Close</button></section>`;
+      <button class="btn btn-accent" type="button" data-close>${esc(T('Close'))}</button></section>`;
     const list = $('.fc-results', game);
     for (const r of results) {
       const li = document.createElement('li');
@@ -430,7 +447,7 @@ function startGame(key, label) {
       const t = document.createElement('strong');
       t.textContent = r.q.text;
       const a = document.createElement('span');
-      a.textContent = `Your answer: ${r.choice ?? '—'} · Correct answer: ${r.q.answer}`;
+      a.textContent = `${T('Your answer')}: ${r.choice ?? '—'} · ${T('Correct answer')}: ${r.q.answer}`;
       li.append(t, a);
       list.append(li);
     }
@@ -447,10 +464,10 @@ function startGame(key, label) {
 // ---------- Start ----------
 
 async function loadData() {
-  DATA = await (await fetch(`${base}assets/tool-data/flashcards.json`)).json();
+  DATA_ROWS = await (await fetch(`${DATA}tool-data/flashcards.json`)).json();
   if (hasProPlus() && !PRO_DATA) {
     try {
-      PRO_DATA = await (await fetch(`${base}assets/pro/flashcards.json`)).json();
+      PRO_DATA = await (await fetch(`${DATA}pro/flashcards.json`)).json();
     } catch {}
   }
 }

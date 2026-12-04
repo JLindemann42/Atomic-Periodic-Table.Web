@@ -33,7 +33,7 @@ export function flashcardData(elements) {
       name: el.name,
       symbol: el.symbol,
       number: String(el.number),
-      group: el.category.label.replace(/s$/, ''),
+      group: el.category.label,
       period: el.row <= 7 ? el.row : el.row - 2,
       groupNo: groupNo(el),
       valence: valence(el),

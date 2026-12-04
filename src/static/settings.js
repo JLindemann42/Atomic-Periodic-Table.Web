@@ -1,6 +1,8 @@
 // The Settings page (src/pages/settings.mjs). Each control reads and writes localStorage "atomic.<key>"; app.js and
 // the head script in layout.mjs apply the settings on every page. The favorite bar dialog is account.js's, the same
 // one the element pages use, so the choice syncs for PRO users.
+import { T, BASE } from './i18n.js';
+
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const root = document.documentElement;
@@ -20,7 +22,7 @@ const set = (k, v) => {
   } catch {}
 };
 
-const DEFAULTS = { theme: 'system', unit: 'celsius', lang: 'en', pane: 'expanded', offline: '0', tableZoom: '0' };
+const DEFAULTS = { theme: 'system', unit: 'celsius', pane: 'expanded', offline: '0', tableZoom: '0' };
 
 /** What changing a setting does right away on this page (the rest applies on the next page load). */
 const APPLY = {
@@ -35,7 +37,7 @@ for (const control of $$('[data-setting]')) {
   const cur = get(key, DEFAULTS[key]);
   const isToggle = control.type === 'checkbox';
   const state = control.closest('.toggle')?.querySelector('[data-toggle-state]');
-  const showState = () => state && (state.textContent = control.checked ? 'On' : 'Off');
+  const showState = () => state && (state.textContent = control.checked ? T('On') : T('Off'));
   if (isToggle) control.checked = cur === '1';
   else control.value = cur;
   showState();
@@ -44,6 +46,17 @@ for (const control of $$('[data-setting]')) {
     set(key, v);
     APPLY[key]?.(v);
     showState();
+  });
+}
+
+// ---------- Language: the same page in another language ----------
+
+const langSelect = $('[data-language]');
+if (langSelect) {
+  langSelect.addEventListener('change', () => {
+    const opt = langSelect.selectedOptions[0];
+    set('lang', langSelect.value); // remembered: pages in the default language open in this one
+    location.href = opt.dataset.href + location.pathname.slice(BASE.length) + location.search;
   });
 }
 
@@ -99,7 +112,7 @@ function renderFavSummary() {
     if (saved && Array.isArray(saved.keys)) keys = saved.keys;
   } catch {}
   const labels = keys.map((k) => cfg.favorites?.properties.find((p) => p.key === k)?.label).filter(Boolean);
-  el.textContent = labels.length ? 'Shown: ' + labels.join(', ') : 'No properties chosen';
+  el.textContent = labels.length ? T('Shown: {list}', { list: labels.join(', ') }) : T('No properties chosen');
 }
 renderFavSummary();
 document.addEventListener('atomic:favorite-bar', renderFavSummary);
@@ -114,8 +127,8 @@ document.addEventListener('click', (ev) => {
     renderOrder();
   } else if (b.dataset.action === 'clear-data') {
     const ok = confirm(
-      'Clear everything this website saved on this device?\n\nSettings, notes, the favorite bar, saved tool results and flashcard progress are removed from this browser. ' +
-        'What is synced to your account stays there, and you stay signed in.',
+      T('Clear everything this website saved on this device?') + '\n\n' +
+        T('Settings, notes, the favorite bar, saved tool results and flashcard progress are removed from this browser. What is synced to your account stays there, and you stay signed in.'),
     );
     if (!ok) return;
     const keep = new Set(['atomic.account']); // the sign-in itself is Firebase's; this only keeps the nav label

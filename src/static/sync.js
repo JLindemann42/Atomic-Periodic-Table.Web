@@ -20,6 +20,9 @@
 //   ultimate: { active, source, productId, verifiedAt, expiresAt }    store-verified Ultimate lease
 //   web:      { active, tier: "pro"|"pro+", source, verifiedAt, expiresAt }  Web PRO / PRO+, bought on the website
 
+// Texts shown to users are marked _T('…') and translated where they are shown (account.js, T()).
+const _T = (s) => s;
+
 export const FIELDS = {
   notes: 'notes',
   lastUpdated: 'lastUpdated',
@@ -99,25 +102,25 @@ export function membership(userDoc, entDoc, { now = Date.now() } = {}) {
 export function licenceLabel(m, platform) {
   if (m.ultimate) return 'PRO+ Ultimate';
   const w = m.platforms[platform];
-  if (w == null) return 'Not synced yet';
-  return tierName(w) || 'FREE';
+  if (w == null) return _T('Not synced yet');
+  return tierName(w) || _T('FREE');
 }
 
 // ---------- Achievements (Android AchievementModel.kt) ----------
 
 export const ACHIEVEMENTS = [
-  [1, "It's a start!", 'Open information about elements 10 times', 10],
-  [2, 'Chemical Junior Certified!', 'Open information about elements 100 times', 100],
-  [3, 'Chemical Professional Certified!', 'Open information about elements 1000 times', 1000],
-  [4, 'Chemical Obsession Certified!', 'Open information about elements 10000 times', 10000],
-  [5, 'Master of Table Manners!', 'Open different tables a 1000 times', 1000],
-  [6, 'Starting to get a hang of stuff!', 'Enter the dictionary 50 times', 50],
-  [7, 'Element of Surprise!', 'Open a random element from the random button', 1],
-  [8, 'Your own search engine', 'Search 1000 times in the app', 1000],
-  [101001, 'Perfect Game', 'Get all questions correct in a game', 1],
-  [101002, 'Quiz Enthusiast', 'Play 10 games', 10],
-  [101003, 'Quiz Master', 'Play 100 games', 100],
-  [101004, 'Getting the hang of it', 'Play 500 games', 500],
+  [1, _T("It's a start!"), _T('Open information about elements 10 times'), 10],
+  [2, _T('Chemical Junior Certified!'), _T('Open information about elements 100 times'), 100],
+  [3, _T('Chemical Professional Certified!'), _T('Open information about elements 1000 times'), 1000],
+  [4, _T('Chemical Obsession Certified!'), _T('Open information about elements 10000 times'), 10000],
+  [5, _T('Master of Table Manners!'), _T('Open different tables a 1000 times'), 1000],
+  [6, _T('Starting to get a hang of stuff!'), _T('Enter the dictionary 50 times'), 50],
+  [7, _T('Element of Surprise!'), _T('Open a random element from the random button'), 1],
+  [8, _T('Your own search engine'), _T('Search 1000 times in the app'), 1000],
+  [101001, _T('Perfect Game'), _T('Get all questions correct in a game'), 1],
+  [101002, _T('Quiz Enthusiast'), _T('Play 10 games'), 10],
+  [101003, _T('Quiz Master'), _T('Play 100 games'), 100],
+  [101004, _T('Getting the hang of it'), _T('Play 500 games'), 500],
 ].map(([id, title, description, max]) => ({ id, title, description, max }));
 
 /** Every achievement with its synced progress, most complete first (as the Android list sorts). */
