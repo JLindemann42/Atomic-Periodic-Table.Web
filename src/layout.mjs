@@ -40,12 +40,20 @@ ${page.image ? `<meta property="og:image" content="${esc(page.image)}">` : ''}
 ${page.alternateJson ? `<link rel="alternate" type="application/json" href="${esc(page.alternateJson)}">` : ''}
 <link rel="stylesheet" href="${site.href('assets/styles.css')}?v=${site.assetVersion}">
 <script>
-  // Before first paint: restore theme and pane state so nothing flickers.
+  // Before first paint: restore theme, pane state and unit so nothing flickers.
   (function () {
     try {
+      var d = document.documentElement.dataset;
       var t = localStorage.getItem('atomic.theme');
-      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
-      if (localStorage.getItem('atomic.pane') === 'compact') document.documentElement.dataset.pane = 'compact';
+      if (t === 'light' || t === 'dark') d.theme = t;
+      if (localStorage.getItem('atomic.pane') === 'compact') d.pane = 'compact';
+      d.unit = localStorage.getItem('atomic.unit') || 'celsius';
+      // Offline Mode (Android: "Disables loading of images"): a policy that only allows this site's own images,
+      // written while the head is parsed so it applies before any image starts loading.
+      if (localStorage.getItem('atomic.offline') === '1') {
+        d.offline = '1';
+        document.write('<meta http-equiv="Content-Security-Policy" content="img-src \\'self\\' data:">');
+      }
     } catch (e) {}
   })();
 </script>

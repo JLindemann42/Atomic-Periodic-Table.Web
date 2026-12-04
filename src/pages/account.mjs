@@ -1,5 +1,5 @@
 // The user page, laid out like the Android app's UserActivity (activity_user.xml):
-// photo and name, Licenses per platform with PRO+ Ultimate, Usage Statistics, Rate / Share, Achievements,
+// photo and name, Licenses per platform with PRO+ Ultimate, Usage Statistics, Share (no Rate: the website has no store page), Achievements,
 // Account (sync status, Account ID, last synced) and Sign out.
 // The page is static; account.js fills it in and sets data-state on .user-page.
 import { html, raw } from '../format.mjs';
@@ -53,18 +53,13 @@ export function accountPage(site) {
         <div class="usage-stat"><span class="usage-n" data-stat="searches">0</span><span>Searches</span></div>
       </section>
 
-      <div class="user-actions">
-        <section class="card">
-          <h4>Rate App</h4>
-          <p>Let us know what you think of the app, by rating it on the Play Store!</p>
-          <p class="card-end"><a class="btn" href="${site.config.storeLinks.android}" rel="noopener" target="_blank">Rate</a></p>
-        </section>
-        <section class="card">
+      <section class="card share-card">
+        <div>
           <h4>Share App</h4>
           <p>If you find the app useful, please share it with your friends and others!</p>
-          <p class="card-end"><button class="btn" type="button" data-action="share" data-share-url="${site.abs('')}">Share</button></p>
-        </section>
-      </div>
+        </div>
+        <button class="btn" type="button" data-action="share" data-share-url="${site.abs('')}">Share</button>
+      </section>
 
       <h3 class="section-title">Achievements</h3>
       <section class="card achievements" aria-label="Achievements">

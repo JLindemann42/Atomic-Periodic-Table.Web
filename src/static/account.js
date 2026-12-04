@@ -283,6 +283,7 @@ function saveFavoritesFromDialog() {
   const lockedPro = localFavorites().keys.filter((k) => favProps.find((p) => p.key === k)?.pro && !hasPro());
   store.set(FAV_KEY, { keys: [...picked, ...lockedPro, ...unknown], updatedAt: Date.now() });
   renderFavoriteBar();
+  document.dispatchEvent(new CustomEvent('atomic:favorite-bar'));
   scheduleSync();
 }
 
@@ -371,13 +372,14 @@ if (notesEl && elementCode) {
   });
   noteStatusIdle();
 }
-if (favBar) {
-  const dlg = $('[data-favorites-dialog]');
-  dlg.addEventListener('close', () => {
-    if (dlg.returnValue === 'save') saveFavoritesFromDialog();
+// The dialog is on element pages (with the bar) and on the Settings page (Favorite Bar).
+const favDialog = $('[data-favorites-dialog]');
+if (favDialog) {
+  favDialog.addEventListener('close', () => {
+    if (favDialog.returnValue === 'save') saveFavoritesFromDialog();
   });
-  renderFavoriteBar();
 }
+if (favBar) renderFavoriteBar();
 
 // The tools save results and flashcard XP through state.js; those reach the account like notes do.
 document.addEventListener('atomic:favorites-local', scheduleSync);

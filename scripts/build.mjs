@@ -78,6 +78,22 @@ await write('assets/tool-data/elements.json', JSON.stringify(toolElements(elemen
 await write('assets/tool-data/flashcards.json', JSON.stringify(flashcardData(elements)));
 await write('assets/pro/flashcards.json', JSON.stringify(flashcardProData(elements)));
 
+// Language setting: element names, groups and descriptions in the other languages of Atomic-Shared-Data.
+await Promise.all(
+  config.languages
+    .filter(([code]) => code !== config.lang)
+    .map(async ([code]) => {
+      try {
+        const data = await loadRaw(config.dataUrl.replace(/elements_[a-z]+.json$/, `elements_${code}.json`));
+        const out = {};
+        for (const [slug, e] of Object.entries(data)) out[slug] = [e.element, present(e.element_group) ? e.element_group : '', present(e.description) ? e.description : ''];
+        await write(`assets/lang/${code}.json`, JSON.stringify(out));
+      } catch (err) {
+        console.warn(`Language ${code} skipped: ${err.message}`);
+      }
+    }),
+);
+
 // Search engines.
 const today = new Date().toISOString().slice(0, 10);
 const indexable = all.filter((p) => !p.noindex);

@@ -11,6 +11,14 @@
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
 
+  // Language setting (Settings > Language): resolves to { slug: [name, group, description] }, or null for English.
+  var lang = store.get('lang', 'en');
+  var langData = lang === 'en' ? Promise.resolve(null)
+    : fetch((document.body.dataset.base || '/') + 'assets/lang/' + lang + '.json')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  function slugOf(href) { var m = /elements\/([^/]+)\//.exec(href || ''); return m ? m[1] : ''; }
+
   // ---------- Navigation pane ----------
   var wide = window.matchMedia('(min-width: 1008px)');
   var scrim = $('.pane-scrim');
@@ -90,18 +98,24 @@
 
   function loadIndex() {
     if (index) return Promise.resolve(index);
-    return fetch(form.dataset.index).then(function (r) { return r.json(); }).then(function (d) { index = d; return d; });
+    return Promise.all([fetch(form.dataset.index).then(function (r) { return r.json(); }), langData]).then(function (res) {
+      index = res[0];
+      var L = res[1];
+      if (L) index.forEach(function (e) { var t = L[slugOf(e[3])]; if (t && t[0]) { e[4] = e[2]; e[2] = t[0]; } });
+      return index;
+    });
   }
   function match(q) {
     q = q.trim().toLowerCase();
     if (!q) return [];
     var scored = [];
     index.forEach(function (e) {
-      var num = String(e[0]), sym = e[1].toLowerCase(), name = e[2].toLowerCase(), s = -1;
+      var num = String(e[0]), sym = e[1].toLowerCase(), name = e[2].toLowerCase(), en = (e[4] || '').toLowerCase(), s = -1;
       if (num === q || sym === q) s = 0;
       else if (name.indexOf(q) === 0) s = 1;
       else if (sym.indexOf(q) === 0) s = 2;
       else if (name.indexOf(q) > 0) s = 3;
+      else if (en && en.indexOf(q) >= 0) s = 4;
       if (s >= 0) scored.push([s, e]);
     });
     scored.sort(function (a, b) { return a[0] - b[0] || a[1][0] - b[1][0]; });
@@ -254,16 +268,68 @@
   var q = new URLSearchParams(location.search).get('q');
   if (firstFilter && q) { firstFilter.value = q; runFilter(firstFilter.dataset.filterFor); }
 
-  // ---------- Settings ----------
-  $$('[data-setting]').forEach(function (r) {
-    var key = r.dataset.setting;
-    var cur = store.get(key, key === 'theme' ? 'system' : 'celsius');
-    r.checked = r.value === cur;
-    r.addEventListener('change', function () {
-      store.set(key, r.value);
-      if (key === 'theme') {
-        if (r.value === 'system') delete root.dataset.theme; else root.dataset.theme = r.value;
-      }
-    });
+  // ---------- Settings (see src/pages/settings.mjs; the Settings page itself runs assets/settings.js) ----------
+
+  // Language: element names, groups and descriptions from assets/lang/{code}.json.
+  langData.then(function (L) {
+    if (!L) return;
+    if (table) {
+      $$('a.tile', table).forEach(function (tile) {
+        var t = L[slugOf(tile.getAttribute('href'))];
+        if (t && t[0]) { tile.dataset.name = t[0]; tile.title = t[0]; }
+      });
+      applyMode(table.dataset.mode || 'name', false);
+    }
+    var art = $('article.element[data-slug]');
+    var t = art && L[art.dataset.slug];
+    if (t) {
+      var h1 = $('.page-header h1');
+      if (h1 && t[0]) { h1.textContent = t[0]; h1.lang = lang; }
+      var desc = $('.overview .description', art);
+      if (desc && t[2]) { desc.textContent = t[2]; desc.lang = lang; }
+    }
   });
+
+  // Detail Card Order: the element page's cards in the order chosen in Settings.
+  var cards = $('.element .cards');
+  if (cards) {
+    var order = [];
+    try { order = JSON.parse(store.get('cardOrder', '[]')) || []; } catch (e) {}
+    if (order.length) {
+      order.forEach(function (id) { var c = document.getElementById(id); if (c && c.parentNode === cards) cards.appendChild(c); });
+      // Cards missing from the saved list (newer ones) follow the ordered ones.
+      $$('.card', cards).forEach(function (c) { if (c.parentNode === cards && order.indexOf(c.id) < 0) cards.appendChild(c); });
+    }
+  }
+
+  // Enable Zoom in Tables (Android's experimental setting): zoom buttons on the periodic table.
+  if (table && store.get('tableZoom', '0') === '1') {
+    var zoom = Number(store.get('zoom', '1')) || 1;
+    var bar = document.createElement('div');
+    bar.className = 'zoom-bar';
+    bar.innerHTML = '<button class="btn" type="button" data-zoom="-1" aria-label="Zoom out">\u2212</button>' +
+      '<span class="zoom-value" aria-live="polite"></span>' +
+      '<button class="btn" type="button" data-zoom="1" aria-label="Zoom in">+</button>' +
+      '<button class="btn" type="button" data-zoom="0">Reset</button>';
+    var scroller = table.closest('.table-scroller') || table;
+    scroller.parentNode.insertBefore(bar, scroller);
+    var setZoom = function (z) {
+      zoom = Math.min(3, Math.max(0.5, Math.round(z * 10) / 10));
+      table.style.setProperty('--zoom', zoom);
+      $('.zoom-value', bar).textContent = Math.round(zoom * 100) + '%';
+      store.set('zoom', String(zoom));
+    };
+    setZoom(zoom);
+    bar.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-zoom]');
+      if (!b) return;
+      var d = Number(b.dataset.zoom);
+      setZoom(d === 0 ? 1 : zoom + d * 0.1);
+    });
+    scroller.addEventListener('wheel', function (ev) {
+      if (!ev.ctrlKey) return;
+      ev.preventDefault();
+      setZoom(zoom + (ev.deltaY < 0 ? 0.1 : -0.1));
+    }, { passive: false });
+  }
 })();

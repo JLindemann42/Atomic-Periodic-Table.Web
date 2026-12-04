@@ -8,6 +8,7 @@ import { proPage } from './pro.mjs';
 import { accountPage } from './account.mjs';
 import { tablePages } from './tables.mjs';
 import { toolPages } from './tools.mjs';
+import { settingsPage } from './settings.mjs';
 
 export function pages(site, elements) {
   const list = [];
@@ -85,37 +86,6 @@ function elementsIndex(site, elements) {
             <td>${value(el.raw.element_atomicmass)}</td><td>${el.category.label}</td><td>${text(el.raw.element_phase)}</td></tr>`,
         )}</tbody>
       </table></div>`,
-  };
-}
-
-function settingsPage(site) {
-  return {
-    path: 'settings/',
-    title: 'Settings',
-    description: `Settings for ${site.config.name}: theme and temperature unit.`,
-    noindex: true,
-    body: html`
-      <section class="card settings">
-        <h2>Appearance</h2>
-        <fieldset class="radio-group"><legend>App theme</legend>
-          <label><input type="radio" name="theme" value="system" data-setting="theme"> Use system setting</label>
-          <label><input type="radio" name="theme" value="light" data-setting="theme"> Light</label>
-          <label><input type="radio" name="theme" value="dark" data-setting="theme"> Dark</label>
-        </fieldset>
-      </section>
-      <section class="card settings">
-        <h2>Units</h2>
-        <fieldset class="radio-group"><legend>Temperature unit (used by the Boiling and Melting Point display modes)</legend>
-          <label><input type="radio" name="unit" value="celsius" data-setting="unit"> Celsius</label>
-          <label><input type="radio" name="unit" value="kelvin" data-setting="unit"> Kelvin</label>
-          <label><input type="radio" name="unit" value="fahrenheit" data-setting="unit"> Fahrenheit</label>
-        </fieldset>
-      </section>
-      <section class="card settings">
-        <h2>About</h2>
-        <p>${site.config.name} for the web. Element data comes from <a href="${site.config.dataRepo}">Atomic-Shared-Data</a>, the same data the
-        <a href="${site.config.storeLinks.windows}">Windows</a> and <a href="${site.config.storeLinks.android}">Android</a> apps use.</p>
-      </section>`,
   };
 }
 

@@ -20,6 +20,7 @@ class Raw {
   }
 }
 export const raw = (s) => new Raw(String(s ?? ''));
+export const isRaw = (v) => v instanceof Raw;
 function render(v) {
   if (v === null || v === undefined || v === false) return '';
   if (Array.isArray(v)) return v.map(render).join('');

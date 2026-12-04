@@ -33,6 +33,17 @@ export default {
     ...(process.env.FIREBASE_APP_ID ? { appId: process.env.FIREBASE_APP_ID } : {}),
   },
   firebaseSdk: process.env.FIREBASE_SDK || 'https://www.gstatic.com/firebasejs/13.4.0',
+  // Languages Atomic-Shared-Data has element data in. The pages are English; the Language setting shows element
+  // names and descriptions in another language, from assets/lang/{code}.json, written by the build.
+  languages: [
+    ['en', 'English'], ['af', 'Afrikaans'], ['de', 'Deutsch'], ['es', 'Español'], ['fil', 'Filipino'], ['fr', 'Français'],
+    ['hi', 'हिन्दी'], ['it', 'Italiano'], ['pt', 'Português'], ['sv', 'Svenska'], ['ur', 'اردو'], ['zh', '中文'],
+  ],
+  repos: {
+    web: 'https://github.com/JLindemann42/Atomic-Periodic-Table.Web',
+    windows: 'https://github.com/JLindemann42/Atomic-Periodic-Table.Windows',
+    android: 'https://github.com/JLindemann42/Atomic-Periodic-Table.Android',
+  },
   storeLinks: {
     windows: 'https://apps.microsoft.com/search?query=Atomic%20-%20Periodic%20Table',
     android: 'https://play.google.com/store/apps/details?id=com.jlindemann.science',

@@ -62,7 +62,10 @@ an internet connection (or see "Work offline" below).
 | Behaviour: search box, display modes, random element, menu, settings | `src/static/app.js` |
 | The periodic table page (toolbar, display modes list, "About" text) | `src/pages/table.mjs` |
 | An element page (sections, rows, labels, order) | `src/pages/element.mjs` |
-| The Elements list, Settings page, "Coming soon" pages | `src/pages/index.mjs` |
+| The Elements list, "Coming soon" pages | `src/pages/index.mjs` |
+| The Settings page (every setting, its text and order) | `src/pages/settings.mjs`; the page's behaviour in `src/static/settings.js` |
+| What the settings do on other pages (language, card order, zoom) | `src/static/app.js`, section *Settings*; theme, unit and Offline Mode are applied by the script in `<head>` in `src/layout.mjs` |
+| Languages offered (Settings → Language) | `languages` in `site.config.mjs` |
 | The navigation pane (items, order, icons, hide/show) | `src/nav.mjs` |
 | The title bar, `<head>` tags, page frame shared by all pages | `src/layout.mjs` |
 | Icons | `src/icons.mjs` |
@@ -228,6 +231,29 @@ The Tools pages follow the Windows app: a tool card beside a **Favorites:** card
 Lives and played games are kept on the device. XP joins the account's XP for PRO users.
 
 ---
+
+## 7c. Settings
+
+The Settings page has every setting from the Windows and Android apps that means something on the web, laid out like
+the Windows Settings page. They are saved in the browser (`localStorage`, keys `atomic.*`) and don't sync, as in the apps.
+
+| Setting | From | What it does on the web |
+|---|---|---|
+| User Page | Windows | Opens the user page |
+| App theme | Both | System, light or dark |
+| Default temperature unit | Both ("Table Units" on Android) | Display modes on the table, and which unit is shown first on element pages |
+| Language | Both | Element names (table, search, element pages) and descriptions, from `assets/lang/{code}.json` (the build writes one per language in Atomic-Shared-Data). The rest of the site stays English. |
+| Usage Analytics | Both | Shown as Off: the website collects no usage data |
+| Favorite Bar | Android | The same dialog as on element pages; syncs for PRO |
+| Detail Card Order | Android | Order of the cards on element pages |
+| Navigation Pane | Android's "Auto-hide bottom bar", as the web has a pane instead | Expanded or compact |
+| Offline Mode | Android | Blocks external images (element photos, spectra, shell models) |
+| Enable Zoom in Tables | Android Experimental | Zoom buttons on the periodic table, Ctrl + mouse wheel |
+| Clear Data | Android "Clear Cache" | Removes everything the site saved in this browser; synced data stays in the account |
+| Report Issue, Android/Desktop app, GitHub, Credits, Sources, Licenses, app info | Both | Links and information |
+
+To add a setting: add a card in `src/pages/settings.mjs` with `data-setting="<key>"` (a select or toggle saves
+`atomic.<key>` automatically), then read `store.get('<key>')` in `src/static/app.js` where it should take effect.
 
 ## 8. Accounts, PRO memberships and sync
 

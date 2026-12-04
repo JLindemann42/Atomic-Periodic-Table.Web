@@ -1,5 +1,5 @@
 // One page per element: ElementDetailsPage.xaml, at /elements/{slug}/.
-import { html, raw, value, text, truncate, wikimediaImage } from '../format.mjs';
+import { html, raw, value, text, truncate, wikimediaImage, esc, isRaw } from '../format.mjs';
 
 // Try the original once if a thumbnail fails, then hide the image's figure/section.
 const IMG_ONERROR =
@@ -42,10 +42,9 @@ const objText = (o) =>
 function temps(e, kind) {
   const c = e[`element_${kind}_celsius`];
   if (!present(c)) return undefined;
-  return [c, e[`element_${kind}_kelvin`], e[`element_${kind}_fahrenheit`]]
-    .filter(present)
-    .map((v) => text(v))
-    .join(' · ');
+  // All three units, the one chosen in Settings (Default temperature unit) shown first: see .temps in styles.css.
+  const parts = [['celsius', c], ['kelvin', e[`element_${kind}_kelvin`]], ['fahrenheit', e[`element_${kind}_fahrenheit`]]].filter(([, v]) => present(v));
+  return raw(`<span class="temps">${parts.map(([u, v]) => `<span class="t-${u}">${esc(text(v))}</span>`).join('')}</span>`);
 }
 
 /**
@@ -230,7 +229,7 @@ function sections(el, site) {
 }
 
 function row(site, r) {
-  if (!r.pro) return html`<div><dt>${r[0]}</dt><dd>${value(r[1])}</dd></div>`;
+  if (!r.pro) return html`<div><dt>${r[0]}</dt><dd>${isRaw(r[1]) ? r[1] : value(r[1])}</dd></div>`;
   return html`<div class="pro-row" data-pro="${r.id}"><dt>${r.label}</dt>
     <dd><a class="pro-lock" href="${site.href('pro/')}">${raw(icon('lock', 'icon icon-inline'))} Requires PRO</a></dd></div>`;
 }
@@ -266,7 +265,7 @@ export function elementPage(site, el, elements) {
   const model = present(e.element_model) ? wikimediaImage(e.element_model, 500) : null;
 
   const body = html`
-  <article class="element" data-number="${el.number}" data-pro-src="${site.href(`assets/pro/${el.slug}.json`)}" data-element-code="${present(el.code) ? el.code : ''}">
+  <article class="element" data-slug="${el.slug}" data-number="${el.number}" data-pro-src="${site.href(`assets/pro/${el.slug}.json`)}" data-element-code="${present(el.code) ? el.code : ''}">
     <div class="element-actions">
       ${el.isotopes.length ? html`<a class="btn" href="${site.href(`tables/isotopes/${el.slug}/`)}">Isotopes</a>` : ''}
       ${present(e.wikilink) ? html`<a class="btn" href="${e.wikilink}" rel="noopener" target="_blank">Wikipedia</a>` : ''}
