@@ -15,6 +15,7 @@ import { elementJson, elementProJson } from '../src/pages/element.mjs';
 import { text, truncate } from '../src/format.mjs';
 import { toolElements, flashcardData, flashcardProData } from '../src/tooldata.mjs';
 import { makeT, loadStrings } from '../src/i18n.mjs';
+import { iconSprite, setIconSprite } from '../src/icons.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist');
@@ -26,12 +27,14 @@ const dataUrl = (code) => config.dataUrl.replace(/elements_[a-z]+\.json$/, `elem
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 await cp(join(root, 'src', 'static'), join(out, 'assets'), { recursive: true });
+await writeFile(join(out, 'assets', 'icons.svg'), iconSprite());
 
 // Cache-bust assets by content.
 const hash = createHash('sha1');
 for (const f of (await readdir(join(out, 'assets'))).sort()) hash.update(f);
 hash.update(String(started));
 const assetVersion = hash.digest('hex').slice(0, 8);
+setIconSprite(`${basePath}assets/icons.svg?v=${assetVersion}`);
 
 async function write(rel, content) {
   const file = join(out, rel);

@@ -40,8 +40,22 @@ const lines = {
   atom: '<ellipse cx="10" cy="10" rx="7.5" ry="3"/><ellipse cx="10" cy="10" rx="7.5" ry="3" transform="rotate(60 10 10)"/><ellipse cx="10" cy="10" rx="7.5" ry="3" transform="rotate(120 10 10)"/><circle cx="10" cy="10" r="1" fill="currentColor"/>',
 };
 
+// The Fluent outlines are long, so pages don't carry them: the build writes them once to assets/icons.svg
+// (iconSprite) and each icon points into it with <use>. Without a sprite URL (tests, scripts) they are inline.
+let sprite = '';
+export function setIconSprite(url) {
+  sprite = url;
+}
+export function iconSprite() {
+  const symbols = Object.entries(fluent).map(([k, d]) => `<symbol id="${k}" viewBox="0 0 20 20"><path d="${d}"/></symbol>`);
+  return `<svg xmlns="http://www.w3.org/2000/svg">${symbols.join('')}</svg>\n`;
+}
+
 export function icon(name, cls = 'icon') {
-  if (fluent[name]) return `<svg class="${cls}" viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="${fluent[name]}"/></svg>`;
+  if (fluent[name]) {
+    const body = sprite ? `<use href="${sprite}#${name}"/>` : `<path d="${fluent[name]}"/>`;
+    return `<svg class="${cls}" viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">${body}</svg>`;
+  }
   const p = lines[name];
   if (!p) return '';
   return `<svg class="${cls}" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
