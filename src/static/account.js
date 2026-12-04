@@ -104,7 +104,10 @@ async function publishWebTier() {
   }
 }
 
+let started = false;
 async function start() {
+  if (started) return;
+  started = true;
   try {
     await loadFirebase();
   } catch (e) {
@@ -138,6 +141,7 @@ async function signIn() {
   if (err) err.hidden = true;
   try {
     await loadFirebase();
+    start(); // pages that had not started listening for the account (signed out until now) start here
     const provider = new fb.authMod.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     try {
@@ -150,7 +154,11 @@ async function signIn() {
   } catch (e) {
     if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
     console.warn('Sign-in failed', e);
-    if (err) {
+    if (!err) {
+      location.href = BASE + 'account/'; // the user page shows what went wrong
+      return;
+    }
+    {
       err.textContent =
         e.message === 'not-configured'
           ? T('Signing in is not available yet.')
@@ -415,17 +423,19 @@ function avatarNode(photo, cls) {
 function renderNav(info) {
   const link = $('[data-account-nav]');
   if (!link) return;
-  const label = $('.nav-label', link);
+  const label = $('.account-label', link);
   if (!link.dataset.defaultIcon) link.dataset.defaultIcon = link.querySelector('svg, img')?.outerHTML || '';
   const iconEl = link.querySelector('svg, img');
   if (info) {
     label.textContent = info.name || T('Account');
     link.title = info.name || T('Account');
+    delete link.dataset.action;
     const img = avatarNode(info.photo, 'icon nav-avatar');
     if (img && iconEl) iconEl.replaceWith(img);
   } else {
     label.textContent = T('Sign in');
-    link.title = T('Sign in');
+    link.title = T('Sign in with Google');
+    link.dataset.action = 'sign-in';
     if (iconEl && iconEl.tagName === 'IMG' && link.dataset.defaultIcon) iconEl.outerHTML = link.dataset.defaultIcon;
   }
 }
@@ -643,7 +653,10 @@ document.addEventListener('click', async (ev) => {
     if (d) d.open = true;
     return; // the link's own #isotopes scroll follows
   }
-  if (action === 'sign-in') signIn();
+  if (action === 'sign-in') {
+    if (t.tagName === 'A') ev.preventDefault(); // the title bar link: sign in here instead of opening the user page
+    signIn();
+  }
   else if (action === 'sign-out') signOut();
   else if (action === 'share') {
     const url = t.dataset.shareUrl || location.origin;

@@ -1026,11 +1026,11 @@ html.i18n-pending .shell, html.i18n-pending .titlebar { visibility: hidden; }
 .titlebar-account:hover { background: var(--subtle-hover); }
 .titlebar-account:active { background: var(--subtle-press); }
 .titlebar-account.selected { background: var(--subtle-hover); }
-.titlebar-account .nav-label { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.titlebar-account .account-label { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .titlebar-avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: var(--subtle-hover); color: var(--text-2); }
 .titlebar-avatar .icon { width: 16px; height: 16px; }
 .titlebar-avatar img.nav-avatar { width: 28px; height: 28px; object-fit: cover; }
-@media (max-width: 640px) { .titlebar-account .nav-label { display: none; } }
+@media (max-width: 480px) { .titlebar-account .account-label { display: none; } }
 
 /* Page content centred, at most 1800 px wide, as the Windows app's pages (MaxWidth 1800, HorizontalAlignment Center) */
 .content-inner { max-width: 1800px; margin-inline: auto; }
