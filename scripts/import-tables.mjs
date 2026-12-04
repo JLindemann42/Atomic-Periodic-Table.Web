@@ -133,6 +133,7 @@ const tables = {
   equations: await model('EquationModel.g.cs', 'Equation'),
   alloys: await model('AlloyModel.cs', 'Alloy'),
   series: await model('SeriesModel.cs', 'Series'),
+  dictionary: await model('DictionaryModel.g.cs', 'Dictionary'),
 };
 {
   const src = await readFile(join(models, 'SolubilityData.cs'), 'utf8');

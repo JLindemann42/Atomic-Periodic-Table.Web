@@ -14,7 +14,9 @@ const paths = {
   chevron: '<path d="m6 8 4 4 4-4"/>',
   shuffle: '<path d="M3 6h3.5c2 0 3 1 4 3l1 2c1 2 2 3 4 3H17M3 14h3.5c1.2 0 2-.4 2.7-1.2M17 6h-1.5c-1.2 0-2 .4-2.7 1.2M15 4l2 2-2 2M15 12l2 2-2 2"/>',
   external: '<path d="M11 3.5h5.5V9M16.5 3.5 9 11M14 12v3.5a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1H8"/>',
-  note: '<path d="M4.5 3.5h11a1 1 0 0 1 1 1V12l-4.5 4.5h-7.5a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1z"/><path d="M16.5 12H13a1 1 0 0 0-1 1v3.5"/>',
+  star: '<path d="m10 2.8 2.2 4.6 5 .6-3.7 3.5.9 5-4.4-2.4-4.4 2.4.9-5L2.8 8l5-.6z"/>',
+  more: '<path d="M5 10h.01M10 10h.01M15 10h.01" stroke-width="2.4"/>',
+  note:'<path d="M4.5 3.5h11a1 1 0 0 1 1 1V12l-4.5 4.5h-7.5a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1z"/><path d="M16.5 12H13a1 1 0 0 0-1 1v3.5"/>',
   edit: '<path d="M13.5 3.5 16.5 6.5 7 16H4v-3z"/><path d="M11.5 5.5l3 3"/>',
   lock:'<rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>',
   user: '<circle cx="10" cy="7" r="3.2"/><path d="M3.8 17c.8-3.2 3.3-5 6.2-5s5.4 1.8 6.2 5"/>',
@@ -23,6 +25,8 @@ const paths = {
   copy: '<rect x="7" y="7" width="9.5" height="9.5" rx="1.5"/><path d="M13 7V4.5A1 1 0 0 0 12 3.5H4.5a1 1 0 0 0-1 1V12a1 1 0 0 0 1 1H7"/>',
   signout: '<path d="M8 16.5H4.5a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1H8M13 6.5l3.5 3.5-3.5 3.5M16.5 10H8"/>',
   sparkle: '<path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8z"/>',
+  balance: '<path d="M10 3v14M6 17h8M4 6h12M4 6l-2 5a2 2 0 0 0 4 0zM16 6l-2 5a2 2 0 0 0 4 0z"/>',
+  gas: '<path d="M7.5 2.5h5M8.5 2.5v4.2L4.3 14a2 2 0 0 0 1.7 3h8a2 2 0 0 0 1.7-3l-4.2-7.3V2.5"/><path d="M6 12.5h8"/>',
   atom:'<ellipse cx="10" cy="10" rx="7.5" ry="3"/><ellipse cx="10" cy="10" rx="7.5" ry="3" transform="rotate(60 10 10)"/><ellipse cx="10" cy="10" rx="7.5" ry="3" transform="rotate(120 10 10)"/><circle cx="10" cy="10" r="1" fill="currentColor"/>',
 };
 

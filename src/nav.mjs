@@ -33,10 +33,12 @@ export const mainNav = [
     ].map((c) => ({ kind: 'item', ready: true, ...c })),
   },
   { kind: 'header', label: 'Tools' },
-  { kind: 'item', label: 'Dictionary', path: 'dictionary/', icon: 'book', ready: false },
-  { kind: 'item', label: 'Calculator', path: 'calculator/', icon: 'calculator', ready: false },
-  { kind: 'item', label: 'Unit Converter', path: 'unit-converter/', icon: 'convert', ready: false },
-  { kind: 'item', label: 'Flashcards', path: 'flashcards/', icon: 'cards', ready: false },
+  { kind: 'item', label: 'Dictionary', path: 'dictionary/', icon: 'book', ready: true },
+  { kind: 'item', label: 'Calculator', path: 'calculator/', icon: 'calculator', ready: true },
+  { kind: 'item', label: 'Unit Converter', path: 'unit-converter/', icon: 'convert', ready: true },
+  { kind: 'item', label: 'Equation Balancer', path: 'equation-balancer/', icon: 'balance', ready: true },
+  { kind: 'item', label: 'Ideal Gas Calculator', path: 'ideal-gas/', icon: 'gas', ready: true },
+  { kind: 'item', label: 'Flashcards', path: 'flashcards/', icon: 'cards', ready: true },
 ];
 
 export const footerNav = [

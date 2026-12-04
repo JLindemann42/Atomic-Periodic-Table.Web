@@ -67,6 +67,9 @@ an internet connection (or see "Work offline" below).
 | The title bar, `<head>` tags, page frame shared by all pages | `src/layout.mjs` |
 | Icons | `src/icons.mjs` |
 | The Tables pages (and which are PRO) | `src/pages/tables.mjs`, data in `data/tables/` |
+| The Tools pages (Dictionary, Calculator, Unit Converter, Equation Balancer, Ideal Gas, Flashcards) | `src/pages/tools.mjs`; behaviour in `src/static/tools.js` and `src/static/flashcards.js` |
+| Chemistry maths: molar mass, balancing, units, ideal gas | `src/static/chem.js` |
+| Flashcard games, levels, lives, XP | `src/static/flashcards.js` (catalog at the top), XP table in `src/static/sync.js` |
 | Plans: names, prices, feature lists, purchase links | `src/tiers.mjs` |
 | The PRO page | `src/pages/pro.mjs` |
 | The user page (laid out like Android's) | `src/pages/account.mjs` |
@@ -79,6 +82,7 @@ an internet connection (or see "Work offline" below).
 | Site name, description, address, store links | `site.config.mjs` |
 | Element data itself (values, descriptions, images) | **Atomic-Shared-Data** repo, `elements/elements_en.json` |
 | What the 404 page, sitemap, robots.txt, llms.txt contain | `scripts/build.mjs` |
+| The data files the tools load (`assets/tool-data/`) | `src/tooldata.mjs` |
 
 Files in `dist/` are build output. Don't edit them; they are overwritten on every build.
 
@@ -207,6 +211,22 @@ Sign in. The table itself is built into `/assets/pro/tables/{id}.html` and only 
 PRO+ Ultimate, so it isn't in the page's HTML. To make a table free or PRO, change `pro: true` on it in
 `src/pages/tables.mjs` and in `src/nav.mjs`.
 
+## 7b. Tools
+
+The Tools pages follow the Windows app: a tool card beside a **Favorites:** card.
+
+- **Calculator** (molar mass), **Unit Converter**, **Equation Balancer** and **Ideal Gas Calculator** run in
+  the browser (`src/static/chem.js`). Saving a result to Favorites needs any PRO plan, as in Windows; without it the
+  card shows "Requires PRO-Version". Saved results sync with the apps (see *What syncs*).
+- **Dictionary** is a static page built from `data/tables/dictionary.json` (imported from the Windows app with
+  `scripts/import-tables.mjs`), so every term is indexable.
+- **Flashcards** ports the Windows catalog: ten level boxes, PRO+ games, and exams at levels 5, 15, 25, 35 and 45.
+  Lives: free 30, Web PRO 60, PRO+ unlimited; +5 every 10 minutes. Difficulty sets 8/16/24 questions, the time per
+  question and the XP multiplier. Questions are generated from the element data in `assets/tool-data/flashcards.json`;
+  the PRO+ games' PRO fields come from `assets/pro/flashcards.json`.
+
+Lives and played games are kept on the device. XP joins the account's XP for PRO users.
+
 ---
 
 ## 8. Accounts, PRO memberships and sync
@@ -242,15 +262,14 @@ a Web row once they read it. The key alone unlocks nothing; only the server leas
 |---|---|---|
 | Favorite bar | `favoriteBar` = `{ keys: [...], updatedAt }` | **Read and written.** The bar above each element's Overview; the pencil picks properties. Saved on the device for everyone, synced with Web PRO, Web PRO+ or PRO+ Ultimate. The whole list syncs, newest edit wins. Keys are the Windows app's (`ElementAtomicWeight`, `Phase`, …); the field is new, so the apps need to read and write it to share the bar. |
 | Element notes | `notes` | **Read and written.** The Notes button on every element page; saved on the device for everyone, synced with Web PRO, Web PRO+ or PRO+ Ultimate. Same format and merge as the apps (per element, the longer note wins). |
-| Progress (XP, level, streak, statistics, achievements) | `xp`, `level`, … | Usage statistics and achievements on the user page |
+| Progress (XP, level, streak, statistics, achievements) | `xp`, `level`, … | Shown on the user page and Flashcards. **XP and level are written** for PRO users: XP earned in Flashcards since the last sync is *added* to the account's XP, so XP earned in the apps meanwhile is kept; the level follows the apps' XP table and never goes down. |
 | Study coach cards | `study.cards` | Not on the website yet (left untouched) |
-| Saved compounds, equations, gas results, unit conversions | `favorites` | Not on the website yet (left untouched) |
+| Saved compounds, equations, gas results, unit conversions | `favorites.compounds`, `.equations`, `.idealGas`, `.unitConversions` | **Read and written** by the tools' Favorites cards, for PRO users. Same format as the apps' `FavoritesDocument`: per item the newer `updatedAt` wins, removals are kept 180 days so they reach other devices, at most 200 per kind, unknown fields are kept. Only kinds that changed are written. |
 | Chat history | `chats` | Not on the website yet (left untouched) |
 
-Besides `entitlements.web`, the website writes only `notes`, `favoriteBar` and `lastUpdated`, merged into the document, so
-everything the apps own is left untouched. When a calculator, flashcards or chat come to the web, they read and write their own field the
-same way; the formats are documented in the apps' `ProgressDocument` and `FavoritesDocument` files and in
-Atomic-Shared-Data `sync/study.md`.
+Besides `entitlements.web`, the website writes only `notes`, `favoriteBar`, `favorites.<kind>`, `xp`, `level` and
+`lastUpdated`, merged into the document, so everything else the apps own is left untouched. The formats are
+documented in the apps' `ProgressDocument` and `FavoritesDocument` files and in Atomic-Shared-Data `sync/study.md`.
 
 ### Firebase setup
 

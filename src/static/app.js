@@ -229,7 +229,9 @@
     var q = input ? input.value.trim().toLowerCase() : '';
     var cat = categories[listId] || '';
     $$('#' + listId + ' [data-search]').forEach(function (r) {
-      r.hidden = (Boolean(q) && r.dataset.search.indexOf(q) < 0) || (Boolean(cat) && r.dataset.category !== cat);
+      // data-category may list several, space-separated (a dictionary term in chemistry and physics).
+      var inCat = !cat || (' ' + (r.dataset.category || '') + ' ').indexOf(' ' + cat + ' ') >= 0;
+      r.hidden = (Boolean(q) && r.dataset.search.indexOf(q) < 0) || !inCat;
     });
   }
   document.addEventListener('input', function (ev) {

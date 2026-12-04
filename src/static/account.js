@@ -3,7 +3,8 @@
 // Reads users/{uid} (the co-owned progress document) and entitlements/{uid} (server-owned leases) and works out
 // the membership with sync.js: each platform's PRO counts on that platform only, Web PRO / PRO+ are the website's
 // own purchases, and PRO+ Ultimate activates PRO+ everywhere. The website writes only its own fields to
-// users/{uid}, with merge: `notes`, `lastUpdated`, and `entitlements.web` copied from its server lease so the
+// users/{uid}, with merge: `notes`, `favoriteBar`, the tools' saved results (`favorites.<kind>`), flashcard
+// XP (`xp`, `level`), `lastUpdated`, and `entitlements.web` copied from its server lease so the
 // apps can show it. It never writes another platform's tier or `entitlements.ultimate`.
 //
 // Firebase is only downloaded when needed: for visitors who have signed in before, on the account and PRO pages,
@@ -13,7 +14,9 @@ import {
   membership, licenceLabel, achievementsWithProgress, summarize,
   mergeNotes, parseNotes, formatNotes, sanitizeNote, FIELDS,
   normalizeFavoriteBar, mergeFavoriteBar,
+  FAVORITE_KINDS, readFavorites, writeFavorites, mergeFavorites, favoritesDiffer, mergeXp,
 } from './sync.js';
+import { publishAccount, loadFavorites, saveAllFavorites, loadProgress } from './state.js';
 
 const cfgEl = document.getElementById('atomic-config');
 const cfg = cfgEl ? JSON.parse(cfgEl.textContent) : {};
@@ -32,6 +35,7 @@ const store = {
   },
 };
 const ACCOUNT_KEY = 'atomic.account'; // { name, photo, tier }: instant nav before Firebase answers
+const PROGRESS_KEY = 'atomic.progress'; // flashcard progress, see state.js (written directly: no local event)
 const NOTES_KEY = 'atomic.notes'; // the notes blob, same format as users/{uid}.notes
 
 const accountEl = $('[data-account]');
@@ -116,7 +120,7 @@ async function start() {
     }
     await refresh(user);
     render('signed-in');
-    if (canSync() && (notesEl || favBar || accountEl)) {
+    if (canSync()) {
       setSyncStatus('Syncing progress…');
       const ok = await syncAccount();
       if (accountEl && current) {
@@ -307,11 +311,28 @@ async function syncAccount() {
       const notes = mergeNotes(localNotes(), cloudNotes);
       const cloudFav = normalizeFavoriteBar(fresh && fresh[FIELDS.favoriteBar]);
       const fav = mergeFavoriteBar(store.get(FAV_KEY), cloudFav);
+      // The tools' saved results, per kind; only kinds that changed are written.
+      const cloudSaved = readFavorites(fresh && fresh[FIELDS.favorites]);
+      const localSaved = loadFavorites();
+      const saved = {};
+      const savedWrite = {};
+      for (const kind of FAVORITE_KINDS) {
+        saved[kind] = mergeFavorites(localSaved[kind] || [], cloudSaved[kind]);
+        if (favoritesDiffer(saved[kind], cloudSaved[kind])) savedWrite[kind] = writeFavorites(kind, saved[kind]);
+      }
+      // Flashcard XP earned here since the last sync is added to the account's.
+      const progress = loadProgress();
+      const xp = mergeXp(progress, fresh && fresh.xp, fresh && fresh.level);
 
       const write = {};
       if (notes !== cloudNotes) write[FIELDS.notes] = notes;
       if (fav && (!cloudFav || fav.updatedAt !== cloudFav.updatedAt || fav.keys.join() !== cloudFav.keys.join())) {
         write[FIELDS.favoriteBar] = { keys: fav.keys, updatedAt: fav.updatedAt };
+      }
+      if (Object.keys(savedWrite).length) write[FIELDS.favorites] = savedWrite; // merge: other kinds stay
+      if (xp.write) {
+        write.xp = xp.xp;
+        write.level = xp.level;
       }
       if (Object.keys(write).length) {
         write[FIELDS.lastUpdated] = fb.fs.serverTimestamp();
@@ -319,6 +340,10 @@ async function syncAccount() {
       }
       store.set(NOTES_KEY, notes);
       if (fav) store.set(FAV_KEY, fav);
+      saveAllFavorites(saved);
+      document.dispatchEvent(new CustomEvent('atomic:favorites-synced'));
+      store.set(PROGRESS_KEY, { ...loadProgress(), xp: xp.xp + Math.max(0, loadProgress().xp - progress.xp), syncedXp: xp.xp });
+      document.dispatchEvent(new CustomEvent('atomic:progress-synced'));
       current.userDoc = { ...(fresh || {}), [FIELDS.notes]: notes, ...(fav ? { [FIELDS.favoriteBar]: fav } : {}) };
       showNote();
       renderFavoriteBar();
@@ -354,11 +379,16 @@ if (favBar) {
   renderFavoriteBar();
 }
 
+// The tools save results and flashcard XP through state.js; those reach the account like notes do.
+document.addEventListener('atomic:favorites-local', scheduleSync);
+document.addEventListener('atomic:progress-local', scheduleSync);
+
 // ---------- Rendering ----------
 
 function render(state) {
   const signed = state === 'signed-in' ? current : null;
   const t = tierInfo(signed ? signed.m.plan : 'free');
+  publishAccount({ signedIn: Boolean(signed), plan: t.id });
   renderNav(signed ? { name: signed.user.displayName || signed.user.email, photo: signed.user.photoURL } : null);
   if (accountEl) renderAccount(state, signed);
   if (onProPage) renderProPage(signed, t);

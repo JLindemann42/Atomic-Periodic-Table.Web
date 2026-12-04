@@ -205,7 +205,7 @@ export function mergeFavoriteBar(local, cloud) {
 
 // ---------- Summaries for the account page ----------
 
-const FAVORITE_KINDS = [
+const FAVORITE_LABELS = [
   ['compounds', 'Saved compounds'],
   ['equations', 'Balanced equations'],
   ['idealGas', 'Ideal gas results'],
@@ -233,7 +233,7 @@ export function summarize(userDoc, now = Date.now()) {
     },
     notes: Object.values(parseNotes(d.notes)).filter((t) => t.trim()).length,
     study: { cards: cardList.length, due: cardList.filter((c) => typeof c.due === 'number' && c.due <= now).length },
-    favorites: FAVORITE_KINDS.map(([key, label]) => ({
+    favorites: FAVORITE_LABELS.map(([key, label]) => ({
       key,
       label,
       count: Array.isArray(fav[key]) ? fav[key].filter((i) => i && !i.deleted).length : 0,
@@ -241,4 +241,122 @@ export function summarize(userDoc, now = Date.now()) {
     chats: chatCount,
     lastUpdated: millis(d.lastUpdated),
   };
+}
+
+// ---------- Saved tool results (FavoritesDocument.kt / FavoritesDocument.cs) ----------
+//
+// users/{uid}.favorites.{compounds, equations, idealGas, unitConversions}: arrays of maps with a key field, a value
+// field, updatedAt (epoch ms) and deleted. Per key the newer updatedAt wins; a removal is kept as a deleted record so
+// it reaches the other devices, and expires after 180 days; at most 200 live items per kind. Fields this build does not
+// know are carried through (raw). Unit conversions have no single key field: their key is category, units and input.
+
+export const FAVORITE_WIRE = {
+  compounds: ['formula', 'molarMass'],
+  equations: ['input', 'balanced'],
+  idealGas: ['summary', 'result'],
+  unitConversions: null,
+};
+export const FAVORITE_KINDS = Object.keys(FAVORITE_WIRE);
+const SEP = '\u001F';
+const TOMBSTONE_MS = 180 * 24 * 60 * 60 * 1000;
+const MAX_PER_KIND = 200;
+
+export const unitConversionKey = (category, fromUnit, toUnit, inputValue) => [category, fromUnit, toUnit, String(inputValue)].join(SEP);
+export function parseUnitConversionKey(key) {
+  const p = String(key).split(SEP);
+  return p.length === 4 && Number.isFinite(Number(p[3])) ? { category: p[0], fromUnit: p[1], toUnit: p[2], inputValue: Number(p[3]) } : null;
+}
+
+function readItem(kind, raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const updatedAt = Number(raw.updatedAt) || 0;
+  const deleted = raw.deleted === true;
+  if (kind === 'unitConversions') {
+    const input = Number(raw.inputValue);
+    const out = Number(raw.convertedValue);
+    return {
+      key: Number.isFinite(input) && raw.inputValue != null ? unitConversionKey(raw.category ?? '', raw.fromUnit ?? '', raw.toUnit ?? '', input) : '',
+      value: Number.isFinite(out) && raw.convertedValue != null ? String(out) : '',
+      updatedAt, deleted, raw,
+    };
+  }
+  const [k, v] = FAVORITE_WIRE[kind];
+  return { key: typeof raw[k] === 'string' ? raw[k] : '', value: typeof raw[v] === 'string' ? raw[v] : '', updatedAt, deleted, raw };
+}
+
+/** users/{uid}.favorites → { kind: items } */
+export function readFavorites(field) {
+  const out = {};
+  for (const kind of FAVORITE_KINDS) {
+    const list = field && Array.isArray(field[kind]) ? field[kind] : [];
+    out[kind] = list.map((r) => readItem(kind, r)).filter(Boolean);
+  }
+  return out;
+}
+
+/** One kind's items → the array to write, keeping unknown fields. */
+export function writeFavorites(kind, items) {
+  return items.map((it) => {
+    const m = { ...(it.raw || {}) };
+    if (kind === 'unitConversions') {
+      const p = parseUnitConversionKey(it.key);
+      if (p) Object.assign(m, p);
+      const n = Number(it.value);
+      if (it.value !== '' && Number.isFinite(n)) m.convertedValue = n;
+    } else {
+      const [k, v] = FAVORITE_WIRE[kind];
+      m[k] = it.key;
+      m[v] = it.value;
+    }
+    m.updatedAt = it.updatedAt;
+    m.deleted = it.deleted;
+    return m;
+  });
+}
+
+export function mergeFavorites(local, cloud, now = Date.now()) {
+  const byKey = new Map();
+  const unmatched = [];
+  for (const t of cloud || []) (t.key ? byKey.set(t.key, t) : unmatched.push(t));
+  for (const m of local || []) {
+    if (!m.key) continue;
+    const t = byKey.get(m.key);
+    byKey.set(m.key, !t ? m : m.updatedAt >= t.updatedAt ? { ...m, raw: m.raw || t.raw } : t);
+  }
+  const all = [...byKey.values(), ...unmatched];
+  const order = (a, b) => b.updatedAt - a.updatedAt || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+  const live = all.filter((i) => !i.deleted).sort(order).slice(0, MAX_PER_KIND);
+  const removed = all.filter((i) => i.deleted && i.updatedAt >= now - TOMBSTONE_MS).sort(order);
+  return [...live, ...removed];
+}
+
+const signature = (f) => `${f.key}${SEP}${f.value}${SEP}${f.updatedAt}${f.deleted ? SEP + 'x' : ''}`;
+export const favoritesDiffer = (a, b) => (a || []).map(signature).sort().join('\n') !== (b || []).map(signature).sort().join('\n');
+
+// ---------- XP (XpTable.cs) ----------
+// Level 1-21 authored, then each level costs 2% more than the last, up to level 100. users/{uid}.xp and .level.
+
+const XP_AUTHORED = [0, 90, 180, 270, 360, 495, 630, 765, 900, 1050, 1275, 1500, 1725, 1950, 2175, 2550, 2925, 3300, 3675, 4050, 4575];
+export function xpForLevel(level) {
+  if (level <= 1) return 0;
+  if (level - 1 < XP_AUTHORED.length) return XP_AUTHORED[level - 1];
+  const extra = level - XP_AUTHORED.length;
+  return Math.round(XP_AUTHORED[XP_AUTHORED.length - 1] + (600 * (Math.pow(1.02, extra) - 1)) / 0.02);
+}
+export function levelForXp(xp) {
+  let level = 1;
+  while (level < 100 && xpForLevel(level + 1) <= xp) level++;
+  return level;
+}
+
+/**
+ * XP earned here since the last sync is added to the account's, so XP earned in the apps meanwhile is kept.
+ * local: { xp, syncedXp }; returns { xp, level, write } where write says whether the account needs updating.
+ */
+export function mergeXp(local, cloudXp, cloudLevel) {
+  const cloud = Number(cloudXp) || 0;
+  const pending = Math.max(0, (Number(local.xp) || 0) - (Number(local.syncedXp) || 0));
+  const xp = cloud + pending;
+  const level = Math.max(Number(cloudLevel) || 1, levelForXp(xp));
+  return { xp, level, write: pending > 0 };
 }

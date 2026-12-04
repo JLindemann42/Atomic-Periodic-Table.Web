@@ -11,6 +11,7 @@ import { layout } from '../src/layout.mjs';
 import { pages } from '../src/pages/index.mjs';
 import { elementJson, elementProJson } from '../src/pages/element.mjs';
 import { text, truncate } from '../src/format.mjs';
+import { toolElements, flashcardData, flashcardProData } from '../src/tooldata.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist');
@@ -72,6 +73,11 @@ await write(
   JSON.stringify(elements.map((el) => [el.number, el.symbol, el.name, site.href(`elements/${el.slug}/`)])),
 );
 
+// Tools.
+await write('assets/tool-data/elements.json', JSON.stringify(toolElements(elements)));
+await write('assets/tool-data/flashcards.json', JSON.stringify(flashcardData(elements)));
+await write('assets/pro/flashcards.json', JSON.stringify(flashcardProData(elements)));
+
 // Search engines.
 const today = new Date().toISOString().slice(0, 10);
 const indexable = all.filter((p) => !p.noindex);
@@ -130,11 +136,12 @@ AddType text/plain .txt
 AddType application/json .json
 
 <IfModule mod_headers.c>
-  # styles.css and app.js are requested with ?v=<hash>, so they can be cached for a long time.
-  <FilesMatch "\\.(css|js)$">
+  # styles.css is requested with ?v=<hash>, so it can be cached for a long time. Scripts import each other
+  # without ?v=, so they are cached for an hour like the pages.
+  <FilesMatch "\\.css$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
-  <FilesMatch "\\.(html|json|xml|txt)$">
+  <FilesMatch "\\.(html|js|json|xml|txt)$">
     Header set Cache-Control "public, max-age=3600"
   </FilesMatch>
 </IfModule>

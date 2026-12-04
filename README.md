@@ -18,7 +18,8 @@ settings).
 | `/elements/{name}/` | One page per element (`ElementDetailsPage`), e.g. `/elements/iron/` |
 | `/elements/{name}/data.json` | The element's data as JSON |
 | `/settings/` | Theme and temperature unit |
-| `/tables/...`, `/dictionary/`, ... | Placeholders for pages not ported yet (`noindex`) |
+| `/tables/...` | The Tables pages; PRO tables are gated |
+| `/dictionary/`, `/calculator/`, `/unit-converter/`, `/equation-balancer/`, `/ideal-gas/`, `/flashcards/` | The Tools pages, with favorites that sync for PRO |
 | `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt` | For search engines and AI agents |
 
 Element pages carry a canonical URL, Open Graph tags and schema.org JSON-LD (`ChemicalSubstance`, `BreadcrumbList`).
@@ -64,6 +65,7 @@ src/tiers.mjs          plans (Free, PRO, PRO+, PRO+ Ultimate) and feature lists
 src/pages/pro.mjs      PRO page with purchase boxes
 src/pages/account.mjs  account (user) page
 src/pages/tables.mjs   the Tables pages (ported from Windows), PRO tables gated
+src/pages/tools.mjs    the Tools pages; src/static/tools.js, chem.js and flashcards.js run them
 data/tables/           reference tables imported from the Windows app (scripts/import-tables.mjs)
 src/static/            styles.css, app.js, account.js (sign-in, plans, notes sync), sync.js (shared account
                        data: membership, notes merge; mirrors the apps), favicon (copied to /assets)
