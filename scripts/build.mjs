@@ -1,9 +1,9 @@
-// Builds the static site into dist/: every page in every language, plus sitemap, robots.txt, llms.txt and JSON.
+// Builds the static site into dist/: one HTML file per page, plus sitemap, robots.txt, llms.txt and JSON.
 //   node scripts/build.mjs
-// English is at the site root, every other language under /{code}/ (e.g. /sv/elements/iron/), with element data
-// from Atomic-Shared-Data elements_{code}.json and texts from src/i18n/{code}.json.
-// See site.config.mjs for SITE_URL / DATA_URL / LANGS.
-import { mkdir, writeFile, rm, cp, readdir, readFile } from 'node:fs/promises';
+// Pages are built once, in English. Every other language is a language pack, assets/i18n/{code}.json: the texts
+// (src/i18n/{code}.json) and the element data that differs from English (Atomic-Shared-Data elements_{code}.json).
+// assets/translate.js applies the chosen pack in the browser. See site.config.mjs for SITE_URL / DATA_URL.
+import { mkdir, writeFile, rm, cp, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +14,7 @@ import { pages } from '../src/pages/index.mjs';
 import { elementJson, elementProJson } from '../src/pages/element.mjs';
 import { text, truncate } from '../src/format.mjs';
 import { toolElements, flashcardData, flashcardProData } from '../src/tooldata.mjs';
-import { makeT, extractStrings, clientStrings } from '../src/i18n.mjs';
+import { makeT, loadStrings } from '../src/i18n.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist');
@@ -33,12 +33,6 @@ for (const f of (await readdir(join(out, 'assets'))).sort()) hash.update(f);
 hash.update(String(started));
 const assetVersion = hash.digest('hex').slice(0, 8);
 
-// The strings the browser scripts translate: T('…') in src/static/*.js.
-const clientKeys = new Set();
-for (const f of await readdir(join(root, 'src', 'static'))) {
-  if (f.endsWith('.js')) for (const s of extractStrings(await readFile(join(root, 'src', 'static', f), 'utf8'), 'T').concat(extractStrings(await readFile(join(root, 'src', 'static', f), 'utf8'), '_T'))) clientKeys.add(s);
-}
-
 async function write(rel, content) {
   const file = join(out, rel);
   await mkdir(dirname(file), { recursive: true });
@@ -47,113 +41,103 @@ async function write(rel, content) {
 
 console.log(`Element data: ${dataUrl('{lang}')}`);
 const enRaw = await loadRaw(dataUrl(config.defaultLang));
-const languages = [];
-for (const [code, name] of config.languages) {
+
+const site = {
+  config,
+  lang: config.defaultLang,
+  languages: config.languages.map(([code, name]) => ({ code, name })),
+  t: makeT(config.defaultLang), // pages are English; t() marks the texts the language packs translate
+  basePath,
+  href: (p) => basePath + p,
+  asset: (p) => basePath + 'assets/' + p,
+  data: (p) => `assets/${p}`, // a generated file: its path in dist/
+  dataHref: (p) => `${basePath}assets/${p}`, // … and its URL
+  abs: (p) => `${config.siteUrl}/${p}`,
+  assetVersion,
+};
+const elements = normalize(enRaw, enRaw, site.t);
+
+const all = pages(site, elements);
+for (const page of all) {
+  await write(join(page.path, 'index.html'), layout(site, page));
+  // Extra files a page brings, e.g. a PRO table's content for /assets/pro/tables/.
+  for (const [rel, content] of Object.entries(page.files || {})) await write(rel, content);
+}
+
+// Machine-readable data.
+for (const el of elements) await write(`elements/${el.slug}/data.json`, JSON.stringify(elementJson(site, el), null, 2));
+// PRO values, loaded by account.js for signed-in users whose plan includes PRO.
+for (const el of elements) await write(site.data(`pro/${el.slug}.json`), JSON.stringify(elementProJson(site, el)));
+await write(site.data('elements-index.json'), JSON.stringify(elements.map((el) => [el.number, el.symbol, el.name, site.href(`elements/${el.slug}/`)])));
+
+// Tools.
+await write(site.data('tool-data/elements.json'), JSON.stringify(toolElements(elements)));
+await write(site.data('tool-data/flashcards.json'), JSON.stringify(flashcardData(elements)));
+await write(site.data('pro/flashcards.json'), JSON.stringify(flashcardProData(elements)));
+
+// ---------- Language packs ----------
+// { v, lang, dir, strings: {English: text}, names: {English name: name}, values: {English value: value},
+//   el: {slug: {English value: value}} } — `values` holds the words shared by many elements (phases, groups,
+// appearances); `el` the descriptions and the few values that translate differently for one element.
+const packSizes = [];
+for (const [code] of config.languages) {
+  if (code === config.defaultLang) continue;
+  let raw;
   try {
-    const raw = code === config.defaultLang ? enRaw : await loadRaw(dataUrl(code));
-    languages.push({ code, name, raw, dir: config.rtl.includes(code) ? 'rtl' : 'ltr' });
+    raw = await loadRaw(dataUrl(code));
   } catch (err) {
-    console.warn(`Language ${code} skipped: no element data (${err.message})`);
+    console.warn(`Language ${code}: no element data (${err.message}); texts only`);
+    raw = {};
   }
-}
-
-/** The build context for one language. */
-function siteFor(lang) {
-  const prefix = lang.code === config.defaultLang ? '' : `${lang.code}/`;
-  const t = makeT(lang.code);
-  return {
-    config,
-    lang: lang.code,
-    dir: lang.dir,
-    languages: languages.map(({ code, name }) => ({ code, name, prefix: code === config.defaultLang ? '' : `${code}/` })),
-    t,
-    client: clientStrings(t.strings, clientKeys),
-    basePath, // the site root: shared assets live here
-    prefix, // this language's folder, '' for English
-    href: (p) => basePath + prefix + p, // a page in this language
-    asset: (p) => basePath + 'assets/' + p, // a shared file in /assets/
-    data: (p) => `assets/${prefix}${p}`, // a generated, language-specific file: path in dist/
-    dataHref: (p) => `${basePath}assets/${prefix}${p}`, // … and its URL
-    abs: (p) => `${config.siteUrl}/${prefix}${p}`,
-    absIn: (code, p) => `${config.siteUrl}/${code === config.defaultLang ? '' : `${code}/`}${p}`,
-    assetVersion,
-  };
-}
-
-const sitemap = [];
-let pageCount = 0;
-let enSite;
-let enElements;
-
-for (const lang of languages) {
-  const site = siteFor(lang);
-  const elements = normalize(lang.raw, enRaw, site.t);
-  if (lang.code === config.defaultLang) {
-    enSite = site;
-    enElements = elements;
+  const names = {};
+  const values = {};
+  const el = {};
+  for (const [slug, e] of Object.entries(raw)) {
+    const en = enRaw[slug];
+    if (!en) continue;
+    for (const [k, v] of Object.entries(e)) {
+      const ev = en[k];
+      if (typeof v !== 'string' || typeof ev !== 'string' || !present(v) || !present(ev) || v.trim() === ev.trim()) continue;
+      const key = ev.trim();
+      const val = v.trim();
+      if (k === 'element') names[key] = val;
+      else if (k === 'description' || (key in values && values[key] !== val)) (el[slug] ||= {})[key] = val;
+      else values[key] = val;
+    }
   }
-
-  const all = pages(site, elements);
-  for (const page of all) {
-    await write(join(site.prefix, page.path, 'index.html'), layout(site, page));
-    // Extra files a page brings, e.g. a PRO table's content (paths from site.data()).
-    for (const [rel, content] of Object.entries(page.files || {})) await write(rel, content);
-    if (!page.noindex) sitemap.push({ lang: lang.code, path: page.path });
-  }
-  pageCount += all.length;
-
-  // Machine-readable data.
-  for (const el of elements) await write(`${site.prefix}elements/${el.slug}/data.json`, JSON.stringify(elementJson(site, el), null, 2));
-  // PRO values, loaded by account.js for signed-in users whose plan includes PRO.
-  for (const el of elements) await write(site.data(`pro/${el.slug}.json`), JSON.stringify(elementProJson(site, el)));
-  await write(site.data('elements-index.json'), JSON.stringify(elements.map((el, i) => [el.number, el.symbol, el.name, site.href(`elements/${el.slug}/`), ...(enElements && enElements[i].name !== el.name ? [enElements[i].name] : [])])));
-
-  // The browser scripts' texts (T('…')), one cached file per language instead of inside every page.
-  if (lang.code !== config.defaultLang) await write(site.data('i18n.js'), `window.ATOMIC_I18N=${JSON.stringify(site.client).replace(/</g, '\\u003c')};\n`);
-
-  // Tools.
-  await write(site.data('tool-data/elements.json'), JSON.stringify(toolElements(elements)));
-  await write(site.data('tool-data/flashcards.json'), JSON.stringify(flashcardData(elements, site.t)));
-  await write(site.data('pro/flashcards.json'), JSON.stringify(flashcardProData(elements)));
-
-  console.log(`  ${lang.code}: ${all.length} pages, ${Object.keys(site.t.strings).length} translated strings`);
+  const pack = { v: assetVersion, lang: code, dir: config.rtl.includes(code) ? 'rtl' : 'ltr', strings: loadStrings(code), names, values, el };
+  const json = JSON.stringify(pack);
+  await write(site.data(`i18n/${code}.json`), json);
+  packSizes.push(`${code} ${Math.round(json.length / 1024)} KB`);
 }
+console.log(`Language packs: ${packSizes.join(', ')}`);
 
-// 404 page (Apache serves /404.html for unknown paths): English.
+// 404 page (Apache serves /404.html for unknown paths).
 await write(
   '404.html',
-  layout(enSite, {
+  layout(site, {
     path: '404/',
     title: 'Page not found',
     description: 'This page does not exist.',
     noindex: true,
-    body: `<section class="card empty"><h2>Nothing here</h2><p>That page does not exist. <a href="${enSite.href('')}">Go to the periodic table</a>.</p></section>`,
+    body: `<section class="card empty"><h2>Nothing here</h2><p>That page does not exist. <a href="${site.href('')}">Go to the periodic table</a>.</p></section>`,
   }),
 );
 
-// Search engines: every page in every language, with the other languages as alternates.
+// Search engines.
 const today = new Date().toISOString().slice(0, 10);
-const byPath = new Map();
-for (const s of sitemap) byPath.set(s.path, [...(byPath.get(s.path) || []), s.lang]);
+const indexable = all.filter((p) => !p.noindex);
 await write(
   'sitemap.xml',
   `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${sitemap
-  .map(({ lang, path }) => {
-    const alts = byPath.get(path).map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${enSite.absIn(l, path)}"/>`).join('\n');
-    return `  <url><loc>${enSite.absIn(lang, path)}</loc><lastmod>${today}</lastmod>\n${alts}\n  </url>`;
-  })
-  .join('\n')}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${indexable.map((p) => `  <url><loc>${site.abs(p.path)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}
 </urlset>
 `,
 );
-const disallow = ['assets/pro/', 'account/', ...languages.filter((l) => l.code !== config.defaultLang).flatMap((l) => [`assets/${l.code}/pro/`, `${l.code}/account/`])];
-await write('robots.txt', `User-agent: *\nAllow: /\n${disallow.map((p) => `Disallow: ${basePath}${p}`).join('\n')}\n\nSitemap: ${enSite.abs('sitemap.xml')}\n`);
+await write('robots.txt', `User-agent: *\nAllow: /\nDisallow: ${basePath}assets/pro/\nDisallow: ${basePath}account/\n\nSitemap: ${site.abs('sitemap.xml')}\n`);
 
-// AI agents: https://llmstxt.org (English)
-const site = enSite;
-const elements = enElements;
+// AI agents: https://llmstxt.org
 await write(
   'llms.txt',
   `# ${config.name}
@@ -161,7 +145,7 @@ await write(
 > ${config.description}
 
 Every element has a page at ${site.abs('elements/{name}/')} and the same data as JSON at ${site.abs('elements/{name}/data.json')}.
-The site is also available in ${languages.filter((l) => l.code !== config.defaultLang).map((l) => `${l.name} (${site.absIn(l.code, '')})`).join(', ')}.
+Texts and element data in other languages: ${site.abs('assets/i18n/')}{code}.json (${config.languages.map(([c]) => c).filter((c) => c !== config.defaultLang).join(', ')}).
 Data source: ${config.dataRepo}
 
 ## Pages
@@ -208,4 +192,4 @@ AddType application/json .json
 `,
 );
 
-console.log(`Built ${pageCount} pages in ${languages.length} languages into dist/ in ${Date.now() - started} ms.`);
+console.log(`Built ${all.length} pages (${indexable.length} indexable) into dist/ in ${Date.now() - started} ms.`);

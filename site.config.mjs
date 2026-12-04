@@ -4,13 +4,11 @@
 //              (hosted at Simply; `npm run release` makes the zip to upload).
 //   DATA_URL   Where elements_en.json is read from (http(s) URL or local file path); the other languages are
 //              read from the same place (elements_sv.json, ...).
-//   LANGS      Build only these languages, comma-separated (e.g. LANGS=en,sv for a quicker local build).
 
 const ALL_LANGUAGES = [
   ['en', 'English'], ['af', 'Afrikaans'], ['de', 'Deutsch'], ['es', 'Español'], ['fil', 'Filipino'], ['fr', 'Français'],
   ['hi', 'हिन्दी'], ['it', 'Italiano'], ['pt', 'Português'], ['sv', 'Svenska'], ['ur', 'اردو'], ['zh', '中文'],
 ];
-const only = process.env.LANGS ? process.env.LANGS.split(',').map((s) => s.trim()) : null;
 
 export default {
   name: 'Atomic - Periodic Table',
@@ -38,8 +36,9 @@ export default {
     ...(process.env.FIREBASE_APP_ID ? { appId: process.env.FIREBASE_APP_ID } : {}),
   },
   firebaseSdk: process.env.FIREBASE_SDK || 'https://www.gstatic.com/firebasejs/13.4.0',
-  // The site's languages: the ones Atomic-Shared-Data has element data in. Texts are in src/i18n/{code}.json.
-  languages: ALL_LANGUAGES.filter(([code]) => code === 'en' || !only || only.includes(code)),
+  // The site's languages: the ones Atomic-Shared-Data has element data in. Pages are English; the build makes a
+  // language pack per language (assets/i18n/{code}.json) from src/i18n/{code}.json and elements_{code}.json.
+  languages: ALL_LANGUAGES,
   rtl: ['ur'], // written right to left
   repos: {
     web: 'https://github.com/JLindemann42/Atomic-Periodic-Table.Web',

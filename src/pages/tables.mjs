@@ -80,7 +80,7 @@ function row({ href, badge, title, subtitle, right, search, category, image }) {
 }
 
 const list = (id, rows) => html`<div class="row-list" id="${id}">${rows}</div>`;
-const backLink = (site, path, label) => html`<p class="details-back"><a href="${site.href(path)}">‹ ${site.t(label)}</a></p>`;
+const backLink = (site, path, label) => html`<p class="details-back"><a href="${site.href(path)}">‹ <span>${site.t(label)}</span></a></p>`;
 
 // ---------- Isotopes (IsotopePage → IsotopeDetailsPage) ----------
 

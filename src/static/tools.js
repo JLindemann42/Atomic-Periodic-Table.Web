@@ -7,7 +7,7 @@ import {
 } from './chem.js';
 import { hasAnyPro, onAccount, liveFavorites, addFavorite, removeFavorite, onFavoritesChanged } from './state.js';
 import { unitConversionKey, parseUnitConversionKey } from './sync.js';
-import { T, BASE, DATA, num } from './i18n.js';
+import { T, BASE, DATA, num, trName } from './i18n.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -145,7 +145,7 @@ async function calculator() {
       const li = el('li', 'calc-el');
       li.append(el('span', 'calc-sym', p.symbol));
       const mid = el('span', 'calc-mid');
-      mid.append(el('strong', null, p.name), el('span', null, `${Math.round(p.weight * 1000) / 1000}${p.count !== 1 ? ` × ${p.count}` : ''}`));
+      mid.append(el('strong', null, trName(p.name)), el('span', null, `${Math.round(p.weight * 1000) / 1000}${p.count !== 1 ? ` × ${p.count}` : ''}`));
       li.append(mid, el('strong', 'calc-pct', `${Math.round(p.percent * 100) / 100}%`));
       list.append(li);
     }

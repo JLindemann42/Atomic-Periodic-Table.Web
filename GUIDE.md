@@ -244,13 +244,13 @@ the Windows Settings page. They are saved in the browser (`localStorage`, keys `
 | User Page | Windows | Opens the user page |
 | App theme | Both | System, light or dark |
 | Default temperature unit | Both ("Table Units" on Android) | Display modes on the table, and which unit is shown first on element pages |
-| Language | Both | Switches the whole site to that language (`/sv/…`, `/de/…`) and remembers it: pages in English then open in the chosen language. |
+| Language | Both | "Use system setting" (the browser's language, the default) or a chosen language. The same pages are shown in that language, from its language pack. |
 | Usage Analytics | Both | Shown as Off: the website collects no usage data |
 | Favorite Bar | Android | The same dialog as on element pages; syncs for PRO |
 | Detail Card Order | Android | Order of the cards on element pages |
 | Navigation Pane | Android's "Auto-hide bottom bar", as the web has a pane instead | Expanded or compact |
 | Offline Mode | Android | Blocks external images (element photos, spectra, shell models) |
-| Enable Zoom in Tables | Android Experimental | Zoom buttons on the periodic table, Ctrl + mouse wheel |
+| Enable Zoom in Tables | Android Experimental, Windows | On by default: zoom the periodic table like the Windows app (Ctrl + mouse wheel, touchpad or touch pinch, 50–300 %, around the pointer) |
 | Clear Data | Android "Clear Cache" | Removes everything the site saved in this browser; synced data stays in the account |
 | Report Issue, Android/Desktop app, GitHub, Credits, Sources, Licenses, app info | Both | Links and information |
 
@@ -259,18 +259,25 @@ To add a setting: add a card in `src/pages/settings.mjs` with `data-setting="<ke
 
 ## 7d. Translations
 
-The site is built in every language Atomic-Shared-Data has element data in: English at the root
-(`/elements/iron/`), the others in their own folder (`/sv/elements/iron/`, `/de/…`, `/zh/…`), each page with
-`hreflang` links to the others and listed in the sitemap, so search engines show people their own language. Urdu is
-written right to left; the periodic table and charts keep their left-to-right layout, as in print.
+The pages are built **once, in English** — the same URLs for everyone, which is what search engines index. Every
+other language is a **language pack**, `assets/i18n/{code}.json` (about 120–190 KB), which the build makes from:
 
-- **Element data** (names, descriptions, values) comes from `elements_{code}.json` in Atomic-Shared-Data. Groups and
-  colours are worked out from the English file, so they match in every language.
-- **Texts** are written in English in the code, wrapped in `t('…')` in `src/**/*.mjs` and `T('…')` in
-  `src/static/*.js`. The English text is the key: `src/i18n/sv.json` maps it to Swedish. A missing translation
-  shows English, so a new text never breaks the build. `{name}`-style placeholders must stay as they are.
-- **Reference tables** (dictionary entries, equation descriptions, alloys, constants, geology values) are English in
-  the apps too, and stay English on the website (marked `lang="en"`). Their headings and labels are translated.
+- `src/i18n/{code}.json` — the texts. Everything shown is written in English in the code, wrapped in `t('…')`
+  (`src/**/*.mjs`) or `T('…')` (`src/static/*.js`); the English text is the key, `{name}`-style placeholders
+  stay as they are.
+- Atomic-Shared-Data `elements_{code}.json` — only what differs from English: element names, descriptions and the
+  words in the data (phases, groups, appearances…).
+
+In the browser, the script in `<head>` (`src/layout.mjs`) picks the language (Settings → Language, or the browser's)
+and loads the pack, which is kept in localStorage after the first visit. `src/static/translate.js` then translates
+the page: each text and label is looked up as a whole, then as "Text:", then against the placeholder texts, then in
+parts split at " · ", " – ", ": " and ", ". The page stays hidden until that is done (at most 3 seconds). Scripts use
+`T()`, `trName()` and `trValue()` from `src/static/i18n.js`. Urdu is right to left; the table and charts stay left
+to right. Reference tables that are English in the apps too (dictionary entries, equation descriptions, alloys,
+constants, geology) are marked `lang="en"` and left alone; `data-i18n` inside them marks parts to translate anyway.
+
+Two texts in one text node can't be matched as a whole, so put each in its own element:
+`<span>${t('One')}</span> <span>${t('Two')}</span>`.
 
 When you add or change a text:
 
@@ -287,9 +294,8 @@ placeholders, and shows how many are translated per language. Fill the empty val
 node scripts/i18n.mjs --from-apps ..\Atomic-Periodic-Table.Windows ..\Atomic-Periodic-Table.Android
 ```
 
-It only fills empty values, so your own translations are never overwritten. To build fewer languages while you work
-(much faster), set `LANGS`: `$env:LANGS = 'en,sv'; npm run build`. Clear it again (`Remove-Item Env:LANGS`)
-before `npm run release`, or the zip only has those languages.
+It only fills empty values, so your own translations are never overwritten. To see a language locally, pick it in
+Settings → Language.
 
 ## 8. Accounts, PRO memberships and sync
 

@@ -177,9 +177,9 @@ function dictionary(site) {
         const keys = r.category.split(',').map((s) => s.trim()).filter(Boolean);
         return html`<article class="card dict-card" lang="en" data-search="${`${r.heading} ${r.text}`.toLowerCase()}" data-category="${keys.join(' ')}">
           <h2>${r.heading}</h2>
-          <p class="dict-cat" lang="${site.lang}">${keys.map((k) => catName[k] || k).join(', ')}</p>
+          <p class="dict-cat" data-i18n>${keys.map((k, i) => html`${i ? ', ' : ''}<span>${catName[k] || k}</span>`)}</p>
           <p class="dict-text">${r.text}</p>
-          ${r.wiki ? html`<a class="dict-link" href="${r.wiki}" rel="noopener" target="_blank" lang="${site.lang}">${t('Learn more')}</a>` : ''}
+          ${r.wiki ? html`<a class="dict-link" href="${r.wiki}" rel="noopener" target="_blank" data-i18n>${t('Learn more')}</a>` : ''}
         </article>`;
       })}</div>`,
   };

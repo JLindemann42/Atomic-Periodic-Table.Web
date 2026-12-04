@@ -12,8 +12,9 @@
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
 
   // Translations: T('English text') returns this page's language (see src/i18n.mjs and src/static/i18n.js).
-  var I18N = window.ATOMIC_I18N || {}; // assets/{lang}/i18n.js
-  function T(s) { return I18N[s] || s; }
+  // The language pack (assets/i18n/{code}.json, loaded in <head>; assets/translate.js applies it to the page).
+  function T(s) { var p = window.ATOMIC_I18N; return (p && p.strings && p.strings[s]) || s; }
+  function TR(s) { return window.ATOMIC_TR && s ? window.ATOMIC_TR.text(s) : s; }
 
   // ---------- Navigation pane ----------
   var wide = window.matchMedia('(min-width: 1008px)');
@@ -102,7 +103,8 @@
     if (!q) return [];
     var scored = [];
     index.forEach(function (e) {
-      var num = String(e[0]), sym = e[1].toLowerCase(), name = e[2].toLowerCase(), en = (e[4] || '').toLowerCase(), s = -1;
+      var shown = TR(e[2]);
+      var num = String(e[0]), sym = e[1].toLowerCase(), name = shown.toLowerCase(), en = shown !== e[2] ? e[2].toLowerCase() : '', s = -1;
       if (num === q || sym === q) s = 0;
       else if (name.indexOf(q) === 0) s = 1;
       else if (sym.indexOf(q) === 0) s = 2;
@@ -136,7 +138,7 @@
       a.innerHTML = '<span class="sr-num"></span><span class="sr-sym"></span><span class="sr-name"></span>';
       a.children[0].textContent = e[0];
       a.children[1].textContent = e[1];
-      a.children[2].textContent = e[2];
+      a.children[2].textContent = TR(e[2]);
       li.appendChild(a);
       list.appendChild(li);
     });
@@ -198,6 +200,7 @@
         v = tile.dataset[mode + u.toUpperCase()] || tile.getAttribute('data-' + mode + '-' + u);
         if (v && v !== '—') v += UNIT_SUFFIX[u];
       } else v = tile.dataset[mode];
+      if (mode !== 'mass' && mode !== 'en' && v) v = TR(v);
       label.textContent = v || '—';
       if (animate) { label.classList.remove('changing'); void label.offsetWidth; label.classList.add('changing'); }
     });
@@ -219,6 +222,8 @@
     var saved = null;
     try { saved = sessionStorage.getItem('atomic.mode'); } catch (e) {}
     if (saved && saved !== 'name') applyMode(saved, false);
+    // Once the language pack is applied, show the current mode's values in that language.
+    document.addEventListener('atomic:i18n', function () { applyMode(table.dataset.mode || 'name', false); });
   }
 
   function randomElement() {
@@ -275,37 +280,48 @@
     }
   }
 
-  // Enable Zoom in Tables (Android's experimental setting): zoom buttons on the periodic table.
-  if (table && store.get('tableZoom', '0') === '1') {
-    var zoom = Number(store.get('zoom', '1')) || 1;
-    var bar = document.createElement('div');
-    bar.className = 'zoom-bar';
-    bar.innerHTML = '<button class="btn" type="button" data-zoom="-1">\u2212</button>' +
-      '<span class="zoom-value" aria-live="polite"></span>' +
-      '<button class="btn" type="button" data-zoom="1">+</button>' +
-      '<button class="btn" type="button" data-zoom="0"></button>';
-    $('[data-zoom="-1"]', bar).setAttribute('aria-label', T('Zoom out'));
-    $('[data-zoom="1"]', bar).setAttribute('aria-label', T('Zoom in'));
-    $('[data-zoom="0"]', bar).textContent = T('Reset');
-    var scroller = table.closest('.table-scroller') || table;
-    scroller.parentNode.insertBefore(bar, scroller);
-    var setZoom = function (z) {
-      zoom = Math.min(3, Math.max(0.5, Math.round(z * 10) / 10));
-      table.style.setProperty('--zoom', zoom);
-      $('.zoom-value', bar).textContent = Math.round(zoom * 100) + '%';
-      store.set('zoom', String(zoom));
+  // Zoom in Tables, on unless turned off in Settings: like the Windows app's ScrollViewer (ZoomMode Enabled,
+  // MinZoomFactor 0.5, MaxZoomFactor 3) — Ctrl + mouse wheel, a touchpad pinch or a two-finger pinch zooms the table
+  // around the pointer, and the table scrolls when it is larger than the window. Each visit starts at 100 %.
+  if (table && store.get('tableZoom', '1') !== '0') {
+    var scroller = table.closest('.table-scroller') || table.parentNode;
+    var zoom = 1;
+    scroller.classList.add('zoomable');
+    var setZoom = function (z, cx, cy) {
+      z = Math.min(3, Math.max(0.5, z));
+      if (Math.abs(z - zoom) < 0.001) return;
+      // Keep the same spot of the tile under the pointer (or of the table, between tiles) where it is.
+      var hit = document.elementFromPoint(cx, cy);
+      var anchor = (hit && table.contains(hit) && hit.closest('.tile')) || table;
+      var r = anchor.getBoundingClientRect();
+      var fx = r.width ? (cx - r.left) / r.width : 0, fy = r.height ? (cy - r.top) / r.height : 0;
+      zoom = z;
+      table.style.setProperty('--zoom', z.toFixed(3));
+      var r2 = anchor.getBoundingClientRect();
+      scroller.scrollLeft += r2.left + fx * r2.width - cx;
+      window.scrollBy(0, r2.top + fy * r2.height - cy);
     };
-    setZoom(zoom);
-    bar.addEventListener('click', function (ev) {
-      var b = ev.target.closest('[data-zoom]');
-      if (!b) return;
-      var d = Number(b.dataset.zoom);
-      setZoom(d === 0 ? 1 : zoom + d * 0.1);
-    });
     scroller.addEventListener('wheel', function (ev) {
-      if (!ev.ctrlKey) return;
+      if (!ev.ctrlKey) return; // touchpad pinches arrive as Ctrl + wheel too
       ev.preventDefault();
-      setZoom(zoom + (ev.deltaY < 0 ? 0.1 : -0.1));
+      setZoom(zoom * Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0025)), ev.clientX, ev.clientY);
     }, { passive: false });
+    // Safari's touchpad pinch
+    var gestureStart = 1;
+    scroller.addEventListener('gesturestart', function (ev) { ev.preventDefault(); gestureStart = zoom; });
+    scroller.addEventListener('gesturechange', function (ev) { ev.preventDefault(); setZoom(gestureStart * ev.scale, ev.clientX, ev.clientY); });
+    // Two-finger pinch on touch screens
+    var pinch = null;
+    var dist = function (t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); };
+    scroller.addEventListener('touchstart', function (ev) {
+      if (ev.touches.length === 2) pinch = { d: dist(ev.touches), z: zoom };
+    }, { passive: true });
+    scroller.addEventListener('touchmove', function (ev) {
+      if (!pinch || ev.touches.length !== 2) return;
+      ev.preventDefault();
+      var t = ev.touches;
+      setZoom(pinch.z * dist(t) / pinch.d, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
+    }, { passive: false });
+    scroller.addEventListener('touchend', function (ev) { if (ev.touches.length < 2) pinch = null; });
   }
 })();

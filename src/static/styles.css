@@ -995,9 +995,11 @@ a.list-row:active { background: var(--subtle-press); transform: scale(0.998); }
 /* Offline Mode: no external images, and no empty frames where they were */
 :root[data-offline] .overview-img, :root[data-offline] #spectrum, :root[data-offline] #model, :root[data-offline] .avatar img { display: none; }
 
-/* Enable Zoom in Tables */
-.zoom-bar { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
-.zoom-value { min-width: 5ch; text-align: center; font-variant-numeric: tabular-nums; }
+/* Zoom in Tables (Ctrl + wheel / pinch, see app.js): the browser leaves pinches inside the table to the page */
+.table-scroller.zoomable { touch-action: pan-x pan-y; }
+
+/* Until the language pack is applied (at most 3 s, see layout.mjs), hide the English text */
+html.i18n-pending .shell, html.i18n-pending .titlebar { visibility: hidden; }
 
 /* Right-to-left languages (Urdu): the page mirrors, but charts keep their left-to-right layout as in print */
 [dir="rtl"] .table-scroller, [dir="rtl"] .ptable, [dir="rtl"] .legend, [dir="rtl"] .nuc-scroll, [dir="rtl"] .ph-scale,

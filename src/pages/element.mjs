@@ -257,8 +257,8 @@ export function elementPage(site, el, elements) {
   const mass = text(e.element_atomicmass);
   const description = truncate(
     (mass
-      ? t('{name} ({symbol}) is element {number} of the periodic table, atomic weight {mass}, in the {group} group.', { name: el.name, symbol: el.symbol, number: el.number, mass, group: site.lang === 'en' ? el.category.label.toLowerCase() : el.category.label })
-      : t('{name} ({symbol}) is element {number} of the periodic table, in the {group} group.', { name: el.name, symbol: el.symbol, number: el.number, group: site.lang === 'en' ? el.category.label.toLowerCase() : el.category.label })) +
+      ? t('{name} ({symbol}) is element {number} of the periodic table, atomic weight {mass}, in the {group} group.', { name: el.name, symbol: el.symbol, number: el.number, mass, group: el.category.label.toLowerCase() })
+      : t('{name} ({symbol}) is element {number} of the periodic table, in the {group} group.', { name: el.name, symbol: el.symbol, number: el.number, group: el.category.label.toLowerCase() })) +
       ' ' + t('Properties, electron configuration, isotopes and more.'),
     160,
   );
@@ -364,8 +364,8 @@ export function elementPage(site, el, elements) {
     </div>
 
     <nav class="pager" aria-label="${t('Adjacent elements')}">
-      ${prev ? html`<a class="btn" rel="prev" href="${site.href(`elements/${prev.slug}/`)}">← ${prev.number}. ${prev.name}</a>` : raw('<span></span>')}
-      ${next ? html`<a class="btn" rel="next" href="${site.href(`elements/${next.slug}/`)}">${next.number}. ${next.name} →</a>` : ''}
+      ${prev ? html`<a class="btn" rel="prev" href="${site.href(`elements/${prev.slug}/`)}">← ${prev.number}. <span>${prev.name}</span></a>` : raw('<span></span>')}
+      ${next ? html`<a class="btn" rel="next" href="${site.href(`elements/${next.slug}/`)}">${next.number}. <span>${next.name}</span> →</a>` : ''}
     </nav>
     <p class="data-note">${t('Data')}: <a href="${site.config.dataRepo}">Atomic-Shared-Data</a> ·
       ${t('Machine-readable')}: <a href="${site.href(`elements/${el.slug}/data.json`)}">JSON</a></p>

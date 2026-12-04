@@ -55,9 +55,9 @@ export function settingsPage(site) {
       ${setting(t('Default temperature unit'), t('Unit used wherever a temperature is shown: the table’s display modes and the element pages'),
         select('unit', t('Default temperature unit'), [['celsius', t('Celsius')], ['fahrenheit', t('Fahrenheit')], ['kelvin', t('Kelvin')]]))}
       ${setting(t('Language'), t('The language of the website'),
-        html`<select class="select-input" data-language aria-label="${t('Language')}">${site.languages.map(
-          (l) => html`<option value="${l.code}" data-href="${site.basePath + l.prefix}" ${l.code === site.lang ? raw('selected') : ''}>${l.name}</option>`,
-        )}</select>`)}
+        html`<select class="select-input" data-language aria-label="${t('Language')}">
+          <option value="system">${t('Use system setting')}</option>
+          ${site.languages.map((l) => html`<option value="${l.code}" lang="${l.code}">${l.name}</option>`)}</select>`)}
       ${setting(t('Usage Analytics'), t('The website collects no usage data, so there is nothing to turn off'), html`<span class="muted">${t('Off')}</span>`)}
 
       <h2 class="settings-header">${t('Personalization')}</h2>
@@ -75,7 +75,7 @@ export function settingsPage(site) {
 
       <h2 class="settings-header">${t('Advanced')}</h2>
       ${setting(t('Offline Mode'), t('Disables loading of images: element photos, emission spectra and shell models'), toggle(t, 'offline', t('Offline Mode')))}
-      ${setting(t('Enable Zoom in Tables'), t('Experimental: zoom buttons on the periodic table (also Ctrl + mouse wheel)'), toggle(t, 'tableZoom', t('Enable Zoom in Tables')))}
+      ${setting(t('Enable Zoom in Tables'), t('Zoom the periodic table with Ctrl + mouse wheel or a pinch, as in the Windows app'), toggle(t, 'tableZoom', t('Enable Zoom in Tables')))}
       ${setting(t('Clear Data'), t('Remove everything this website saved on this device: settings, notes, favorites and flashcard progress. Synced data stays in your account.'),
         html`<button class="btn" type="button" data-action="clear-data">${t('Clear')}</button>`)}
 

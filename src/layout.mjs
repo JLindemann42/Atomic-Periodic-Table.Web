@@ -17,21 +17,18 @@ export function layout(site, page) {
   const active = page.navKey ?? page.path;
 
   return `<!doctype html>
-<html lang="${esc(site.lang)}" dir="${site.dir}">
+<html lang="${esc(site.lang)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(page.description)}">
 <link rel="canonical" href="${esc(canonical)}">
-${page.noindex ? '' : site.languages.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${esc(site.absIn(l.code, page.path))}">`).join('\n')}
-${page.noindex ? '' : `<link rel="alternate" hreflang="x-default" href="${esc(site.absIn(site.config.defaultLang, page.path))}">`}
 ${page.noindex ? '<meta name="robots" content="noindex, follow">' : '<meta name="robots" content="index, follow, max-image-preview:large">'}
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="${page.path === '' ? 'website' : 'article'}">
-<meta property="og:locale" content="${esc(site.lang)}">
 <meta property="og:site_name" content="${esc(site.config.name)}">
 <meta property="og:title" content="${esc(page.title)}">
 <meta property="og:description" content="${esc(page.description)}">
@@ -44,18 +41,52 @@ ${page.image ? `<meta property="og:image" content="${esc(page.image)}">` : ''}
 ${page.alternateJson ? `<link rel="alternate" type="application/json" href="${esc(page.alternateJson)}">` : ''}
 <link rel="stylesheet" href="${site.asset('styles.css')}?v=${site.assetVersion}">
 <script>
-  // Before first paint: restore theme, pane state and unit so nothing flickers.
+  // Before first paint: restore theme, pane state, unit and language so nothing flickers.
   (function () {
-    var ROOT = '${site.basePath}', LANGS = ${JSON.stringify(site.languages.map((l) => l.code))};
+    var LANGS = ${JSON.stringify(site.languages.map((l) => l.code))}, RTL = ${JSON.stringify(site.config.rtl)}, V = '${site.assetVersion}';
+    var html = document.documentElement;
+    // Language: Settings > Language, or the browser's ("Use system setting", the default). Pages are English;
+    // assets/translate.js applies the language pack, which is kept in localStorage after the first visit.
+    var lang = 'en';
+    try {
+      var want = localStorage.getItem('atomic.lang') || 'system';
+      if (LANGS.indexOf(want) >= 0) lang = want;
+      else {
+        var nav = navigator.languages || [navigator.language || 'en'];
+        for (var i = 0; i < nav.length; i++) {
+          var c = String(nav[i]).toLowerCase().split('-')[0];
+          if (c === 'tl') c = 'fil';
+          if (LANGS.indexOf(c) >= 0) { lang = c; break; }
+        }
+      }
+    } catch (e) {}
+    window.ATOMIC_LANG = lang;
+    window.ATOMIC_I18N = null;
+    if (lang === '${site.config.defaultLang}') window.ATOMIC_I18N_READY = Promise.resolve(null);
+    else {
+      html.lang = lang;
+      if (RTL.indexOf(lang) >= 0) html.dir = 'rtl';
+      html.classList.add('i18n-pending'); // hidden until translated, at most 3 s
+      setTimeout(function () { html.classList.remove('i18n-pending'); }, 3000);
+      try {
+        var cached = JSON.parse(localStorage.getItem('atomic.i18n'));
+        if (cached && cached.lang === lang && cached.v === V) window.ATOMIC_I18N = cached;
+      } catch (e) {}
+      window.ATOMIC_I18N_READY = window.ATOMIC_I18N ? Promise.resolve(window.ATOMIC_I18N)
+        : fetch('${site.dataHref('i18n/')}' + lang + '.json?v=' + V)
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (p) {
+            window.ATOMIC_I18N = p;
+            try { if (p) localStorage.setItem('atomic.i18n', JSON.stringify(p)); } catch (e) {}
+            return p;
+          })
+          .catch(function () { return null; });
+    }
     try {
       var d = document.documentElement.dataset;
       var t = localStorage.getItem('atomic.theme');
       if (t === 'light' || t === 'dark') d.theme = t;
       if (localStorage.getItem('atomic.pane') === 'compact') d.pane = 'compact';
-      // Language chosen in Settings: from a page in the default language, go to the same page in that language.
-      var want = localStorage.getItem('atomic.lang'), here = document.documentElement.lang;
-      if (want && want !== here && here === '${site.config.defaultLang}' && /^[a-z]{2,3}$/.test(want) && LANGS.indexOf(want) >= 0 && !sessionStorage.getItem('atomic.stayHere'))
-        location.replace(location.pathname.replace(ROOT, ROOT + want + '/') + location.search + location.hash);
       d.unit = localStorage.getItem('atomic.unit') || 'celsius';
       // Offline Mode (Android: "Disables loading of images"): a policy that only allows this site's own images,
       // written while the head is parsed so it applies before any image starts loading.
@@ -66,7 +97,6 @@ ${page.alternateJson ? `<link rel="alternate" type="application/json" href="${es
     } catch (e) {}
   })();
 </script>
-${site.lang === site.config.defaultLang ? '' : `<script src="${site.dataHref('i18n.js')}?v=${site.assetVersion}"></script>`}
 ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body class="${esc(page.bodyClass || '')}" data-base="${esc(site.href(''))}" data-root="${esc(site.basePath)}" data-data="${esc(site.dataHref(''))}">
@@ -101,6 +131,7 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
   </main>
 </div>
 <script type="application/json" id="atomic-config">${accountConfig(site)}</script>
+<script src="${site.asset('translate.js')}?v=${site.assetVersion}" defer></script>
 <script src="${site.asset('app.js')}?v=${site.assetVersion}" defer></script>
 <script type="module" src="${site.asset('account.js')}?v=${site.assetVersion}"></script>
 </body>

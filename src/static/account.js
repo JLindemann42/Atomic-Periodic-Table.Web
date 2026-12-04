@@ -16,7 +16,7 @@ import {
   normalizeFavoriteBar, mergeFavoriteBar,
   FAVORITE_KINDS, readFavorites, writeFavorites, mergeFavorites, favoritesDiffer, mergeXp,
 } from './sync.js';
-import { T, BASE } from './i18n.js';
+import { T, BASE, translateNode } from './i18n.js';
 import { publishAccount, loadFavorites, saveAllFavorites, loadProgress } from './state.js';
 
 const cfgEl = document.getElementById('atomic-config');
@@ -234,7 +234,7 @@ function renderFavoriteBar() {
     if (html === undefined && !p.pro) continue; // this element has no value for it
     const li = el('li', 'fav-item');
     li.dataset.key = key;
-    li.append(el('span', 'fav-label', p.label + ':'), document.createTextNode(' '));
+    li.append(el('span', 'fav-label', T(p.label) + ':'), document.createTextNode(' '));
     const v = el('span', 'fav-value');
     if (p.pro && !proValues) {
       const a = el('a', 'pro-lock', T('Requires PRO'));
@@ -248,6 +248,7 @@ function renderFavoriteBar() {
     li.append(v);
     list.append(li);
   }
+  translateNode(list); // element values (Solid, Transition Metals…) in the visitor's language
   favBar.hidden = false;
 }
 
@@ -269,7 +270,7 @@ function openFavoritesDialog() {
       cb.checked = false;
       label.classList.add('disabled');
     }
-    label.append(cb, document.createTextNode(' ' + p.label + (p.pro ? ' (PRO)' : '')));
+    label.append(cb, document.createTextNode(' ' + T(p.label) + (p.pro ? ' (PRO)' : '')));
     box.append(label);
   }
   noteStatusIdle();
@@ -568,6 +569,7 @@ async function renderProTable(t, signedIn) {
     const res = await fetch(proTable.dataset.proTableSrc);
     if (!res.ok) throw new Error(res.status);
     content.innerHTML = await res.text(); // built by the site from its own data
+    translateNode(content);
     content.hidden = false;
     gate.hidden = true;
     proTableLoaded = true;

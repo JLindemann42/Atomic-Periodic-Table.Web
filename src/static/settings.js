@@ -1,7 +1,7 @@
 // The Settings page (src/pages/settings.mjs). Each control reads and writes localStorage "atomic.<key>"; app.js and
 // the head script in layout.mjs apply the settings on every page. The favorite bar dialog is account.js's, the same
 // one the element pages use, so the choice syncs for PRO users.
-import { T, BASE } from './i18n.js';
+import { T } from './i18n.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -22,7 +22,7 @@ const set = (k, v) => {
   } catch {}
 };
 
-const DEFAULTS = { theme: 'system', unit: 'celsius', pane: 'expanded', offline: '0', tableZoom: '0' };
+const DEFAULTS = { theme: 'system', unit: 'celsius', pane: 'expanded', offline: '0', tableZoom: '1' };
 
 /** What changing a setting does right away on this page (the rest applies on the next page load). */
 const APPLY = {
@@ -49,14 +49,15 @@ for (const control of $$('[data-setting]')) {
   });
 }
 
-// ---------- Language: the same page in another language ----------
+// ---------- Language ----------
 
+// The pages stay the same; the script in <head> picks the language pack (assets/i18n/{code}.json) on reload.
 const langSelect = $('[data-language]');
 if (langSelect) {
+  langSelect.value = get('lang', 'system');
   langSelect.addEventListener('change', () => {
-    const opt = langSelect.selectedOptions[0];
-    set('lang', langSelect.value); // remembered: pages in the default language open in this one
-    location.href = opt.dataset.href + location.pathname.slice(BASE.length) + location.search;
+    set('lang', langSelect.value);
+    location.reload();
   });
 }
 
@@ -111,7 +112,7 @@ function renderFavSummary() {
     const saved = JSON.parse(localStorage.getItem('atomic.favoriteBar'));
     if (saved && Array.isArray(saved.keys)) keys = saved.keys;
   } catch {}
-  const labels = keys.map((k) => cfg.favorites?.properties.find((p) => p.key === k)?.label).filter(Boolean);
+  const labels = keys.map((k) => cfg.favorites?.properties.find((p) => p.key === k)?.label).filter(Boolean).map((l) => T(l));
   el.textContent = labels.length ? T('Shown: {list}', { list: labels.join(', ') }) : T('No properties chosen');
 }
 renderFavSummary();

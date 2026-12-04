@@ -7,7 +7,10 @@
 // account's xp by account.js for PRO users, as the apps sync progress.
 import { hasAnyPro, hasProPlus, onAccount, loadProgress, saveProgress } from './state.js';
 import { xpForLevel, levelForXp } from './sync.js';
-import { T, DATA } from './i18n.js';
+import { T, DATA, trName, trValue } from './i18n.js';
+
+// Words in the element data shown as answers, translated with the language pack (names separately).
+const TEXT_FIELDS = ['group', 'year', 'discovered_by', 'appearance', 'electrical_type', 'radioactive', 'block', 'magnetic_type', 'phase', 'crystal_structure'];
 
 // Texts kept as data (game names, question templates) are marked _T and translated with T() where shown.
 const _T = (s) => s;
@@ -464,7 +467,12 @@ function startGame(key, label) {
 // ---------- Start ----------
 
 async function loadData() {
-  DATA_ROWS = await (await fetch(`${DATA}tool-data/flashcards.json`)).json();
+  const rows = await (await fetch(`${DATA}tool-data/flashcards.json`)).json();
+  DATA_ROWS = rows.map((r) => {
+    const o = { ...r, name: trName(r.name) };
+    for (const k of TEXT_FIELDS) if (o[k] != null) o[k] = trValue(o[k], r.slug);
+    return o;
+  });
   if (hasProPlus() && !PRO_DATA) {
     try {
       PRO_DATA = await (await fetch(`${DATA}pro/flashcards.json`)).json();
