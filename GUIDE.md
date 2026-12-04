@@ -68,10 +68,11 @@ an internet connection (or see "Work offline" below).
 | Languages offered (Settings → Language) | `languages` in `site.config.mjs` |
 | The navigation pane (items, order, icons, hide/show) | `src/nav.mjs` |
 | The title bar, `<head>` tags, page frame shared by all pages | `src/layout.mjs` |
-| Icons | `src/icons.mjs` |
-| The Search page (as Android's search: filter, sort by number / electronegativity / name) | `src/pages/search.mjs`, `src/static/search.js` |
+| Icons | `src/icons.mjs`: Microsoft's Fluent UI System Icons (MIT, "20 regular"), the web versions of the Segoe Fluent glyphs the Windows app uses. To add one, take `ic_fluent_<name>_20_regular.svg` from github.com/microsoft/fluentui-system-icons and paste its path `d` |
+| The navigation pane: order and icons as the Windows app's NavigationView (`AppRoutes.cs`) | `src/nav.mjs` |
+| The Search page (as Android's search: filter, sort by number / electronegativity / name). No pane entry, as in Windows: the search button in the pane's search box opens it, and so does Enter when nothing matches | `src/pages/search.mjs`, `src/static/search.js` |
 | The Favorite Bar page (Settings → Favorite Bar, as Android's) and its sections | `src/pages/favoritebar.mjs`, `src/static/favoritebar.js`, `FAVORITE_GROUPS` in `src/favorites.mjs` |
-| Element comparison (Compare on an element page, `?compare=gold`) | `src/static/compare.js`, the selector dialog in `src/pages/element.mjs` |
+| Element comparison (Compare on an element page, `?compare=gold`). Each card and each row is as tall as its partner in the other column; a property or card only one element has gets a "---" copy on the other side. Rows are matched by `data-row`, set at build time | `src/static/compare.js`, the selector dialog and `data-row` in `src/pages/element.mjs` |
 | The Tables pages (and which are PRO) | `src/pages/tables.mjs`, data in `data/tables/` |
 | The Tools pages (Dictionary, Calculator, Unit Converter, Equation Balancer, Ideal Gas, Flashcards) | `src/pages/tools.mjs`; behaviour in `src/static/tools.js` and `src/static/flashcards.js` |
 | Chemistry maths: molar mass, balancing, units, ideal gas | `src/static/chem.js` |

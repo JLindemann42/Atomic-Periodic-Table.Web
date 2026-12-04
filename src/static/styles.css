@@ -143,7 +143,10 @@ button { font: inherit; color: inherit; }
   display: flex; align-items: center; gap: 4px;
   padding: 0 8px 0 4px;
   position: sticky; top: 0; z-index: 30;
-  background: var(--base);
+  /* The page's own Mica-like background, pinned to the window as the body's is, so the title bar and the
+     navigation pane below it read as one surface (as MicaBackdrop behind both in the Windows app). */
+  background: var(--base-grad), var(--base);
+  background-attachment: fixed;
 }
 .titlebar-brand { display: inline-flex; align-items: center; gap: 12px; padding: 0 8px; font-size: 12px; color: var(--text); text-decoration: none; }
 .titlebar-brand:visited { color: var(--text); }
@@ -835,7 +838,8 @@ a.list-row:active { background: var(--subtle-press); transform: scale(0.998); }
 .uc-row .unit-fixed { align-self: center; color: var(--text-2); padding-left: 4px; }
 .save-btn { width: 36px; height: 32px; flex: none; }
 .save-btn.saved { color: #e3a21a; }
-.save-btn.saved .icon { fill: currentColor; }
+.save-btn .icon-filled, .save-btn.saved .icon:not(.icon-filled) { display: none; }
+.save-btn.saved .icon-filled { display: block; }
 .tool-result { margin: 0; font-size: 28px; font-weight: 600; word-break: break-word; }
 .tool-result.error { font-size: 15px; font-weight: 400; color: #c42b1c; }
 .formula-preview { margin: 0; min-height: 1.4em; color: var(--text-2); font-size: 18px; }
@@ -1068,6 +1072,9 @@ button.list-row { width: 100%; font: inherit; color: var(--text); text-align: le
 .comparing .element-actions > a, .comparing [data-action="compare"], .compare-other .element-actions { display: none !important; }
 @media (max-width: 640px) { .compare-split { gap: 8px; } .compare-split > .element + .element { padding-left: 8px; } }
 .compare-bar { margin: 0 0 12px; }
+.compare-filler dd { color: var(--text-3); }
+/* a spectrum that failed to load keeps its room while comparing, so the rows below stay level with the other column */
+.comparing .spectrum-row[hidden] { display: grid !important; visibility: hidden; }
 .comparing .element-actions { display: none !important; }
 .comparing .overview-top { grid-template-columns: 1fr; gap: 12px; }
 .comparing .overview .description { max-height: none; overflow: visible; }

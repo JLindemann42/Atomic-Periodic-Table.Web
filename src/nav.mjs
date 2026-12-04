@@ -8,13 +8,16 @@
 //
 // Kinds: 'item' (link, may have `children`), 'header' (section label), 'separator'.
 // `hidden: true` leaves an item out of the pane and builds no page for it.
-// `icon` names an SVG in src/icons.mjs.
+// `icon` names an SVG in src/icons.mjs: the Fluent icon for the Windows app's Symbol/Glyph (AppRoutes.cs, NavigationService.cs).
+// Order and icons follow the Windows app: Home; Tables (GridView); Tools: Dictionary, Calculator, Unit Converter (Ruler),
+// Flashcards (Puzzle), Equation Balancer (Sync), Ideal Gas (Repair); footer: Get PRO (Add), Settings.
+// The Search page has no pane entry, as Windows: the pane's search box opens it (its search button, or Enter with no match).
 
 import { _t } from './i18n.mjs';
 
 export const mainNav = [
   { kind: 'item', label: _t('Periodic Table'), path: '', icon: 'home', ready: true },
-  { kind: 'item', label: _t('Search'), path: 'search/', icon: 'search', ready: true },
+  { kind: 'item', label: _t('Search'), path: 'search/', icon: 'search', ready: true, hidden: true },
   {
     kind: 'item',
     label: _t('Tables'),
@@ -39,9 +42,9 @@ export const mainNav = [
   { kind: 'item', label: _t('Dictionary'), path: 'dictionary/', icon: 'book', ready: true },
   { kind: 'item', label: _t('Calculator'), path: 'calculator/', icon: 'calculator', ready: true },
   { kind: 'item', label: _t('Unit Converter'), path: 'unit-converter/', icon: 'convert', ready: true },
+  { kind: 'item', label: _t('Flashcards'), path: 'flashcards/', icon: 'cards', ready: true },
   { kind: 'item', label: _t('Equation Balancer'), path: 'equation-balancer/', icon: 'balance', ready: true },
   { kind: 'item', label: _t('Ideal Gas Calculator'), path: 'ideal-gas/', icon: 'gas', ready: true },
-  { kind: 'item', label: _t('Flashcards'), path: 'flashcards/', icon: 'cards', ready: true },
 ];
 
 export const footerNav = [

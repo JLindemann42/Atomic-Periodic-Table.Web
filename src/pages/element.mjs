@@ -117,7 +117,7 @@ function sections(el, site) {
         [t('Electron Configuration'), e.element_electron_config],
         [t('Ion Charge'), e.element_ion_charge],
         el.ionizationEnergies.length
-          ? H(html`<div><dt>${t('Ionization Energies')}</dt><dd><details class="subtable"><summary>${t('Ionization Energies')} (${el.ionizationEnergies.length})</summary>
+          ? H(html`<div data-row="ion"><dt>${t('Ionization Energies')}</dt><dd><details class="subtable"><summary>${t('Ionization Energies')} (${el.ionizationEnergies.length})</summary>
             <ol class="ion-list">${el.ionizationEnergies.map((v) => html`<li>${value(v)}</li>`)}</ol></details></dd></div>`)
           : [t('Ionization Energies'), undefined],
         [t('Atomic Radius (Empirical)'), e.element_atomic_radius_e],
@@ -247,8 +247,8 @@ function sections(el, site) {
 
 function row(site, r) {
   if (r.html !== undefined) return r.html;
-  if (!r.pro) return html`<div><dt>${r[0]}</dt><dd>${isRaw(r[1]) ? r[1] : value(r[1])}</dd></div>`;
-  return html`<div class="pro-row" data-pro="${r.id}"><dt>${r.label}</dt>
+  if (!r.pro) return html`<div data-row="${r[0]}"><dt>${r[0]}</dt><dd>${isRaw(r[1]) ? r[1] : value(r[1])}</dd></div>`;
+  return html`<div class="pro-row" data-pro="${r.id}" data-row="${r.id}"><dt>${r.label}</dt>
     <dd><a class="pro-lock" href="${site.href('pro/')}">${raw(icon('lock', 'icon icon-inline'))} ${site.t('Requires PRO')}</a></dd></div>`;
 }
 
@@ -316,7 +316,7 @@ export function elementPage(site, el, elements) {
           [t('Electrons'), e.element_electrons],
         ]
           .filter(([, v]) => present(v))
-          .map(([k, v]) => html`<div><dt>${k}:</dt><dd>${value(v)}</dd></div>`)}
+          .map(([k, v]) => html`<div data-row="${k}"><dt>${k}:</dt><dd>${value(v)}</dd></div>`)}
       </dl>
       <div class="isotope-box">
         <h3>${t('Most Common Isotope')}</h3>

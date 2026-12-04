@@ -161,7 +161,8 @@
       else if (ev.key === 'ArrowUp') { ev.preventDefault(); highlight(active - 1); }
     });
     form.addEventListener('submit', function (ev) {
-      if (!index) return; // no JS index yet: fall back to /elements/?q=
+      if (!index) return; // no JS index yet: the form opens the Search page
+      if (ev.submitter && ev.submitter.classList.contains('search-btn')) return; // the search button: all results, on the Search page
       var items = $$('li[role="option"] a', list);
       var pick = active >= 0 ? items[active] : (match(input.value)[0] ? { href: match(input.value)[0][3] } : null);
       if (pick) { ev.preventDefault(); location.href = pick.href; }

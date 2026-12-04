@@ -16,7 +16,7 @@ import { _t } from '../i18n.mjs';
 const dataDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'tables');
 const load = (name) => JSON.parse(readFileSync(join(dataDir, `${name}.json`), 'utf8'));
 
-const STAR = raw(icon('star'));
+const STAR = raw(icon('star') + icon('starFilled', 'icon icon-filled')); // regular, filled once saved
 const saveBtn = (site) => html`<button class="nav-btn save-btn" type="button" data-action="save-favorite" aria-label="${site.t('Save to favorites')}" title="${site.t('Save to favorites')}">${STAR}</button>`;
 
 /** The Favorites card with the Windows "Requires PRO-Version" overlay. */
