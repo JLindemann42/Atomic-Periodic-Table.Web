@@ -62,7 +62,7 @@ an internet connection (or see "Work offline" below).
 | Behaviour: search box, display modes, random element, menu, settings | `src/static/app.js` |
 | The periodic table page (toolbar, display modes list, "About" text) | `src/pages/table.mjs` |
 | An element page (sections, rows, labels, order) | `src/pages/element.mjs` |
-| The Elements list, "Coming soon" pages | `src/pages/index.mjs` |
+| The list of pages, "Coming soon" pages | `src/pages/index.mjs` (there is no element list: the table and search lead to the elements, as in the Windows app; /elements/ redirects to the table) |
 | The Settings page (every setting, its text and order) | `src/pages/settings.mjs`; the page's behaviour in `src/static/settings.js` |
 | What the settings do on other pages (language, card order, zoom) | `src/static/app.js`, section *Settings*; theme, unit and Offline Mode are applied by the script in `<head>` in `src/layout.mjs` |
 | Languages offered (Settings → Language) | `languages` in `site.config.mjs` |
@@ -247,7 +247,7 @@ the Windows Settings page. They are saved in the browser (`localStorage`, keys `
 | Language | Both | "Use system setting" (the browser's language, the default) or a chosen language. The same pages are shown in that language, from its language pack. |
 | Usage Analytics | Both | Shown as Off: the website collects no usage data |
 | Favorite Bar | Android | The same dialog as on element pages; syncs for PRO |
-| Detail Card Order | Android | Order of the cards on element pages. The default is the Windows app's (Android has Grid before Hazard and the shell model in Properties). Cards fill two columns left to right in that order |
+| Detail Card Order | Android | Order of the cards on element pages. The default follows the apps: Windows' cards with Grid before Hazard as on Android. Cards fill two columns left to right in that order |
 | Navigation Pane | Android's "Auto-hide bottom bar", as the web has a pane instead | Expanded or compact |
 | Offline Mode | Android | Blocks external images (element photos, spectra, shell models) |
 | Enable Zoom in Tables | Android Experimental, Windows | On by default, like the Windows app: Ctrl + mouse wheel, touchpad or touch pinch, around the pointer. Periodic table 50–300 %, Nuclide Table 10–500 % and drag to move |

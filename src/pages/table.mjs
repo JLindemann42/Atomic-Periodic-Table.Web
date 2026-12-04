@@ -48,8 +48,7 @@ export function tableBody(site, elements) {
   </ul>
   <section class="intro">
     <h2>${t('About this periodic table')}</h2>
-    <p><span>${t(site.config.description)}</span> <span>${t('Select any element to open its page, or use Display Modes to compare atomic weight, boiling and melting points, electronegativity, phase and year of discovery across the whole table.')}</span>
-    <a href="${site.href('elements/')}">${t('Browse all 118 elements as a list.')}</a></p>
+    <p><span>${t(site.config.description)}</span> <span>${t('Select any element to open its page, or use Display Modes to compare atomic weight, boiling and melting points, electronegativity, phase and year of discovery across the whole table.')}</span></p>
   </section>`;
 }
 

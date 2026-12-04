@@ -1,5 +1,5 @@
 // Every page the site builds, for one language (site.t translates). Add new app pages here (and in src/nav.mjs).
-import { html, value, text } from '../format.mjs';
+import { html } from '../format.mjs';
 import { allNavItems } from '../nav.mjs';
 import { tableBody } from './table.mjs';
 import { elementPage } from './element.mjs';
@@ -27,11 +27,6 @@ export function pages(site, elements) {
         name: site.config.name,
         url: site.abs(''),
         inLanguage: site.lang,
-        potentialAction: {
-          '@type': 'SearchAction',
-          target: { '@type': 'EntryPoint', urlTemplate: site.abs('elements/') + '?q={search_term_string}' },
-          'query-input': 'required name=search_term_string',
-        },
       },
       {
         '@context': 'https://schema.org',
@@ -44,7 +39,6 @@ export function pages(site, elements) {
     body: tableBody(site, elements),
   });
 
-  list.push(elementsIndex(site, elements));
   for (const el of elements) list.push(elementPage(site, el, elements));
   list.push(settingsPage(site));
   list.push(proPage(site));
@@ -63,34 +57,6 @@ export function pages(site, elements) {
   return list;
 }
 
-function elementsIndex(site, elements) {
-  const t = site.t;
-  const crumbs = [
-    { label: t('Periodic Table'), path: '' },
-    { label: t('Elements'), path: 'elements/' },
-  ];
-  return {
-    path: 'elements/',
-    title: t('All 118 Chemical Elements'),
-    heading: t('Elements'),
-    description: t('List of all 118 chemical elements with symbol, atomic number, atomic weight, group and phase.'),
-    breadcrumbs: crumbs,
-    navKey: '',
-    body: html`
-      <div class="filter-bar"><label for="element-filter">${t('Filter')}</label>
-        <input id="element-filter" class="text-input" type="search" placeholder="${t('Name, symbol or number')}" autocomplete="off" data-filter-for="element-list"></div>
-      <div class="table-wrap card">
-      <table class="data-table" id="element-list">
-        <thead><tr><th scope="col">#</th><th scope="col">${t('Symbol')}</th><th scope="col">${t('Name')}</th><th scope="col">${t('Atomic Weight')}</th><th scope="col">${t('Group')}</th><th scope="col">${t('Phase')}</th></tr></thead>
-        <tbody>${elements.map(
-          (el) => html`<tr data-search="${`${el.number} ${el.symbol} ${el.name} ${el.slug}`.toLowerCase()}">
-            <td>${el.number}</td><td><span class="chip cat-${el.category.key}">${el.symbol}</span></td>
-            <td><a href="${site.href(`elements/${el.slug}/`)}">${el.name}</a></td>
-            <td>${value(el.raw.element_atomicmass)}</td><td>${el.category.label}</td><td>${text(el.raw.element_phase)}</td></tr>`,
-        )}</tbody>
-      </table></div>`,
-  };
-}
 
 function placeholder(site, item) {
   const t = site.t;

@@ -10,12 +10,12 @@ import { html, raw } from '../format.mjs';
 import { icon } from '../icons.mjs';
 import { _t } from '../i18n.mjs';
 
-/** Element page cards, in the order the Windows details page shows them. The ids are the cards' element ids. */
+/** Element page cards, in the order the apps show them (Windows, with Grid before Hazard as on Android). The ids are the cards' element ids. */
 export const DETAIL_CARDS = [
   ['properties', _t('Properties')], ['temperatures', _t('Temperatures')], ['atomic', _t('Atomic Properties')],
   ['electromagnetic', _t('Electromagnetic Properties')], ['thermodynamic', _t('Thermodynamic Properties')],
   ['nuclear', _t('Nuclear Properties')], ['hardness', _t('Hardness Properties')], ['additional', _t('Additional Properties')],
-  ['abundance', _t('Abundance')], ['hazard', _t('Hazard of Materials (NFPA 704)')], ['grid', _t('Grid Properties')],
+  ['abundance', _t('Abundance')], ['grid', _t('Grid Properties')], ['hazard', _t('Hazard of Materials (NFPA 704)')],
   ['others', _t('Others')],
 ];
 

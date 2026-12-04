@@ -210,16 +210,6 @@ function sections(el, site) {
       ],
     },
     {
-      id: 'hazard',
-      title: t('Hazard of Materials (NFPA 704)'),
-      rows: [
-        P(t('Fire Hazard'), 'flammability', p.flammability),
-        P(t('Health Hazard'), 'health', p.health),
-        P(t('Reactivity'), 'instability', p.instability),
-        P(t('Specific Hazard'), 'special', p.special),
-      ],
-    },
-    {
       id: 'grid',
       title: t('Grid Properties'),
       rows: [
@@ -227,6 +217,16 @@ function sections(el, site) {
         [t('Lattice Constants'), objText(e.lattice_constants, t)],
         [t('Debye Temperature'), objText(e.debye_temperature, t)],
         P(t('Space Group'), 'space_group', present(p.space_group_name) ? `${p.space_group_name}${present(p.space_group_number) ? ` (${t('No.')} ${p.space_group_number})` : ''}` : undefined),
+      ],
+    },
+    {
+      id: 'hazard',
+      title: t('Hazard of Materials (NFPA 704)'),
+      rows: [
+        P(t('Fire Hazard'), 'flammability', p.flammability),
+        P(t('Health Hazard'), 'health', p.health),
+        P(t('Reactivity'), 'instability', p.instability),
+        P(t('Specific Hazard'), 'special', p.special),
       ],
     },
     {
@@ -277,7 +277,6 @@ export function elementPage(site, el, elements) {
   );
   const crumbs = [
     { label: t('Periodic Table'), path: '' },
-    { label: t('Elements'), path: 'elements/' },
     { label: el.name, path: `elements/${el.slug}/` },
   ];
   const photo = present(e.link) ? wikimediaImage(e.link, 960) : null;

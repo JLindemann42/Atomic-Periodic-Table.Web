@@ -128,11 +128,13 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
   </nav>
   <div class="pane-scrim" data-action="close-pane" hidden></div>
   <main class="content" id="content" tabindex="-1">
+    <div class="content-inner">
     <div class="page-header">
       ${breadcrumbs(site, page.breadcrumbs)}
       <h1>${esc(page.heading ?? page.title)}</h1>
     </div>
     ${page.body}
+    </div>
   </main>
 </div>
 <script type="application/json" id="atomic-config">${accountConfig(site)}</script>
@@ -164,7 +166,7 @@ function accountConfig(site) {
 }
 
 function searchBox(site) {
-  return html`<form class="search" role="search" action="${site.href('elements/')}" method="get" data-index="${site.dataHref('elements-index.json')}">
+  return html`<form class="search" role="search" action="${site.href('')}" method="get" data-index="${site.dataHref('elements-index.json')}">
       <label class="visually-hidden" for="search-input">${site.t('Search elements')}</label>
       <input id="search-input" class="search-input" type="search" name="q" placeholder="${site.t('Search elements...')}" autocomplete="off" spellcheck="false"
         role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results">

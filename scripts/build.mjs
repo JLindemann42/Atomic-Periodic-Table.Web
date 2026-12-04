@@ -151,7 +151,6 @@ Data source: ${config.dataRepo}
 ## Pages
 
 - [Periodic table](${site.abs('')}): the full table, linking to every element
-- [All elements](${site.abs('elements/')}): list with atomic weight, group and phase
 
 ## Elements
 
@@ -173,7 +172,9 @@ await write(
 // Apache (Simply.com web hosting): own 404 page, utf-8, and long caching for versioned assets.
 await write(
   '.htaccess',
-  `ErrorDocument 404 ${basePath}404.html
+  `# The element list was removed; its address goes to the periodic table.
+RedirectMatch 301 ^${basePath}elements/?$ ${basePath}
+ErrorDocument 404 ${basePath}404.html
 DirectoryIndex index.html
 AddDefaultCharset utf-8
 AddType text/plain .txt
