@@ -79,7 +79,8 @@ an internet connection (or see "Work offline" below).
 | Flashcard games, levels, lives, XP | `src/static/flashcards.js` (catalog at the top), XP table in `src/static/sync.js` |
 | Plans: names, prices, feature lists, purchase links | `src/tiers.mjs` |
 | The PRO page, laid out as the Windows app's ProPage.xaml (Free, PRO with the animated gradient border, PRO+; Ultimate full width; Compare features by versions). Plan texts and the comparison rows are in `src/tiers.mjs` | `src/pages/pro.mjs` |
-| The user page (laid out like Android's) | `src/pages/account.mjs` |
+| The user page, laid out as the Windows app's AccountPage (picture with plan badges; cards for Licenses, the account, Usage Statistics tiles, Share, Achievements). Cards use `.win-card` and `cardTitle()` | `src/pages/account.mjs`, filled in by `src/static/account.js` |
+| The Get PRO entry is named after the user's plan (Web PRO, Web PRO+, PRO+ Ultimate), and PRO tags are hidden for what the plan unlocks: `data-pro-rank` on `<html>` (head script from the cached account, then account.js `renderPlan`) | `src/static/account.js`, `src/static/styles.css` |
 | Sign-in, plan lookup, unlocking PRO values | `src/static/account.js` |
 | Favorite bar: which properties can be pinned, defaults | `src/favorites.mjs` |
 | Which element fields are PRO | `PRO_KEYS` in `src/data.mjs` and the `P(...)` rows in `src/pages/element.mjs` |
@@ -229,7 +230,7 @@ The Tools pages follow the Windows app: a tool card beside a **Favorites:** card
   card shows "Requires PRO-Version". Saved results sync with the apps (see *What syncs*).
 - **Dictionary** is a static page built from `data/tables/dictionary.json` (imported from the Windows app with
   `scripts/import-tables.mjs`), so every term is indexable.
-- **Flashcards** ports the Windows catalog: ten level boxes, PRO+ games, and exams at levels 5, 15, 25, 35 and 45.
+- **Flashcards** ports the Windows catalog and the Windows FlashCardsPage layout (Statistics, Lives, Get PRO+, Difficulty and Achievements beside the level boxes). Exams follow Android (exam_box.xml, ExamManager): one below the box at levels 5, 15, 25, 35 and 45, PRO+, questions rotating through every category up to that box, +75 XP on finishing, and the best score kept on the device (`atomic.examScores`; 60 % passes).
   Lives: free 30, Web PRO 60, PRO+ unlimited; +5 every 10 minutes. Difficulty sets 8/16/24 questions, the time per
   question and the XP multiplier. Questions are generated from the element data in `assets/tool-data/flashcards.json`;
   the PRO+ games' PRO fields come from `assets/pro/flashcards.json`.

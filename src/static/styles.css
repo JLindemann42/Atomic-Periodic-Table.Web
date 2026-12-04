@@ -491,6 +491,9 @@ code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-siz
   color: #fff; background: #fa5a36; vertical-align: middle;
 }
 .tier-badge.tier-free { color: var(--text-2); background: var(--subtle-hover); }
+/* No PRO tags on what the user's plan already unlocks (data-pro-rank = plan rank, set by account.js), as Windows hides them. */
+:root:is([data-pro-rank="1"], [data-pro-rank="2"], [data-pro-rank="3"]) :is(.soon.soon-pro, .tier-badge.tier-pro, [data-pro-badge]),
+:root:is([data-pro-rank="2"], [data-pro-rank="3"]) .tier-badge.tier-pro_plus { display: none !important; }
 .card h2 .tier-badge { margin-left: 8px; vertical-align: 2px; }
 
 /* PRO rows on element pages */
@@ -564,54 +567,69 @@ code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-siz
   .ultimate-buy { min-width: 0; }
 }
 
-/* ---------- User page (Android activity_user.xml) ---------- */
-.user-page { max-width: 720px; margin: 0 auto; }
+/* ---------- Cards as the Windows app draws them (AccountPage, FlashCardsPage): radius 20, padding 20, and a title
+   with an accent icon in accent SemiBold 18 px ---------- */
+.win-card { padding: 20px; border-radius: 20px; background: var(--card); border: 1px solid var(--card-stroke); }
+.win-card-title { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font: 600 18px/24px var(--font); color: var(--accent-text); }
+.win-card-title .icon { width: 18px; height: 18px; }
+
+/* ---------- User page (Windows AccountPage.xaml) ---------- */
+.user-page { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; padding-top: 8px; }
 .user-page [data-show] { display: none; }
 .user-page[data-state="signed-out"] [data-show="signed-out"],
 .user-page[data-state="unconfigured"] [data-show="unconfigured"],
 .user-page[data-state="signed-in"] [data-show="signed-in"] { display: block; }
-.user-hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 0 4px; }
-.user-name { margin: 12px 0 2px; font-size: 26px; line-height: 34px; }
-.user-hero p { margin: 0 0 8px; }
+.user-head { display: flex; align-items: center; gap: 20px; }
+.user-head-text { min-width: 0; }
+.user-name { margin: 0; font-size: 24px; line-height: 32px; }
+.user-name:empty, .user-head p:empty { display: none; }
+.user-head p { margin: 0 0 6px; }
+.plan-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan-badge { padding: 3px 10px; border-radius: 12px; font: 600 12px/16px var(--font); color: var(--on-accent); background: var(--accent); }
+.plan-badge-outline { color: var(--text-2); background: var(--subtle-hover); border: 1px solid var(--card-stroke); }
 .avatar { display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: var(--subtle-hover); color: var(--text-2); flex: none; }
-.avatar-xl { width: 112px; height: 112px; border: 1px solid var(--card-stroke); }
-.avatar-xl .icon { width: 52px; height: 52px; }
+.avatar-xl { width: 88px; height: 88px; background: var(--accent); color: var(--on-accent); }
+.avatar-xl .icon { width: 44px; height: 44px; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
-.google-btn { padding: 6px 16px; min-height: 38px; margin-top: 8px; }
+.google-btn { padding: 6px 16px; min-height: 36px; }
 .google-btn .icon { width: 18px; height: 18px; background: #fff; border-radius: 50%; padding: 1px; }
-.section-title { font: 600 14px/20px var(--font); margin: 24px 4px 8px; }
-.licences, .account-box { padding: 6px 16px; }
-.licence-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--divider); width: 100%; }
-.licences > .licence-row:first-child, .account-box > :first-child { border-top: 0; }
-.licence-platform { color: var(--text); }
-.licence-value { color: var(--text-2); font-weight: 600; text-align: right; }
-.licence-row[data-tier="pro"] .licence-value, .licence-row[data-tier="pro+"] .licence-value, .licence-ultimate .licence-value { color: var(--accent-text); }
-.ultimate-offer { border-top: 1px solid var(--divider); padding: 12px 0 10px; }
+.licence-grid { display: grid; grid-template-columns: auto 1fr; gap: 10px 24px; }
+.licence-row { display: contents; }
+.licence-row[hidden] { display: none; }
+.licence-platform { color: var(--text-2); }
+.licence-value { font-weight: 600; }
+.ultimate-offer { margin-top: 14px; }
 .ultimate-offer p { margin: 0 0 10px; color: var(--text-2); }
-.usage { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; padding: 16px 8px; }
-.usage-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--text-2); font-size: 12px; }
-.usage-n { font: 700 28px/36px var(--font-display); color: var(--text); font-variant-numeric: tabular-nums; }
-.share-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; }
-.share-card h4 { margin: 0 0 6px; font-size: 14px; }
+.account-box { display: flex; flex-direction: column; gap: 12px; }
+.account-box p { margin: 0; }
+.account-status { font-size: 15px; line-height: 22px; }
+.sync-status { color: var(--text-2); }
+.uid-panel span { display: block; margin-bottom: 2px; }
+.uid { padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; text-align: left;
+  font: 13px/18px Consolas, "Cascadia Mono", ui-monospace, monospace; overflow-wrap: anywhere; }
+.uid:hover { color: var(--accent-text); }
+.account-buttons { display: flex; gap: 8px; }
+.account-buttons > [data-show] .btn { display: inline-flex; }
+.stat-tiles { display: flex; flex-wrap: wrap; gap: 12px; }
+.stat-tile { min-width: 140px; padding: 12px 16px; border-radius: 12px; background: var(--subtle-press); border: 1px solid var(--card-stroke); display: flex; flex-direction: column; gap: 2px; }
+.stat-tile strong { font: 700 28px/36px var(--font-display); font-variant-numeric: tabular-nums; }
+.stat-tile span { font-size: 12px; color: var(--text-2); }
+.share-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.share-card .win-card-title { margin-bottom: 6px; }
 .share-card p { margin: 0; }
 .share-card .btn { flex: none; }
-.achievements { padding: 4px 16px; }
-.achievement-list { list-style: none; margin: 0; padding: 0; }
-.achievement-list li { padding: 12px 0; border-top: 1px solid var(--divider); }
-.achievement-list li:first-child { border-top: 0; }
-.achievement-head { display: flex; justify-content: space-between; gap: 12px; }
-.achievement-title { font-weight: 600; }
-.achievement-count { color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.achievement-desc { color: var(--text-2); font-size: 13px; margin: 2px 0 8px; }
-.achievement-bar { height: 4px; border-radius: 2px; background: var(--subtle-hover); overflow: hidden; }
-.achievement-bar span { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
-.achievement-list li.done .achievement-title::after { content: " ✓"; color: var(--accent); }
-.sync-status { margin: 10px 0 2px; color: var(--text-2); }
-.uid-row { background: none; border-left: 0; border-right: 0; border-bottom: 0; font: inherit; cursor: pointer; text-align: left; }
-.uid-row:hover .uid { color: var(--accent-text); }
-.uid { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-weight: 400; font-size: 12px; overflow-wrap: anywhere; }
-.account-box > p.muted { margin: -4px 0 8px; }
-.signout { text-align: center; margin: 24px 0 8px; }
+.achievement-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.achievement-list li { display: flex; align-items: center; gap: 16px; padding: 12px; border-radius: 12px; background: var(--subtle-press); border: 1px solid var(--card-stroke); opacity: .75; }
+.achievement-list li.done { opacity: 1; }
+.achievement-icon { width: 28px; height: 28px; color: var(--accent); flex: none; }
+.achievement-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.achievement-title { font-size: 16px; line-height: 22px; }
+.achievement-desc { color: var(--text-2); font-size: 13px; }
+.achievement-bar { height: 6px; max-width: 600px; margin-top: 6px; border-radius: 3px; background: var(--card-stroke-strong); overflow: hidden; }
+.achievement-bar span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.achievement-count { color: var(--text-2); font-size: 12px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.user-explain { margin: 0; }
+
 .nav-avatar { border-radius: 50%; object-fit: cover; }
 @media (max-width: 640px) {
 }
@@ -922,36 +940,56 @@ a.list-row:active { background: var(--subtle-press); transform: scale(0.998); }
 /* Flashcards */
 .progress { height: 6px; border-radius: 3px; background: var(--subtle-hover); overflow: hidden; flex: 1; }
 .progress span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width 200ms linear; }
-.fc-home { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
-@media (max-width: 900px) { .fc-home { grid-template-columns: minmax(0, 1fr); } }
-.fc-side { display: flex; flex-direction: column; gap: 12px; }
-.fc-card { margin: 0; }
-.fc-level-bar { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; }
-.fc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
-.fc-stats strong { display: block; font-size: 22px; }
+/* Flashcards home, as Windows FlashCardsPage: the side cards and the level boxes in two columns, one below 900 px. */
+.fc-home { display: grid; grid-template-columns: minmax(0, 900px) minmax(0, 900px); gap: 24px; align-items: start; }
+@media (max-width: 1200px) { .fc-home { grid-template-columns: minmax(0, 1fr); } }
+.fc-side, .fc-categories { display: flex; flex-direction: column; gap: 16px; }
+.fc-level-bar { display: flex; align-items: center; gap: 12px; margin: 16px 0 8px; }
+.fc-level-bar .muted { font-size: 14px; }
+.fc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin-top: 8px; }
+.fc-stats strong { display: block; font: 700 22px/28px var(--font-display); color: var(--accent); }
 .fc-stats span { color: var(--text-2); font-size: 12px; }
-.fc-lives { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
-.fc-heart { color: #d13438; font-size: 22px; line-height: 1; }
-.fc-lives strong { font-size: 22px; min-width: 2ch; }
-.fc-lives .progress span { background: #d13438; }
-.fc-proplus { background: linear-gradient(135deg, color-mix(in srgb, #8a3ffc 18%, var(--card-solid)), color-mix(in srgb, #d6409f 14%, var(--card-solid))); }
-.fc-proplus p { margin: 0 0 12px; }
-.fc-card .select-input { width: 100%; margin-top: 6px; }
-.fc-categories { display: flex; flex-direction: column; gap: 18px; }
-.fc-box.locked { opacity: .55; }
-.fc-cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
-.fc-cat {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px; min-height: 92px;
-  font: inherit; color: var(--text); text-align: left; cursor: pointer;
-  background: var(--control); border: 1px solid var(--control-stroke); border-bottom-color: var(--control-stroke-bottom); border-radius: 8px;
+.fc-lives { display: flex; align-items: center; gap: 16px; }
+.fc-lives p { margin: 0; font-size: 14px; }
+/* The lives ProgressRing: 64 px, the count in the middle. */
+.fc-ring {
+  --p: 100; width: 64px; height: 64px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(closest-side, var(--card-solid) 84%, transparent 85%), conic-gradient(var(--accent) calc(var(--p) * 1%), var(--card-stroke-strong) 0);
 }
-.fc-cat:hover:not(:disabled) { background: var(--control-hover); }
-.fc-cat:disabled { cursor: not-allowed; opacity: .6; }
-.fc-cat-name { font-weight: 600; }
-.fc-start { margin-top: auto; color: var(--accent-text); font-size: 13px; }
-.fc-cat:disabled .fc-start { color: var(--text-2); }
-.fc-exam { margin-top: 8px; }
-.fc-exam:disabled { opacity: .6; cursor: not-allowed; }
+.fc-ring strong { font: 700 22px/1 var(--font-display); }
+.fc-pitch { margin: 4px 20px 4px 4px; }
+.fc-pitch-btn { margin: 8px 0 0; text-align: right; }
+.win-card .select-input { width: 100%; }
+label.win-card-title { cursor: default; }
+.fc-achievements { max-height: 300px; overflow-y: auto; padding-right: 4px; }
+/* Level boxes: radius 16, a row per category (radius 16, padding 8/12) with the PRO+ tag and Start on the right. */
+.fc-box { border-radius: 16px; }
+.fc-box .win-card-title { color: var(--accent); margin-bottom: 12px; }
+.fc-box .win-card-title .icon { width: 20px; height: 20px; }
+.fc-box.locked .fc-row { opacity: .6; }
+.fc-unlocks { margin: -6px 0 10px; font-size: 13px; }
+.fc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 8px 12px; margin-bottom: 8px;
+  border-radius: 16px; background: var(--card); border: 1px solid var(--card-stroke); }
+.fc-row:last-child { margin-bottom: 0; }
+.fc-cat-name { font-size: 16px; }
+.fc-row-right { display: flex; align-items: center; gap: 8px; flex: none; }
+.fc-row-right .tier-badge { font-size: 14px; line-height: 20px; }
+.fc-start { min-width: 120px; height: 32px; justify-content: center; border: 0; border-radius: 6px; color: var(--accent); font-weight: 600; font-size: 15px; }
+.fc-start:disabled { color: var(--text-3); }
+/* Exams, as Android's exam_box.xml: trophy, "Exam Test" and the levels it covers, PRO+, the start row and the best score. */
+.fc-exam { border-radius: 16px; padding: 16px 16px 12px; }
+.fc-exam.locked { opacity: .5; }
+.fc-exam-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.fc-exam-icon { width: 24px; height: 24px; color: var(--accent); }
+.fc-exam-titles { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.fc-exam-title { font-size: 20px; line-height: 26px; color: var(--accent); }
+.fc-exam-titles .muted { font-size: 13px; }
+.fc-exam-start { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 48px; padding: 0 12px; margin-bottom: 6px;
+  border-radius: 16px; border: 1px solid var(--card-stroke-strong); background: var(--card); color: var(--text); font: 600 15px var(--font); cursor: pointer; }
+.fc-exam-start:hover:not(:disabled) { background: var(--card-hover); }
+.fc-exam-start:disabled { cursor: not-allowed; color: var(--text-2); }
+.fc-exam-chevron { transform: rotate(-90deg); color: var(--text-2); }
+.fc-exam-score { margin: 0; }
 .fc-game { max-width: 760px; }
 .fc-question { display: flex; flex-direction: column; gap: 14px; }
 .fc-q-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

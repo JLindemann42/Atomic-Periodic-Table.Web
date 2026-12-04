@@ -209,7 +209,7 @@ if (main && dialog) {
   function exit(push) {
     if (!split) return;
     widthWatch.disconnect();
-    $('.compare-filler', main).forEach((f) => f.remove());
+    $$('.compare-filler', main).forEach((f) => f.remove());
     split.before(main);
     split.remove();
     split = null;

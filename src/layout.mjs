@@ -88,6 +88,9 @@ ${page.alternateJson ? `<link rel="alternate" type="application/json" href="${es
       if (t === 'light' || t === 'dark') d.theme = t;
       if (localStorage.getItem('atomic.pane') === 'compact') d.pane = 'compact';
       d.unit = localStorage.getItem('atomic.unit') || 'celsius';
+      // The plan of the last signed-in account, so PRO tags are hidden from the first paint (account.js confirms it).
+      var ac = JSON.parse(localStorage.getItem('atomic.account') || 'null');
+      d.proRank = String({ pro: 1, pro_plus: 2, pro_plus_ultimate: 3 }[ac && ac.plan] || 0);
       // Offline Mode (Android: "Disables loading of images"): a policy that only allows this site's own images,
       // written while the head is parsed so it applies before any image starts loading.
       if (localStorage.getItem('atomic.offline') === '1') {
@@ -195,7 +198,7 @@ function navItems(site, items, active) {
         </li>`;
       }
       const current = it.path === active;
-      return `<li><a class="nav-item${current ? ' selected' : ''}" href="${site.href(it.path)}" title="${esc(label)}"${current ? ' aria-current="page"' : ''}${it.account ? ' data-account-nav' : ''}>
+      return `<li><a class="nav-item${current ? ' selected' : ''}" href="${site.href(it.path)}" title="${esc(label)}"${current ? ' aria-current="page"' : ''}${it.account ? ' data-account-nav' : ''}${it.path === 'pro/' ? ' data-pro-nav' : ''}>
         ${ic}<span class="nav-label">${esc(label)}</span>${soon}</a></li>`;
     })
     .join('');

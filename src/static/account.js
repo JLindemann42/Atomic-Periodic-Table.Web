@@ -12,7 +12,7 @@
 
 import {
   membership, licenceLabel, achievementsWithProgress, summarize,
-  mergeNotes, parseNotes, formatNotes, sanitizeNote, FIELDS,
+  mergeNotes, parseNotes, formatNotes, sanitizeNote, FIELDS, levelForXp, tierName,
   normalizeFavoriteBar, mergeFavoriteBar,
   FAVORITE_KINDS, readFavorites, writeFavorites, mergeFavorites, favoritesDiffer, mergeXp,
 } from './sync.js';
@@ -415,14 +415,37 @@ function render(state) {
   const signed = state === 'signed-in' ? current : null;
   const t = tierInfo(signed ? signed.m.plan : 'free');
   publishAccount({ signedIn: Boolean(signed), plan: t.id });
+  if (state !== 'loading') renderPlan(t);
   renderNav(signed ? { name: signed.user.displayName || signed.user.email, photo: signed.user.photoURL } : null);
   if (accountEl) renderAccount(state, signed);
+  $$('[data-achievements]').forEach((list) => renderAchievements(list, signed));
   if (onProPage) renderProPage(signed, t);
   if (proRows.length || favBar) renderProRows(t);
   if (proTable) renderProTable(t, Boolean(signed));
   if (notesEl || favBar) noteStatusIdle();
   if (favBar) renderFavoriteBar();
 }
+
+/**
+ * What the user owns, as the Windows app shows it (MainWindow.ApplyProLabel): the Get PRO entry is named after the plan
+ * ("Web PRO", "Web PRO+", "PRO+ Ultimate"), and data-pro-rank on <html> hides the PRO tags of what the plan already unlocks
+ * (PRO tags from Web PRO up, PRO+ tags from Web PRO+ up; styles.css).
+ */
+function renderPlan(t) {
+  document.documentElement.dataset.proRank = String(t.rank || 0);
+  const label = $('[data-pro-nav] .nav-label');
+  if (!label) return;
+  const link = label.closest('a');
+  if (!link.dataset.defaultLabel) link.dataset.defaultLabel = label.textContent;
+  const text = t.rank >= 1 ? t.name : link.dataset.defaultLabel;
+  label.textContent = text;
+  link.title = text;
+}
+
+const spriteHref = (name) => ($('svg use[href*="icons.svg"]')?.getAttribute('href') || '').replace(/#.*$/, '#' + name);
+const iconSvg = (name) => `<svg class="icon achievement-icon" viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true"><use href="${spriteHref(name)}"/></svg>`;
+const ICON_TROPHY = iconSvg('trophy');
+const ICON_CHECK = iconSvg('check');
 
 function avatarNode(photo, cls) {
   if (!photo) return null;
@@ -485,7 +508,7 @@ function renderAccount(state, signed) {
   const user = signed ? signed.user : null;
   const m = signed ? signed.m : null;
 
-  $('[data-user-name]', accountEl).textContent = user ? user.displayName || user.email || T('User Page') : T('User Page');
+  $('[data-user-name]', accountEl).textContent = user ? user.displayName || user.email || '' : '';
   $('[data-user-email]', accountEl).textContent = user && user.displayName ? user.email || '' : '';
   const av = $('[data-avatar]', accountEl);
   if (!av.dataset.defaultIcon) av.dataset.defaultIcon = av.innerHTML;
@@ -506,39 +529,76 @@ function renderAccount(state, signed) {
     value.textContent = T(licenceLabel(m, platform));
     row.dataset.tier = m.ultimate ? 'pro+' : m.platforms[platform] || 'free';
   }
+  // Badges beside the picture, as Windows: this platform's plan filled with the accent, the apps' plans outlined.
+  const badges = $('[data-plan-badges]', accountEl);
+  badges.replaceChildren();
+  if (m && m.ultimate) badges.append(el('span', 'plan-badge', 'PRO+ Ultimate'));
+  else if (m) {
+    const web = tierInfo(m.plan);
+    if (web.rank >= 1) badges.append(el('span', 'plan-badge', web.name));
+    for (const [platform, label] of [['android', 'Android'], ['windows', 'Windows']]) {
+      const name = tierName(m.platforms[platform]);
+      if (name) badges.append(el('span', 'plan-badge plan-badge-outline', label + ' ' + name));
+    }
+  }
+  const status = $('[data-account-status]', accountEl);
+  status.textContent = state === 'loading' ? '…' : user
+    ? T('Signed in as {name}.', { name: user.displayName || user.email || user.uid })
+    : T('Sign in with Google to sync progress, achievements, streak and element notes with the Android and Windows apps.');
   $('[data-licence-ultimate]', accountEl).hidden = !(m && m.ultimate);
   $('[data-ultimate-offer]', accountEl).hidden = Boolean(m && m.ultimate);
   const ownsPlus = Boolean(m) && Object.values(m.platforms).includes('pro+');
   $('[data-ultimate-btn]', accountEl).textContent = ownsPlus ? T('Upgrade to Ultimate') : T('Get PRO+ Ultimate');
 
   // Usage Statistics
+  // Usage Statistics as tiles, in the Windows order (AccountPage.LoadStatistics). XP and games played on this device
+  // count too, the way the flashcards page shows them.
   const s = summarize(signed ? signed.userDoc || null : null);
-  for (const k of ['elementsOpened', 'calculations', 'searches']) {
-    $('[data-stat="' + k + '"]', accountEl).textContent = s.progress[k];
-  }
-
-  // Achievements, most complete first
-  const list = $('[data-achievements]', accountEl);
-  list.replaceChildren();
-  for (const ach of achievementsWithProgress(signed ? signed.userDoc || null : null)) {
-    const li = el('li', ach.progress >= ach.max ? 'done' : '');
-    const head = el('div', 'achievement-head');
-    head.append(el('span', 'achievement-title', T(ach.title)), el('span', 'achievement-count', ach.progress + ' / ' + ach.max));
-    li.append(head);
-    if (ach.description) li.append(el('p', 'achievement-desc', T(ach.description)));
-    const bar = el('div', 'achievement-bar');
-    const fill = el('span');
-    fill.style.width = Math.round((ach.progress / ach.max) * 100) + '%';
-    bar.append(fill);
-    li.append(bar);
-    list.append(li);
+  const local = loadProgress();
+  const xp = Math.max(s.progress.xp || 0, local.xp || 0);
+  const tiles = $('[data-stat-tiles]', accountEl);
+  tiles.replaceChildren();
+  for (const [label, value] of [
+    [T('Elements opened'), s.progress.elementsOpened],
+    [T('Calculations'), s.progress.calculations],
+    [T('Searches'), s.progress.searches],
+    [T('Level'), Math.max(s.progress.level || 1, levelForXp(xp))],
+    [T('Total XP'), xp],
+    [T('Games'), local.games || 0],
+    [T('Streak:').replace(/[:：\s]+$/, ''), s.progress.streak || 0],
+  ]) {
+    const tile = el('div', 'stat-tile');
+    tile.append(el('strong', null, Number(value || 0).toLocaleString(document.documentElement.lang || 'en')), el('span', null, label));
+    tiles.append(tile);
   }
 
   // Account
-  $('[data-user-uid]', accountEl).textContent = user ? user.uid : T('Not signed in');
+  $('[data-user-uid]', accountEl).textContent = user ? user.uid : '';
   $('[data-last-synced]', accountEl).textContent = s.lastUpdated ? relativeTime(s.lastUpdated) : T('Never');
   if (!signed) setSyncStatus(null);
   else if (!canSync()) setSyncStatus(T('Get PRO or PRO+ to enable cloud sync'));
+}
+
+/** Achievements, most complete first: on the user page and the flashcards page (Windows shows them on both). */
+function renderAchievements(list, signed) {
+  list.replaceChildren();
+  for (const ach of achievementsWithProgress(signed ? signed.userDoc || null : null)) {
+    // Windows: a trophy, or a check mark once completed; header, description, progress bar and "n / goal".
+    const done = ach.progress >= ach.max;
+    const li = el('li', done ? 'done' : '');
+    li.insertAdjacentHTML('beforeend', done ? ICON_CHECK : ICON_TROPHY);
+    const body = el('div', 'achievement-body');
+    body.append(el('strong', 'achievement-title', T(ach.title)));
+    if (ach.description) body.append(el('span', 'achievement-desc', T(ach.description)));
+    const bar = el('div', 'achievement-bar');
+    const fill = el('span');
+    fill.style.width = Math.min(100, Math.round((ach.progress / ach.max) * 100)) + '%';
+    bar.append(fill);
+    body.append(bar, el('span', 'achievement-count', Math.min(ach.progress, ach.max) + ' / ' + ach.max));
+    li.append(body);
+    list.append(li);
+  }
+
 }
 
 function renderProPage(signed, t) {
@@ -697,7 +757,7 @@ document.addEventListener('click', async (ev) => {
     else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + url).then(() => (t.textContent = T('Link copied')));
   } else if (action === 'copy-uid' && current) {
     navigator.clipboard?.writeText(current.user.uid).then(() => {
-      const v = t.querySelector('[data-user-uid]');
+      const v = t.matches('[data-user-uid]') ? t : t.querySelector('[data-user-uid]');
       if (v) {
         v.textContent = T('Copied');
         setTimeout(() => (v.textContent = current ? current.user.uid : T('Not signed in')), 1500);
@@ -710,12 +770,13 @@ document.addEventListener('click', async (ev) => {
 
 const cached = store.get(ACCOUNT_KEY);
 if (cached) renderNav({ name: cached.name, photo: cached.photo }); // instant; confirmed by Firebase below
+if (cached && cached.plan) renderPlan(tierInfo(cached.plan));
 
 if (!cfg.firebase) {
   if (accountEl) accountEl.dataset.state = 'unconfigured';
 } else {
   // The user page shows the Google button straight away, unless this browser was signed in before (then it
   // waits for Firebase to confirm the account, so the button doesn't flash).
-  if (accountEl && !cached) render('signed-out');
+  if ((accountEl || $('[data-achievements]')) && !cached) render('signed-out');
   if (cached || accountEl || onProPage) start();
 }

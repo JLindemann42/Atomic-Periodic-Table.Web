@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { html, raw } from '../format.mjs';
 import { icon } from '../icons.mjs';
 import { _t } from '../i18n.mjs';
+import { cardTitle } from './account.mjs';
 
 const dataDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'tables');
 const load = (name) => JSON.parse(readFileSync(join(dataDir, `${name}.json`), 'utf8'));
@@ -192,39 +193,46 @@ function flashcards(site) {
     title: _t('Flashcards'),
     description: _t('Flashcard learning games about the elements: symbols, names, groups, properties, isotopes and more, with levels and XP.'),
     script: 'flashcards',
+    // As the Windows app's FlashCardsPage: Statistics, Lives, Get PRO+ and Achievements on the left, the level boxes
+    // on the right, each a card of categories with a Start button; below a box, its exam, as on Android (exam_box.xml).
     body: html`<div class="fc" data-flashcards>
       <div class="fc-home" data-fc-home>
         <div class="fc-side">
-          <section class="card fc-card" aria-labelledby="fc-stats">
-            <h2 id="fc-stats" class="tool-title">${t('Statistics')}</h2>
-            <div class="fc-level-bar"><div class="progress"><span data-fc-level-progress></span></div><span class="muted small" data-fc-level-text>0/90</span></div>
+          <section class="win-card" aria-labelledby="fc-stats">
+            ${cardTitle('info', t('Statistics'), 'fc-stats')}
+            <div class="fc-level-bar"><div class="progress"><span data-fc-level-progress></span></div><span class="muted" data-fc-level-text>0/90</span></div>
             <div class="fc-stats">
               <div><strong data-fc-level>1</strong><span>${t('Level')}</span></div>
               <div><strong data-fc-xp>0</strong><span>${t('Total XP')}</span></div>
               <div><strong data-fc-games>0</strong><span>${t('Quiz Completed')}</span></div>
             </div>
           </section>
-          <section class="card fc-card" aria-labelledby="fc-lives">
-            <h2 id="fc-lives" class="tool-title">${t('Lives')}</h2>
-            <div class="fc-lives"><span class="fc-heart" aria-hidden="true">♥</span><strong data-fc-lives>30</strong>
-              <div class="progress"><span data-fc-lives-bar></span></div></div>
-            <p class="muted small" data-fc-refill>${t('Full!')}</p>
+          <section class="win-card" aria-labelledby="fc-lives">
+            ${cardTitle('heart', t('Lives'), 'fc-lives')}
+            <div class="fc-lives">
+              <div class="fc-ring" data-fc-ring><strong data-fc-lives>30</strong></div>
+              <p class="muted" data-fc-refill>${t('Full!')}</p>
+            </div>
           </section>
-          <section class="card fc-card fc-proplus" data-fc-proplus>
-            <h2 class="tool-title">${t('Get PRO+')}</h2>
-            <p>${t("Unlock the full potential of 'Atomic - Periodic Table' with access to all learning games and unlimited lives.")}</p>
-            <a class="btn btn-accent" href="${site.href('pro/')}">${t('Get PRO Version')}</a>
+          <section class="win-card" data-fc-proplus aria-labelledby="fc-plus">
+            ${cardTitle('plus', t('Get PRO+'), 'fc-plus')}
+            <p class="fc-pitch">${t("Unlock the full potential of 'Atomic - Periodic Table' with access to all learning games and unlimited lives.")}</p>
+            <p class="fc-pitch-btn"><a class="btn btn-accent" href="${site.href('pro/')}">${t('Get PRO Version')}</a></p>
           </section>
-          <section class="card fc-card">
-            <label class="field-label" for="fc-difficulty">${t('Difficulty')}</label>
+          <section class="win-card">
+            <label class="win-card-title" for="fc-difficulty">${raw(icon('settings'))}<span>${t('Difficulty')}</span></label>
             <select id="fc-difficulty" class="select-input" data-fc-difficulty>
               <option value="easy">${t('Easy')} · ${t('{n} questions', { n: 8 })}</option><option value="medium">${t('Medium')} · ${t('{n} questions', { n: 16 })}</option><option value="hard">${t('Hard')} · ${t('{n} questions', { n: 24 })}</option>
             </select>
           </section>
+          <section class="win-card" aria-labelledby="fc-ach">
+            ${cardTitle('trophy', t('Achievements'), 'fc-ach')}
+            <ul class="achievement-list fc-achievements" role="list" data-achievements></ul>
+          </section>
         </div>
-        <section class="card fc-card fc-categories" aria-label="${t('Learning games')}" data-fc-categories>
+        <div class="fc-categories" aria-label="${t('Learning games')}" data-fc-categories>
           <p class="muted">${t('Loading games…')}</p>
-        </section>
+        </div>
       </div>
       <div class="fc-game" data-fc-game hidden></div>
     </div>`,

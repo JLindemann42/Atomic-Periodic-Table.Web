@@ -32,7 +32,32 @@ const BOXES = [
   [40, 44, [['superlative_highest', _T('Which Is Highest?')], ['superlative_lowest', _T('Which Is Lowest?'), 1], ['superlative_advanced', _T('Advanced Extremes'), 1]]],
   [45, 49, [['isotope_stability', _T('Stable Isotopes')], ['isotope_half_life', _T('Half-Life'), 1], ['isotope_decay', _T('Decay Modes'), 1]]],
 ].map(([first, last, cats]) => ({ first, last, cats: cats.map(([key, label, pro]) => ({ key, label, pro: Boolean(pro) })) }));
-const EXAMS = [5, 15, 25, 35, 45].map((lvl) => ({ key: `exam_${lvl}`, unlock: lvl, label: T('Exam · Level {n}', { n: lvl }) }));
+// Exams, as the Android app (FlashcardCatalog.exams, exam_box.xml, ExamManager): one below the level box it unlocks
+// with, mixing every category up to and including that box. All are PRO+. Finishing one gives EXAM_XP on top of the
+// usual rewards and keeps the best share of correct answers; 60 % or more counts as passed.
+const EXAMS = [5, 15, 25, 35, 45].map((lvl) => ({ key: `exam_${lvl}`, unlock: lvl, label: T('Exam Test') }));
+const EXAM_PASS_PERCENT = 60;
+const EXAM_KEY = 'atomic.examScores';
+function examScores() {
+  try {
+    return JSON.parse(localStorage.getItem(EXAM_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+/** Only an improvement is stored, so a bad retake cannot undo a pass (ExamManager.recordResult). */
+function recordExam(key, correct, total) {
+  if (!total) return;
+  const scores = examScores();
+  const percent = Math.floor((correct * 100) / total);
+  if (percent > (scores[key] ?? -1)) {
+    scores[key] = percent;
+    try {
+      localStorage.setItem(EXAM_KEY, JSON.stringify(scores));
+    } catch {}
+  }
+}
+const examTopLevel = (exam) => Math.max(...BOXES.filter((b) => b.first <= exam.unlock).map((b) => b.last));
 const examCategories = (exam) => BOXES.filter((b) => b.first <= exam.unlock).flatMap((b) => b.cats);
 function examQuestionCount(exam, difficulty) {
   const baseCount = { medium: 20, hard: 30 }[difficulty] || 12;
@@ -243,14 +268,21 @@ function question(key) {
 export function buildQuestions(key, difficulty) {
   const exam = EXAMS.find((x) => x.key === key);
   const count = exam ? examQuestionCount(exam, difficulty) : { easy: 8, medium: 16, hard: 24 }[difficulty] || 8;
-  const cats = exam ? examCategories(exam).filter((c) => !c.pro || hasProPlus()).map((c) => c.key) : [key];
+  const pool = exam ? examCategories(exam).map((c) => c.key) : [key];
+  const shuffled = () => pool.map((k) => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(([, k]) => k);
+  let order = shuffled();
+  let next = 0;
   const out = [];
   for (let tries = 0; out.length < count && tries < count * 20; tries++) {
-    const k = pick(cats);
+    if (next >= order.length) {
+      order = shuffled();
+      next = 0;
+    }
+    const k = order[next++];
     const q = question(k);
     // A small pool may run out of new questions; then repeats are allowed.
     const repeat = q && out.some((o) => o.text === q.text && o.answer === q.answer);
-    if (q && q.options.length >= 2 && (!repeat || tries > count * 10)) out.push({ ...q, xp: exam ? EXAM_XP : XP[k] || 20 });
+    if (q && q.options.length >= 2 && (!repeat || tries > count * 10)) out.push({ ...q, xp: XP[k] || 20 });
   }
   return out;
 }
@@ -278,11 +310,28 @@ function renderStats() {
   $('[data-fc-level-progress]').style.width = `${Math.min(100, ((p.xp - start) / (next - start)) * 100)}%`;
   const max = maxLives();
   $('[data-fc-lives]').textContent = max === Infinity ? '∞' : p.lives;
-  $('[data-fc-lives-bar]').style.width = max === Infinity ? '100%' : `${(p.lives / max) * 100}%`;
+  $('[data-fc-ring]').style.setProperty('--p', max === Infinity ? 100 : (p.lives / max) * 100);
   const at = nextRefillAt(p);
   $('[data-fc-refill]').textContent = max === Infinity ? T('Unlimited') : !at ? T('Full!') : T('Next +5 in {time}', { time: new Date(Math.max(0, at - Date.now())).toISOString().slice(14, 19) });
   $('[data-fc-proplus]').hidden = hasProPlus();
   return { p, level };
+}
+
+const SPRITE = () => ($('svg use[href*="icons.svg"]')?.getAttribute('href') || '').replace(/#.*$/, '');
+const svg = (name, cls = 'icon') => `<svg class="${cls}" viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true"><use href="${SPRITE()}#${name}"/></svg>`;
+const node = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+};
+
+/** One card title as Windows draws it: accent icon, accent SemiBold text. */
+function cardTitle(iconName, text) {
+  const h = node('h2', 'win-card-title');
+  h.innerHTML = svg(iconName);
+  h.append(node('span', null, text));
+  return h;
 }
 
 function renderCategories() {
@@ -290,40 +339,48 @@ function renderCategories() {
   const box = $('[data-fc-categories]');
   box.replaceChildren();
   const plus = hasProPlus();
+  const scores = examScores();
   for (const b of BOXES) {
-    const sec = document.createElement('section');
-    sec.className = 'fc-box' + (level >= b.first ? '' : ' locked');
-    const h = document.createElement('h2');
-    h.className = 'tool-title';
-    h.textContent = T('Level {from}-{to}', { from: b.first, to: b.last });
-    if (level < b.first) h.append(Object.assign(document.createElement('span'), { className: 'muted small', textContent: ' · ' + T('unlocks at level {n}', { n: b.first }) }));
-    sec.append(h);
-    const grid = document.createElement('div');
-    grid.className = 'fc-cat-grid';
+    // A level box (Windows FlashCardsPage): lock or unlock icon and "Level 0 - 4", then one row per category.
+    const open = level >= b.first;
+    const sec = node('section', 'win-card fc-box' + (open ? '' : ' locked'));
+    sec.append(cardTitle(open ? 'unlock' : 'lock', T('Level {from} - {to}', { from: b.first, to: b.last })));
+    if (!open) sec.append(node('p', 'muted fc-unlocks', T('Reach level {n} to unlock', { n: b.first })));
     for (const c of b.cats) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'fc-cat';
-      btn.disabled = level < b.first || (c.pro && !plus);
-      btn.innerHTML = '<span class="fc-cat-name"></span>' + (c.pro ? '<span class="tier-badge tier-pro_plus">PRO+</span>' : '') + '<span class="fc-start"></span>';
-      btn.querySelector('.fc-start').textContent = T('Start Flashcard');
-      btn.querySelector('.fc-cat-name').textContent = T(c.label);
-      btn.addEventListener('click', () => startGame(c.key, T(c.label)));
-      grid.append(btn);
-    }
-    sec.append(grid);
-    const exam = EXAMS.find((e) => e.unlock === b.first);
-    if (exam) {
-      const eb = document.createElement('button');
-      eb.type = 'button';
-      eb.className = 'btn fc-exam';
-      eb.disabled = level < exam.unlock || !plus;
-      eb.innerHTML = '<span></span> <span class="tier-badge tier-pro_plus">PRO+</span>';
-      eb.firstChild.textContent = exam.label;
-      eb.addEventListener('click', () => startGame(exam.key, exam.label));
-      sec.append(eb);
+      const row = node('div', 'fc-row');
+      row.append(node('span', 'fc-cat-name', T(c.label)));
+      const right = node('span', 'fc-row-right');
+      if (c.pro) right.append(node('span', 'tier-badge tier-pro_plus', 'PRO+'));
+      const start = node('button', 'btn fc-start', T('Start Flashcard'));
+      start.type = 'button';
+      start.disabled = !open || (c.pro && !plus);
+      start.addEventListener('click', () => startGame(c.key, T(c.label)));
+      right.append(start);
+      row.append(right);
+      sec.append(row);
     }
     box.append(sec);
+
+    // The exam below the box it unlocks with (Android exam_box.xml).
+    const exam = EXAMS.find((e) => e.unlock === b.first);
+    if (!exam) continue;
+    const reached = level >= exam.unlock;
+    const card = node('section', 'win-card fc-exam' + (reached ? '' : ' locked'));
+    const head = node('div', 'fc-exam-head');
+    head.innerHTML = svg('trophy', 'icon fc-exam-icon');
+    const titles = node('div', 'fc-exam-titles');
+    titles.append(node('strong', 'fc-exam-title', T('Exam Test')), node('span', 'muted', T('Everything from level {from} to {to}, mixed together', { from: 0, to: examTopLevel(exam) })));
+    head.append(titles, node('span', 'tier-badge tier-pro_plus', 'PRO+'));
+    const startRow = node('button', 'fc-exam-start', !reached ? T('Reach level {n} to unlock', { n: exam.unlock }) : !plus ? T('Get PRO+ to take this exam') : T('Start exam'));
+    startRow.type = 'button';
+    startRow.disabled = !reached || !plus;
+    startRow.insertAdjacentHTML('beforeend', svg('chevron', 'icon fc-exam-chevron'));
+    startRow.addEventListener('click', () => startGame(exam.key, T('Exam Test')));
+    const best = scores[exam.key] ?? -1;
+    const score = node('p', 'muted small fc-exam-score',
+      best < 0 ? T('Not attempted yet') : best >= EXAM_PASS_PERCENT ? T('Passed · best score {n}%', { n: best }) : T('Best score: {n}%', { n: best }));
+    card.append(head, startRow, score);
+    box.append(card);
   }
 }
 
@@ -430,7 +487,10 @@ function startGame(key, label) {
     const allRight = completed && results.every((r) => r.correct);
     const baseXp = results.reduce((s, r) => s + r.gained, 0);
     const bonus = (completed ? 25 : 0) + (allRight ? 25 : 0);
-    const xp = baseXp + bonus;
+    const isExam = EXAMS.some((e) => e.key === key);
+    const examXp = completed && isExam ? Math.round(EXAM_XP * mult) : 0;
+    if (completed && isExam) recordExam(key, results.filter((r) => r.correct).length, questions.length);
+    const xp = baseXp + bonus + examXp;
     p = loadProgress();
     p.xp += xp;
     p.games += 1;
@@ -440,7 +500,7 @@ function startGame(key, label) {
     game.innerHTML = `<section class="card fc-result">
       <h2>${esc(T('Total XP'))}: ${xp}</h2>
       <p class="fc-breakdown">${esc(T('Correct answers'))}: ${results.filter((r) => r.correct).length}/${results.length}<br>${esc(T('Base XP'))}: ${baseXp}<br>
-      ${esc(T('Bonus for completion'))}: ${completed ? 25 : 0}<br>${esc(T('Bonus for all correct'))}: ${allRight ? 25 : 0}</p>
+      ${esc(T('Bonus for completion'))}: ${completed ? 25 : 0}<br>${esc(T('Bonus for all correct'))}: ${allRight ? 25 : 0}${examXp ? `<br>${esc(T('Exam completed: +{n} XP', { n: examXp }))}` : ''}</p>
       <ul class="fc-results" role="list"></ul>
       <button class="btn btn-accent" type="button" data-close>${esc(T('Close'))}</button></section>`;
     const list = $('.fc-results', game);
