@@ -5,7 +5,7 @@ import {
   molarMass, formulaHtml, fmt5, balance, balancedText, UNITS, convertUnit, gfmt,
   GAS_UNITS, toAtm, fromAtm, toLitres, fromLitres, toKelvin, fromKelvin, solveIdealGas,
 } from './chem.js';
-import { hasAnyPro, onAccount, liveFavorites, addFavorite, removeFavorite, onFavoritesChanged } from './state.js';
+import { hasAnyPro, onAccount, liveFavorites, addFavorite, removeFavorite, onFavoritesChanged, recordActivity } from './state.js';
 import { unitConversionKey, parseUnitConversionKey } from './sync.js';
 import { T, BASE, DATA, num, trName } from './i18n.js';
 
@@ -151,6 +151,9 @@ async function calculator() {
     }
   }
   input.addEventListener('input', run);
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && last) recordActivity('calculation');
+  });
   favoritesCard('compounds', {
     render: (it) => ({ title: formulaHtml(it.key), detail: `${fmt5(Number(it.value))} (g/mol)` }),
     onPick: (it) => {
@@ -332,6 +335,9 @@ function idealGas() {
     result.textContent = `${converted.toFixed(4)} ${unit}`;
   }
   solve.addEventListener('change', apply);
+  addEventListener('pagehide', () => {
+    if (!result.textContent.startsWith('---')) recordActivity('calculation');
+  });
   Object.values(inputs).forEach((i) => i.addEventListener('input', run));
   Object.values(units).forEach((s) => s.addEventListener('change', run));
   apply();

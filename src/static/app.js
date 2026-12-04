@@ -161,6 +161,7 @@
       else if (ev.key === 'ArrowUp') { ev.preventDefault(); highlight(active - 1); }
     });
     form.addEventListener('submit', function (ev) {
+      if (input.value.trim()) document.dispatchEvent(new CustomEvent('atomic:activity', { detail: 'search' })); // a submitted search, as Windows counts them
       if (!index) return; // no JS index yet: the form opens the Search page
       if (ev.submitter && ev.submitter.classList.contains('search-btn')) return; // the search button: all results, on the Search page
       var items = $$('li[role="option"] a', list);
@@ -228,6 +229,7 @@
   }
 
   function randomElement() {
+    document.dispatchEvent(new CustomEvent('atomic:activity', { detail: 'randomElement' })); // achievement "Element of Surprise!"
     var tiles = $$('a.tile');
     if (tiles.length) { location.href = tiles[Math.floor(Math.random() * tiles.length)].href; return; }
     loadIndex().then(function (d) { location.href = d[Math.floor(Math.random() * d.length)][3]; });

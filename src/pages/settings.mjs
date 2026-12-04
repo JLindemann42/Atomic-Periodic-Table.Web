@@ -1,7 +1,7 @@
 // Settings, laid out like the Windows app's SettingsPage (a card per setting: title and description on the left,
 // the control on the right) and holding every setting of the Windows and Android apps that has a meaning on the web:
-//   Windows: User Page, App theme, Default temperature unit, Language, Usage Analytics, About (Android, GitHub).
-//   Android: Favorite bar, Detail Card Order, Table Units, Offline Mode, Auto-hide bottom bar (here: the navigation
+//   Windows: User Page, App theme, Default temperature unit, Language, About (Android, GitHub).
+//   Android: Favorite bar, Detail Card Order, Table Units, Auto-hide bottom bar (here: the navigation
 //            pane), Clear Cache, Report Issue, Licenses, Credits, Sources, Info, Get Desktop App, Experimental
 //            (zoom in tables).
 // Settings are kept on this device (localStorage "atomic.*"), as in the apps, where they don't sync either.
@@ -58,7 +58,6 @@ export function settingsPage(site) {
         html`<select class="select-input" data-language aria-label="${t('Language')}">
           <option value="system">${t('Use system setting')}</option>
           ${site.languages.map((l) => html`<option value="${l.code}" lang="${l.code}">${l.name}</option>`)}</select>`)}
-      ${setting(t('Usage Analytics'), t('The website collects no usage data, so there is nothing to turn off'), html`<span class="muted">${t('Off')}</span>`)}
 
       <h2 class="settings-header">${t('Personalization')}</h2>
       ${setting(t('Favorite Bar'), t('Personalise the favorite bar shown at the top of each element page'), html`<a class="btn" href="${site.href('settings/favorite-bar/')}">${t('Customize')}</a>`,
@@ -74,7 +73,6 @@ export function settingsPage(site) {
         select('pane', t('Navigation Pane'), [['expanded', t('Expanded')], ['compact', t('Compact')]]))}
 
       <h2 class="settings-header">${t('Advanced')}</h2>
-      ${setting(t('Offline Mode'), t('Disables loading of images: element photos, emission spectra and shell models'), toggle(t, 'offline', t('Offline Mode')))}
       ${setting(t('Enable Zoom in Tables'), t('Zoom the periodic table and the Nuclide Table with Ctrl + mouse wheel or a pinch, as in the Windows app'), toggle(t, 'tableZoom', t('Enable Zoom in Tables')))}
       ${setting(t('Clear Data'), t('Remove everything this website saved on this device: settings, notes, favorites and flashcard progress. Synced data stays in your account.'),
         html`<button class="btn" type="button" data-action="clear-data">${t('Clear')}</button>`)}

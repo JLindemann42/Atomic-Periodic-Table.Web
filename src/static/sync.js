@@ -124,7 +124,7 @@ export const ACHIEVEMENTS = [
 ].map(([id, title, description, max]) => ({ id, title, description, max }));
 
 /** Every achievement with its synced progress, most complete first (as the Android list sorts). */
-export function achievementsWithProgress(userDoc) {
+export function achievementsWithProgress(userDoc, local = null) {
   const synced = new Map();
   for (const a of Array.isArray(userDoc?.achievements) ? userDoc.achievements : []) {
     const id = Number(a?.id);
@@ -133,7 +133,7 @@ export function achievementsWithProgress(userDoc) {
   const list = ACHIEVEMENTS.map((a) => {
     const s = synced.get(a.id);
     const max = Number(s?.maxProgress) || a.max;
-    return { ...a, max, progress: Math.min(Number(s?.progress) || 0, max) };
+    return { ...a, max, progress: Math.min(Math.max(Number(s?.progress) || 0, Number(local?.achievements?.[a.id]) || 0), max) };
   });
   // Achievements another build added that this list doesn't know yet, by the title they were synced with.
   for (const [id, s] of synced) {
@@ -143,6 +143,112 @@ export function achievementsWithProgress(userDoc) {
     }
   }
   return list.sort((x, y) => y.progress / y.max - x.progress / x.max);
+}
+
+// ---------- Activity: achievements, usage statistics and the streak (Windows AchievementStore, StreakMath) ----------
+//
+// Kept on the device as { achievements: { id: progress }, statistics: { "1": n, "2": n, "3": n }, streak, best,
+// lastPlay: "yyyy-MM-dd" } and merged with users/{uid} as the apps do (ProgressMerge): the larger progress, statistic
+// and streak win, and the later play day. Achievement ids another build added are carried through untouched.
+
+/** Which achievements a trigger advances (Atomic.Core Achievements.cs), and the statistic it counts. */
+export const ACHIEVEMENT_TRIGGERS = {
+  elementOpened: { ids: [1, 2, 3, 4], statistic: '1' },
+  tableOpened: { ids: [5] },
+  dictionaryOpened: { ids: [6] },
+  randomElement: { ids: [7] },
+  search: { ids: [8], statistic: '3' },
+  calculation: { ids: [], statistic: '2' },
+  gamePlayed: { ids: [101002, 101003, 101004] },
+  perfectGame: { ids: [101001] },
+};
+export const emptyActivity = () => ({ achievements: {}, statistics: {}, streak: 0, best: 0, lastPlay: null });
+
+/** AchievementStore.Record: each achievement of the trigger moves up to its goal; the statistic just counts. */
+export function recordInto(activity, trigger, amount = 1) {
+  const t = ACHIEVEMENT_TRIGGERS[trigger];
+  const a = { ...emptyActivity(), ...activity, achievements: { ...(activity?.achievements || {}) }, statistics: { ...(activity?.statistics || {}) } };
+  if (!t || !(amount > 0)) return a;
+  for (const id of t.ids) {
+    const goal = ACHIEVEMENTS.find((x) => x.id === id)?.max ?? Infinity;
+    a.achievements[id] = Math.min((a.achievements[id] || 0) + amount, goal);
+  }
+  if (t.statistic) a.statistics[t.statistic] = (a.statistics[t.statistic] || 0) + amount;
+  return a;
+}
+
+export const dayOf = (date) => {
+  const d = new Date(date);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const parseDay = (day) => (typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? new Date(day + 'T00:00:00') : null);
+const daysBetween = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
+
+/** StreakMath.Record: a game finished today; the streak grows when the last one was yesterday, else starts over. */
+export function recordPlayInto(activity, today = new Date()) {
+  const a = { ...emptyActivity(), ...activity };
+  const key = dayOf(today);
+  if (a.lastPlay === key) return a;
+  const last = parseDay(a.lastPlay);
+  const streak = last && daysBetween(last, today) === 1 ? (a.streak || 0) + 1 : 1;
+  return { ...a, streak, best: Math.max(a.best || 0, streak), lastPlay: key };
+}
+
+/** StreakMath.CurrentStreak: the stored streak still counts today and the day after the last play. */
+export function currentStreak(streak, lastPlay, today = new Date()) {
+  const last = parseDay(lastPlay);
+  if (!(streak > 0) || !last) return 0;
+  const days = daysBetween(last, today);
+  return days === 0 || days === 1 ? streak : 0;
+}
+
+const laterDay = (a, b) => (!parseDay(a) ? b : !parseDay(b) ? a : a > b ? a : b);
+
+/**
+ * ProgressMerge for the activity: this device's and the account's, merged. Returns the merged local activity and the
+ * account fields to write (achievements in the apps' array form, statistics, streak, streakLastPlay), with write = true
+ * when the account is behind.
+ */
+export function mergeActivity(local, doc) {
+  const l = { ...emptyActivity(), ...local };
+  const cloudList = Array.isArray(doc?.achievements) ? doc.achievements.filter((x) => x && Number.isFinite(Number(x.id))) : [];
+  const cloudStats = doc?.statistics && typeof doc.statistics === 'object' ? doc.statistics : {};
+  let write = false;
+  const achievements = { ...l.achievements };
+  const list = [];
+  const seen = new Set();
+  for (const c of cloudList) {
+    const id = Number(c.id);
+    seen.add(id);
+    const mine = Number(l.achievements[id]) || 0;
+    const theirs = Number(c.progress) || 0;
+    const known = ACHIEVEMENTS.find((x) => x.id === id);
+    if (mine > theirs) write = true;
+    achievements[id] = Math.max(mine, theirs);
+    list.push({ ...c, id, progress: Math.max(mine, theirs), maxProgress: Math.max(Number(c.maxProgress) || 0, known?.max || 0), title: c.title || known?.title || '' });
+  }
+  for (const a of ACHIEVEMENTS) {
+    if (seen.has(a.id)) continue;
+    const mine = Number(l.achievements[a.id]) || 0;
+    if (mine > 0) write = true;
+    list.push({ id: a.id, title: a.title, progress: mine, maxProgress: a.max });
+  }
+  const statistics = {};
+  for (const k of new Set([...Object.keys(cloudStats), ...Object.keys(l.statistics)])) {
+    const mine = Number(l.statistics[k]) || 0;
+    const theirs = Number(cloudStats[k]) || 0;
+    if (mine > theirs) write = true;
+    statistics[k] = Math.max(mine, theirs);
+  }
+  const cloudStreak = Number(doc?.streak) || 0;
+  const streak = Math.max(l.streak || 0, cloudStreak);
+  const lastPlay = laterDay(l.lastPlay, doc?.streakLastPlay || null);
+  if (streak > cloudStreak || (lastPlay && lastPlay !== (doc?.streakLastPlay || null))) write = true;
+  return {
+    local: { achievements, statistics, streak, best: Math.max(l.best || 0, streak), lastPlay },
+    fields: { achievements: list, statistics, streak, streakLastPlay: lastPlay },
+    write,
+  };
 }
 
 // ---------- Notes (port of NotesCodec.kt / NotesCodec.cs) ----------

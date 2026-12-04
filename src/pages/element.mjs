@@ -118,7 +118,8 @@ function sections(el, site) {
         [t('Ion Charge'), e.element_ion_charge],
         el.ionizationEnergies.length
           ? H(html`<div data-row="ion"><dt>${t('Ionization Energies')}</dt><dd><details class="subtable"><summary>${t('Ionization Energies')} (${el.ionizationEnergies.length})</summary>
-            <ol class="ion-list">${el.ionizationEnergies.map((v) => html`<li>${value(v)}</li>`)}</ol></details></dd></div>`)
+            <ol class="ion-list">${el.ionizationEnergies.map((v) => html`<li>${value(v)}</li>`)}</ol></details>
+            <a class="btn btn-small ion-link" href="${site.href(`tables/ionization-energies/${el.slug}/`)}">${t('Ionization Energies')} ›</a></dd></div>`)
           : [t('Ionization Energies'), undefined],
         [t('Atomic Radius (Empirical)'), e.element_atomic_radius_e],
         [t('Atomic Radius (Calculated)'), e.element_atomic_radius],

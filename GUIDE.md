@@ -64,7 +64,7 @@ an internet connection (or see "Work offline" below).
 | An element page (sections, rows, labels, order) | `src/pages/element.mjs` |
 | The list of pages, "Coming soon" pages | `src/pages/index.mjs` (there is no element list: the table and search lead to the elements, as in the Windows app; /elements/ redirects to the table) |
 | The Settings page (every setting, its text and order) | `src/pages/settings.mjs`; the page's behaviour in `src/static/settings.js` |
-| What the settings do on other pages (language, card order, zoom) | `src/static/app.js`, section *Settings*; theme, unit and Offline Mode are applied by the script in `<head>` in `src/layout.mjs` |
+| What the settings do on other pages (language, card order, zoom) | `src/static/app.js`, section *Settings*; theme and unit are applied by the script in `<head>` in `src/layout.mjs` |
 | Languages offered (Settings → Language) | `languages` in `site.config.mjs` |
 | The navigation pane (items, order, icons, hide/show) | `src/nav.mjs` |
 | The title bar, `<head>` tags, page frame shared by all pages | `src/layout.mjs` |
@@ -250,11 +250,9 @@ the Windows Settings page. They are saved in the browser (`localStorage`, keys `
 | App theme | Both | System, light or dark |
 | Default temperature unit | Both ("Table Units" on Android) | Display modes on the table, and which unit is shown first on element pages |
 | Language | Both | "Use system setting" (the browser's language, the default) or a chosen language. The same pages are shown in that language, from its language pack. |
-| Usage Analytics | Both | Shown as Off: the website collects no usage data |
 | Favorite Bar | Android | The same dialog as on element pages; syncs for PRO |
 | Detail Card Order | Android | Order of the cards on element pages. The default follows the apps: Windows' cards with Grid before Hazard as on Android. Cards fill two columns left to right in that order |
 | Navigation Pane | Android's "Auto-hide bottom bar", as the web has a pane instead | Expanded or compact |
-| Offline Mode | Android | Blocks external images (element photos, spectra, shell models) |
 | Enable Zoom in Tables | Android Experimental, Windows | On by default, like the Windows app: Ctrl + mouse wheel, touchpad or touch pinch, around the pointer. Periodic table 50–300 %, Nuclide Table 10–500 % and drag to move |
 | Clear Data | Android "Clear Cache" | Removes everything the site saved in this browser; synced data stays in the account |
 | Report Issue, Android/Desktop app, GitHub, Credits, Sources, Licenses, app info | Both | Links and information |
@@ -336,6 +334,7 @@ a Web row once they read it. The key alone unlocks nothing; only the server leas
 | Favorite bar | `favoriteBar` = `{ keys: [...], updatedAt }` | **Read and written.** The bar above each element's Overview; the pencil picks properties. Saved on the device for everyone, synced with Web PRO, Web PRO+ or PRO+ Ultimate. The whole list syncs, newest edit wins. Keys are the Windows app's (`ElementAtomicWeight`, `Phase`, …); the field is new, so the apps need to read and write it to share the bar. |
 | Element notes | `notes` | **Read and written.** The Notes button on every element page; saved on the device for everyone, synced with Web PRO, Web PRO+ or PRO+ Ultimate. Same format and merge as the apps (per element, the longer note wins). |
 | Progress (XP, level, streak, statistics, achievements) | `xp`, `level`, … | Shown on the user page and Flashcards. **XP and level are written** for PRO users: XP earned in Flashcards since the last sync is *added* to the account's XP, so XP earned in the apps meanwhile is kept; the level follows the apps' XP table and never goes down. |
+| Activity (achievements, usage statistics, streak) | `achievements[]`, `statistics{}`, `streak`, `streakLastPlay` | **Recorded on the web and synced for PRO users**, as the Windows app does (AchievementStore, StreakMath): element, table and dictionary visits, the random element, submitted searches, calculations (calculator Enter, ideal gas with a result), finished games and perfect games; a finished game counts the day for the streak. Kept on the device in `atomic.activity`; merged with the account by the larger value (later day for the streak), keeping achievement ids from other builds. Code: `recordActivity` in `src/static/state.js`, `mergeActivity` in `src/static/sync.js`. |
 | Study coach cards | `study.cards` | Not on the website yet (left untouched) |
 | Saved compounds, equations, gas results, unit conversions | `favorites.compounds`, `.equations`, `.idealGas`, `.unitConversions` | **Read and written** by the tools' Favorites cards, for PRO users. Same format as the apps' `FavoritesDocument`: per item the newer `updatedAt` wins, removals are kept 180 days so they reach other devices, at most 200 per kind, unknown fields are kept. Only kinds that changed are written. |
 | Chat history | `chats` | Not on the website yet (left untouched) |

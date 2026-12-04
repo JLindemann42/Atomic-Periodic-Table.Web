@@ -653,8 +653,10 @@ code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-siz
 .element-actions .has-note { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
 
 .favorite-bar { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 14px; margin-bottom: 12px; }
-.fav-items { list-style: none; margin: 0; padding: 8px 0; display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; white-space: nowrap; }
-.fav-item { display: inline-flex; align-items: baseline; }
+.fav-items { list-style: none; margin: 0; padding: 8px 0; display: flex; align-items: center; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; white-space: nowrap; }
+.fav-item { display: inline-flex; align-items: baseline; line-height: 20px; }
+/* Superscripts and subscripts (g/cm³, H₂O) must not make their line taller than its neighbours. */
+sup, sub { line-height: 0; }
 .fav-item + .fav-item::before { content: ""; align-self: stretch; width: 1px; margin: 0 10px; background: var(--card-stroke-strong); }
 .fav-label { font-weight: 600; margin-right: 4px; }
 .fav-value .pro-lock { font-size: 14px; }
@@ -1054,8 +1056,6 @@ label.win-card-title { cursor: default; }
 :root[data-unit="celsius"] .t-celsius, :root[data-unit="kelvin"] .t-kelvin, :root[data-unit="fahrenheit"] .t-fahrenheit { order: -1; color: var(--text); font-weight: 600; }
 :root:not([data-unit]) .t-celsius { order: -1; color: var(--text); font-weight: 600; }
 
-/* Offline Mode: no external images, and no empty frames where they were */
-:root[data-offline] .overview-img, :root[data-offline] .spectrum-row, :root[data-offline] .shell-model, :root[data-offline] .avatar img { display: none; }
 
 /* Zoom in Tables (Ctrl + wheel / pinch, see app.js): the browser leaves pinches inside the table to the page */
 .table-scroller.zoomable, .nuc-scroll { touch-action: pan-x pan-y; }
@@ -1136,3 +1136,4 @@ button.list-row { width: 100%; font: inherit; color: var(--text); text-align: le
 .comparing .element-actions { display: none !important; }
 .comparing .overview-top { grid-template-columns: 1fr; gap: 12px; }
 .comparing .overview .description { max-height: none; overflow: visible; }
+.ion-link { margin-top: 6px; }

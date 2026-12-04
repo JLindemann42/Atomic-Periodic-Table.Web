@@ -1,6 +1,8 @@
 // Shared state between account.js (sign-in, plans, sync) and the tools: the current plan, saved favorites and
 // flashcard progress. Everything here is local to this device; account.js merges it with the account.
 
+import { emptyActivity, recordInto, recordPlayInto } from './sync.js';
+
 const read = (k, d) => {
   try {
     const v = JSON.parse(localStorage.getItem(k));
@@ -66,6 +68,22 @@ export const onFavoritesChanged = (cb) => {
   document.addEventListener('atomic:favorites-local', cb);
   document.addEventListener('atomic:favorites-synced', cb);
 };
+
+// ---------- Activity (achievements, statistics, streak) ----------
+// What this device did, recorded as the Windows app records it (AchievementStore.Record, ProgressStore.RecordPlay).
+// account.js shows it with the account's and syncs it for PRO users.
+
+const ACTIVITY_KEY = 'atomic.activity';
+export const loadActivity = () => ({ ...emptyActivity(), ...read(ACTIVITY_KEY, {}) });
+function saveActivity(a) {
+  write(ACTIVITY_KEY, a);
+  document.dispatchEvent(new CustomEvent('atomic:progress-local'));
+}
+/** Records one use: elementOpened, tableOpened, dictionaryOpened, randomElement, search, calculation, gamePlayed, perfectGame. */
+export const recordActivity = (trigger, amount = 1) => saveActivity(recordInto(loadActivity(), trigger, amount));
+/** A finished game: the day counts for the streak. */
+export const recordPlay = () => saveActivity(recordPlayInto(loadActivity()));
+export const replaceActivity = (a) => write(ACTIVITY_KEY, a);
 
 // ---------- Flashcard progress ----------
 // { xp, games, lives, lastRefill (ms), lastQuizXp }

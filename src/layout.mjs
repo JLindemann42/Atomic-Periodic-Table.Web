@@ -91,12 +91,6 @@ ${page.alternateJson ? `<link rel="alternate" type="application/json" href="${es
       // The plan of the last signed-in account, so PRO tags are hidden from the first paint (account.js confirms it).
       var ac = JSON.parse(localStorage.getItem('atomic.account') || 'null');
       d.proRank = String({ pro: 1, pro_plus: 2, pro_plus_ultimate: 3 }[ac && ac.plan] || 0);
-      // Offline Mode (Android: "Disables loading of images"): a policy that only allows this site's own images,
-      // written while the head is parsed so it applies before any image starts loading.
-      if (localStorage.getItem('atomic.offline') === '1') {
-        d.offline = '1';
-        document.write('<meta http-equiv="Content-Security-Policy" content="img-src \\'self\\' data:">');
-      }
     } catch (e) {}
   })();
 </script>

@@ -5,7 +5,7 @@
 // PRO: PRO+ games and unlimited lives need PRO+ (Web PRO+ or PRO+ Ultimate); Web PRO gets 60 lives, free 30.
 // Exams are PRO+ games too, as in the catalog. Progress (XP, games) is kept on this device and merged with the
 // account's xp by account.js for PRO users, as the apps sync progress.
-import { hasAnyPro, hasProPlus, onAccount, loadProgress, saveProgress } from './state.js';
+import { hasAnyPro, hasProPlus, onAccount, loadProgress, saveProgress, recordActivity, recordPlay } from './state.js';
 import { xpForLevel, levelForXp } from './sync.js';
 import { T, DATA, trName, trValue } from './i18n.js';
 
@@ -496,6 +496,10 @@ function startGame(key, label) {
     p.games += 1;
     p.lastQuizXp = xp;
     saveProgress(p);
+    // As LearningGamesPage.FinishWithResults: the day counts for the streak, and the game for the achievements.
+    recordPlay();
+    recordActivity('gamePlayed');
+    if (allRight) recordActivity('perfectGame');
     const esc = (v) => String(v).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
     game.innerHTML = `<section class="card fc-result">
       <h2>${esc(T('Total XP'))}: ${xp}</h2>

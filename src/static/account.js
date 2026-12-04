@@ -14,10 +14,10 @@ import {
   membership, licenceLabel, achievementsWithProgress, summarize,
   mergeNotes, parseNotes, formatNotes, sanitizeNote, FIELDS, levelForXp, tierName,
   normalizeFavoriteBar, mergeFavoriteBar,
-  FAVORITE_KINDS, readFavorites, writeFavorites, mergeFavorites, favoritesDiffer, mergeXp,
+  FAVORITE_KINDS, readFavorites, writeFavorites, mergeFavorites, favoritesDiffer, mergeXp, mergeActivity, currentStreak,
 } from './sync.js';
 import { T, BASE, translateNode } from './i18n.js';
-import { publishAccount, loadFavorites, saveAllFavorites, loadProgress } from './state.js';
+import { publishAccount, loadFavorites, saveAllFavorites, loadProgress, loadActivity, recordActivity, replaceActivity } from './state.js';
 
 const cfgEl = document.getElementById('atomic-config');
 const cfg = cfgEl ? JSON.parse(cfgEl.textContent) : {};
@@ -346,6 +346,7 @@ async function syncAccount() {
       // Flashcard XP earned here since the last sync is added to the account's.
       const progress = loadProgress();
       const xp = mergeXp(progress, fresh && fresh.xp, fresh && fresh.level);
+      const activity = mergeActivity(loadActivity(), fresh);
 
       const write = {};
       if (notes !== cloudNotes) write[FIELDS.notes] = notes;
@@ -357,6 +358,7 @@ async function syncAccount() {
         write.xp = xp.xp;
         write.level = xp.level;
       }
+      if (activity.write) Object.assign(write, activity.fields);
       if (Object.keys(write).length) {
         write[FIELDS.lastUpdated] = fb.fs.serverTimestamp();
         await fb.fs.setDoc(fb.fs.doc(fb.db, 'users', uid), write, { merge: true });
@@ -366,8 +368,9 @@ async function syncAccount() {
       saveAllFavorites(saved);
       document.dispatchEvent(new CustomEvent('atomic:favorites-synced'));
       store.set(PROGRESS_KEY, { ...loadProgress(), xp: xp.xp + Math.max(0, loadProgress().xp - progress.xp), syncedXp: xp.xp });
+      replaceActivity(activity.local);
       document.dispatchEvent(new CustomEvent('atomic:progress-synced'));
-      current.userDoc = { ...(fresh || {}), [FIELDS.notes]: notes, ...(fav ? { [FIELDS.favoriteBar]: fav } : {}) };
+      current.userDoc = { ...(fresh || {}), ...activity.fields, [FIELDS.notes]: notes, ...(fav ? { [FIELDS.favoriteBar]: fav } : {}) };
       showNote();
       renderFavoriteBar();
       noteStatusIdle();
@@ -411,7 +414,9 @@ document.addEventListener('atomic:progress-local', scheduleSync);
 
 // ---------- Rendering ----------
 
+let lastState = 'loading';
 function render(state) {
+  lastState = state;
   const signed = state === 'signed-in' ? current : null;
   const t = tierInfo(signed ? signed.m.plan : 'free');
   publishAccount({ signedIn: Boolean(signed), plan: t.id });
@@ -555,17 +560,19 @@ function renderAccount(state, signed) {
   // count too, the way the flashcards page shows them.
   const s = summarize(signed ? signed.userDoc || null : null);
   const local = loadProgress();
+  const act = loadActivity();
+  const doc = signed ? signed.userDoc || null : null;
   const xp = Math.max(s.progress.xp || 0, local.xp || 0);
   const tiles = $('[data-stat-tiles]', accountEl);
   tiles.replaceChildren();
   for (const [label, value] of [
-    [T('Elements opened'), s.progress.elementsOpened],
-    [T('Calculations'), s.progress.calculations],
-    [T('Searches'), s.progress.searches],
+    [T('Elements opened'), Math.max(s.progress.elementsOpened, act.statistics['1'] || 0)],
+    [T('Calculations'), Math.max(s.progress.calculations, act.statistics['2'] || 0)],
+    [T('Searches'), Math.max(s.progress.searches, act.statistics['3'] || 0)],
     [T('Level'), Math.max(s.progress.level || 1, levelForXp(xp))],
     [T('Total XP'), xp],
     [T('Games'), local.games || 0],
-    [T('Streak:').replace(/[:：\s]+$/, ''), s.progress.streak || 0],
+    [T('Streak:').replace(/[:：\s]+$/, ''), currentStreak(Math.max(s.progress.streak || 0, act.streak || 0), [doc?.streakLastPlay, act.lastPlay].filter(Boolean).sort().pop())],
   ]) {
     const tile = el('div', 'stat-tile');
     tile.append(el('strong', null, Number(value || 0).toLocaleString(document.documentElement.lang || 'en')), el('span', null, label));
@@ -582,7 +589,7 @@ function renderAccount(state, signed) {
 /** Achievements, most complete first: on the user page and the flashcards page (Windows shows them on both). */
 function renderAchievements(list, signed) {
   list.replaceChildren();
-  for (const ach of achievementsWithProgress(signed ? signed.userDoc || null : null)) {
+  for (const ach of achievementsWithProgress(signed ? signed.userDoc || null : null, loadActivity())) {
     // Windows: a trophy, or a check mark once completed; header, description, progress bar and "n / goal".
     const done = ach.progress >= ach.max;
     const li = el('li', done ? 'done' : '');
@@ -767,6 +774,22 @@ document.addEventListener('click', async (ev) => {
 });
 
 // ---------- Start ----------
+
+// ---------- Activity (Windows AchievementStore.Record) ----------
+{
+  const path = location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : '';
+  if (/^elements\/[^/]+\/$/.test(path)) recordActivity('elementOpened');
+  else if (path === 'dictionary/') recordActivity('dictionaryOpened');
+  else if (/^tables\/[^/]+\/$/.test(path)) recordActivity('tableOpened');
+}
+// app.js is not a module: it asks for the random element and search records with an event.
+document.addEventListener('atomic:activity', (ev) => ev.detail && recordActivity(ev.detail));
+document.addEventListener('atomic:progress-local', () => {
+  if (lastState === 'loading') return;
+  const signed = lastState === 'signed-in' ? current : null;
+  if (accountEl) renderAccount(lastState, signed);
+  $$('[data-achievements]').forEach((list) => renderAchievements(list, signed));
+});
 
 const cached = store.get(ACCOUNT_KEY);
 if (cached) renderNav({ name: cached.name, photo: cached.photo }); // instant; confirmed by Firebase below

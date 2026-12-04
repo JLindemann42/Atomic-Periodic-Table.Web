@@ -22,14 +22,13 @@ const set = (k, v) => {
   } catch {}
 };
 
-const DEFAULTS = { theme: 'system', unit: 'celsius', pane: 'expanded', offline: '0', tableZoom: '1' };
+const DEFAULTS = { theme: 'system', unit: 'celsius', pane: 'expanded', tableZoom: '1' };
 
 /** What changing a setting does right away on this page (the rest applies on the next page load). */
 const APPLY = {
   theme: (v) => (v === 'system' ? delete root.dataset.theme : (root.dataset.theme = v)),
   unit: (v) => (root.dataset.unit = v),
   pane: (v) => (v === 'compact' ? (root.dataset.pane = 'compact') : delete root.dataset.pane),
-  offline: (v) => (v === '1' ? (root.dataset.offline = '1') : delete root.dataset.offline),
 };
 
 for (const control of $$('[data-setting]')) {

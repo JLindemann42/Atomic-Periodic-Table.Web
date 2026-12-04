@@ -2,6 +2,7 @@
 // them by element number, electronegativity or name (remembered, as Android's SearchPreferences). In the
 // electronegativity order the badges are tinted by the value, as Android's ElementAdapter does.
 import { T, trName, LANG } from './i18n.js';
+import { recordActivity } from './state.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -67,6 +68,7 @@ if (input && list) {
   input.addEventListener('input', apply);
   input.addEventListener('keydown', (ev) => {
     if (ev.key !== 'Enter') return;
+    if (input.value.trim()) recordActivity('search');
     const first = rows.find((r) => !r.hidden && list.contains(r) && r === list.querySelector('.element-row:not([hidden])'));
     if (first) location.href = first.href;
   });
