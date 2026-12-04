@@ -45,11 +45,7 @@ export function tableBody(site, elements) {
   </div>
   <ul class="legend" role="list" aria-label="${t('Element groups')}">
     ${categories.map((c) => html`<li class="cat-${c.key}"><span class="swatch"></span>${t(c.label)}</li>`)}
-  </ul>
-  <section class="intro">
-    <h2>${t('About this periodic table')}</h2>
-    <p><span>${t(site.config.description)}</span> <span>${t('Select any element to open its page, or use Display Modes to compare atomic weight, boiling and melting points, electronegativity, phase and year of discovery across the whole table.')}</span></p>
-  </section>`;
+  </ul>`;
 }
 
 function tile(site, el) {

@@ -78,7 +78,7 @@ an internet connection (or see "Work offline" below).
 | Chemistry maths: molar mass, balancing, units, ideal gas | `src/static/chem.js` |
 | Flashcard games, levels, lives, XP | `src/static/flashcards.js` (catalog at the top), XP table in `src/static/sync.js` |
 | Plans: names, prices, feature lists, purchase links | `src/tiers.mjs` |
-| The PRO page | `src/pages/pro.mjs` |
+| The PRO page, laid out as the Windows app's ProPage.xaml (Free, PRO with the animated gradient border, PRO+; Ultimate full width; Compare features by versions). Plan texts and the comparison rows are in `src/tiers.mjs` | `src/pages/pro.mjs` |
 | The user page (laid out like Android's) | `src/pages/account.mjs` |
 | Sign-in, plan lookup, unlocking PRO values | `src/static/account.js` |
 | Favorite bar: which properties can be pinned, defaults | `src/favorites.mjs` |
@@ -361,7 +361,7 @@ server-owned in the planned rules, so only you, in the console, can do this.
 
 ### Opening purchases on the website
 
-The PRO page's purchase boxes stay greyed out until a plan has a `checkoutUrl` in `src/tiers.mjs`. A website
+The PRO page's purchase buttons say Coming soon until a plan has a `checkoutUrl` in `src/tiers.mjs`. A website
 purchase should be recorded the way the apps' Ultimate will be: by a Cloud Function that verifies the payment
 and writes a lease to `entitlements/{uid}.web` (`{ active, tier, source, verifiedAt, expiresAt }`). The
 website already reads that lease and shows it as Web PRO / Web PRO+. Checkout requires sign-in and passes the account ID as
