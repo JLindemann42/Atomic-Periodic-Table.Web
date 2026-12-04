@@ -1035,3 +1035,39 @@ html.i18n-pending .shell, html.i18n-pending .titlebar { visibility: hidden; }
 /* Page content centred, at most 1800 px wide, as the Windows app's pages (MaxWidth 1800, HorizontalAlignment Center) */
 .content-inner { max-width: 1800px; margin-inline: auto; }
 .fc-game { margin-inline: auto; }
+
+/* ---------- Search page (Android search_layout): element rows, sort menu ---------- */
+.search-toolbar .search-page-input { flex: 1 1 320px; max-width: 520px; }
+.element-row .row-badge[class*="cat-"] { background: color-mix(in srgb, var(--cat) 55%, var(--card-solid)); color: var(--text); }
+.element-row .row-badge.en-tint { color: #1a1a1a; }
+.element-row .row-right { font-variant-numeric: tabular-nums; color: var(--text-2); }
+.search-empty { text-align: center; margin-top: 24px; }
+.search-empty h2 { margin: 0 0 4px; }
+button.list-row { width: 100%; font: inherit; color: var(--text); text-align: left; cursor: pointer; }
+
+/* ---------- Favorite Bar page (Android FavoritePageActivity) ---------- */
+.favbar-intro { margin: 0 0 4px; }
+.favbar-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; align-items: start; margin: 12px 0 16px; }
+.favbar-group { margin: 0; }
+.favbar-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.favbar-list .fav-choice { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+.favbar-list .fav-choice:hover { background: var(--subtle-hover); }
+.favbar-list .fav-choice.disabled { opacity: .55; cursor: not-allowed; }
+.favbar-list .tier-badge { margin-left: auto; }
+
+/* ---------- Element comparison (Android compare mode): two element pages side by side ---------- */
+.compare-dialog .compare-list { max-height: min(60vh, 520px); overflow-y: auto; margin-top: 10px; }
+.compare-dialog .text-input { max-width: none; }
+.compare-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.compare-split > .element { min-width: 0; }
+.compare-split > .element + .element { border-left: 1px solid var(--card-stroke); padding-left: 16px; }
+.comparing .cards, .comparing .cards.masonry { display: block; columns: 1; }
+.comparing .cards .cards-col { display: contents; }
+.comparing .cards .card { margin-bottom: 12px; }
+.comparing .favorite-bar, .comparing .pager, .comparing .data-note, .comparing [data-notes-button],
+.comparing .element-actions > a, .comparing [data-action="compare"], .compare-other .element-actions { display: none !important; }
+@media (max-width: 640px) { .compare-split { gap: 8px; } .compare-split > .element + .element { padding-left: 8px; } }
+.compare-bar { margin: 0 0 12px; }
+.comparing .element-actions { display: none !important; }
+.comparing .overview-top { grid-template-columns: 1fr; gap: 12px; }
+.comparing .overview .description { max-height: none; overflow: visible; }

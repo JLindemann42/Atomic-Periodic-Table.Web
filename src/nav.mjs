@@ -14,6 +14,7 @@ import { _t } from './i18n.mjs';
 
 export const mainNav = [
   { kind: 'item', label: _t('Periodic Table'), path: '', icon: 'home', ready: true },
+  { kind: 'item', label: _t('Search'), path: 'search/', icon: 'search', ready: true },
   {
     kind: 'item',
     label: _t('Tables'),

@@ -9,6 +9,8 @@ import { accountPage } from './account.mjs';
 import { tablePages } from './tables.mjs';
 import { toolPages } from './tools.mjs';
 import { settingsPage } from './settings.mjs';
+import { searchPage } from './search.mjs';
+import { favoriteBarPage } from './favoritebar.mjs';
 
 export function pages(site, elements) {
   const t = site.t;
@@ -41,6 +43,8 @@ export function pages(site, elements) {
 
   for (const el of elements) list.push(elementPage(site, el, elements));
   list.push(settingsPage(site));
+  list.push(favoriteBarPage(site));
+  list.push(searchPage(site, elements));
   list.push(proPage(site));
   list.push(accountPage(site));
   list.push(...tablePages(site, elements));

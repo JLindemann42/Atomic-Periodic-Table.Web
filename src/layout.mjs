@@ -166,7 +166,7 @@ function accountConfig(site) {
 }
 
 function searchBox(site) {
-  return html`<form class="search" role="search" action="${site.href('')}" method="get" data-index="${site.dataHref('elements-index.json')}">
+  return html`<form class="search" role="search" action="${site.href('search/')}" method="get" data-index="${site.dataHref('elements-index.json')}">
       <label class="visually-hidden" for="search-input">${site.t('Search elements')}</label>
       <input id="search-input" class="search-input" type="search" name="q" placeholder="${site.t('Search elements...')}" autocomplete="off" spellcheck="false"
         role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results">

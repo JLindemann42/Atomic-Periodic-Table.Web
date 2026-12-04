@@ -61,7 +61,7 @@ export function settingsPage(site) {
       ${setting(t('Usage Analytics'), t('The website collects no usage data, so there is nothing to turn off'), html`<span class="muted">${t('Off')}</span>`)}
 
       <h2 class="settings-header">${t('Personalization')}</h2>
-      ${setting(t('Favorite Bar'), t('Personalise the favorite bar shown at the top of each element page'), html`<button class="btn" type="button" data-action="edit-favorites">${t('Customize')}</button>`,
+      ${setting(t('Favorite Bar'), t('Personalise the favorite bar shown at the top of each element page'), html`<a class="btn" href="${site.href('settings/favorite-bar/')}">${t('Customize')}</a>`,
         html`<p class="setting-summary muted small" data-fav-summary></p>`)}
       ${setting(t('Detail Card Order'), t('Customize the order of the cards on the element pages'),
         html`<button class="btn" type="button" data-action="reset-card-order">${t('Reset')}</button>`,
@@ -105,17 +105,6 @@ export function settingsPage(site) {
       </div>
     </div>
 
-    <dialog class="dialog" data-favorites-dialog aria-labelledby="fav-title">
-      <form method="dialog" class="dialog-body">
-        <h2 id="fav-title">${t('Select Favorite Properties')}</h2>
-        <div class="fav-choices" data-fav-choices></div>
-        <p class="muted small" data-fav-status></p>
-        <div class="dialog-buttons">
-          <button class="btn btn-accent" type="submit" value="save" data-action="save-favorites">${t('Save')}</button>
-          <button class="btn" type="submit" value="cancel">${t('Cancel')}</button>
-        </div>
-      </form>
-    </dialog>
     <script type="module" src="${site.asset('settings.js')}?v=${site.assetVersion}"></script>`,
   };
 }

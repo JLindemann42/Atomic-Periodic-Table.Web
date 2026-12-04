@@ -27,6 +27,9 @@ const paths = {
   sparkle: '<path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8z"/>',
   balance: '<path d="M10 3v14M6 17h8M4 6h12M4 6l-2 5a2 2 0 0 0 4 0zM16 6l-2 5a2 2 0 0 0 4 0z"/>',
   gas: '<path d="M7.5 2.5h5M8.5 2.5v4.2L4.3 14a2 2 0 0 0 1.7 3h8a2 2 0 0 0 1.7-3l-4.2-7.3V2.5"/><path d="M6 12.5h8"/>',
+  compare: '<rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M10 3.5v13"/>',
+  close: '<path d="m5 5 10 10M15 5 5 15"/>',
+  sort: '<path d="M6 4v12M3 13l3 3 3-3M14 16V4M11 7l3-3 3 3"/>',
   atom:'<ellipse cx="10" cy="10" rx="7.5" ry="3"/><ellipse cx="10" cy="10" rx="7.5" ry="3" transform="rotate(60 10 10)"/><ellipse cx="10" cy="10" rx="7.5" ry="3" transform="rotate(120 10 10)"/><circle cx="10" cy="10" r="1" fill="currentColor"/>',
 };
 

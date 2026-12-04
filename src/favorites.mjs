@@ -9,6 +9,18 @@ import { _t } from './i18n.mjs';
 // `field` reads the element data; `pro` marks a PRO-only property, whose value comes from /assets/pro/{slug}.json
 // under `proId` for users whose plan includes PRO.
 
+/** Sections of the Favorite Bar page, as on Android, and which properties each holds. */
+export const FAVORITE_GROUPS = [
+  [_t('General'), ['AtomicNumber', 'ElementAtomicWeight', 'Phase', 'ElementElectronegativity', 'ElementDensity', 'ElementBlock', 'ElementGroup', 'ElementAppearance']],
+  [_t('Temperatures'), ['BoilingPointKelvin', 'BoilingPointCelsius', 'BoilingPointFahrenheit', 'MeltingPointKelvin', 'MeltingPointCelsius', 'MeltingPointFahrenheit']],
+  [_t('Atomic Properties'), ['ElectronConfiguration', 'IonCharge', 'IonizationEnergies', 'AtomicRadiusEmpirical', 'AtomicRadiusCalculated', 'CovalentRadius', 'VanDerWallsRadius']],
+  [_t('Electromagnetic Properties'), ['ElectricalType', 'ElectricalResistivity', 'MagneticType', 'SuperconductingPoint']],
+  [_t('Thermodynamic Properties'), ['FusionHeat', 'SpecificHeatCapacity', 'VaporizationHeat']],
+  [_t('Nuclear Properties'), ['Radioactive', 'NeutronCrossSectional']],
+  [_t('Hardness Properties'), ['MohsHardness', 'VickersHardness', 'BrinellHardness']],
+  [_t('Others'), ['CASNumber', 'EGNumber']],
+];
+
 export const DEFAULT_FAVORITES = ['ElementAtomicWeight', 'ElementElectronegativity', 'Phase', 'ElementDensity'];
 
 export const FAVORITE_PROPERTIES = [

@@ -68,7 +68,7 @@ for (const page of all) {
 for (const el of elements) await write(`elements/${el.slug}/data.json`, JSON.stringify(elementJson(site, el), null, 2));
 // PRO values, loaded by account.js for signed-in users whose plan includes PRO.
 for (const el of elements) await write(site.data(`pro/${el.slug}.json`), JSON.stringify(elementProJson(site, el)));
-await write(site.data('elements-index.json'), JSON.stringify(elements.map((el) => [el.number, el.symbol, el.name, site.href(`elements/${el.slug}/`)])));
+await write(site.data('elements-index.json'), JSON.stringify(elements.map((el) => [el.number, el.symbol, el.name, site.href(`elements/${el.slug}/`), el.category.key])));
 
 // Tools.
 await write(site.data('tool-data/elements.json'), JSON.stringify(toolElements(elements)));

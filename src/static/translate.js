@@ -79,7 +79,7 @@
     var ATTRS = ['aria-label', 'title', 'placeholder', 'alt'];
     function translate(root, slug) {
       if (!pack) return;
-      (function walk(node, skip) {
+      (function walk(node, skip, slug) {
         if (node.nodeType === 3) {
           if (skip) return;
           var raw = node.data;
@@ -104,8 +104,8 @@
             }
           }
         }
-        for (var c = node.firstChild; c; c = c.nextSibling) walk(c, skip);
-      })(root, false);
+        for (var c = node.firstChild; c; c = c.nextSibling) walk(c, skip, s); // an element's own texts (its description) within its article
+      })(root, false, slug);
     }
 
     return {

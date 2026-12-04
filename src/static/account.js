@@ -405,6 +405,8 @@ if (favBar) renderFavoriteBar();
 
 // The tools save results and flashcard XP through state.js; those reach the account like notes do.
 document.addEventListener('atomic:favorites-local', scheduleSync);
+// The Favorite Bar page (assets/favoritebar.js) and the element page dialog: the bar changed.
+document.addEventListener('atomic:favorite-bar', scheduleSync);
 document.addEventListener('atomic:progress-local', scheduleSync);
 
 // ---------- Rendering ----------
@@ -636,6 +638,24 @@ async function renderProRows(t) {
     console.warn('Could not load PRO data', e);
   }
 }
+
+// The element compared with this one (assets/compare.js): its PRO values too, for PRO users.
+document.addEventListener('atomic:compare', async (ev) => {
+  const article = ev.detail && ev.detail.article;
+  if (!article || !current || tierInfo(current.m.plan).rank < 1 || !article.dataset.proSrc) return;
+  try {
+    const data = await (await fetch(article.dataset.proSrc)).json();
+    for (const row of article.querySelectorAll('[data-pro]')) {
+      const v = data.values?.[row.dataset.pro];
+      if (v === undefined) continue;
+      row.querySelector('dd').innerHTML = v; // pre-formatted by the build from our own data
+      row.classList.add('unlocked');
+    }
+    article.querySelectorAll('[data-pro-badge]').forEach((b) => b.classList.add('unlocked'));
+  } catch (e) {
+    console.warn('Could not load PRO data', e);
+  }
+});
 
 // ---------- Events ----------
 

@@ -69,6 +69,9 @@ an internet connection (or see "Work offline" below).
 | The navigation pane (items, order, icons, hide/show) | `src/nav.mjs` |
 | The title bar, `<head>` tags, page frame shared by all pages | `src/layout.mjs` |
 | Icons | `src/icons.mjs` |
+| The Search page (as Android's search: filter, sort by number / electronegativity / name) | `src/pages/search.mjs`, `src/static/search.js` |
+| The Favorite Bar page (Settings → Favorite Bar, as Android's) and its sections | `src/pages/favoritebar.mjs`, `src/static/favoritebar.js`, `FAVORITE_GROUPS` in `src/favorites.mjs` |
+| Element comparison (Compare on an element page, `?compare=gold`) | `src/static/compare.js`, the selector dialog in `src/pages/element.mjs` |
 | The Tables pages (and which are PRO) | `src/pages/tables.mjs`, data in `data/tables/` |
 | The Tools pages (Dictionary, Calculator, Unit Converter, Equation Balancer, Ideal Gas, Flashcards) | `src/pages/tools.mjs`; behaviour in `src/static/tools.js` and `src/static/flashcards.js` |
 | Chemistry maths: molar mass, balancing, units, ideal gas | `src/static/chem.js` |

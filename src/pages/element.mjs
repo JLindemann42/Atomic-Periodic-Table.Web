@@ -288,6 +288,8 @@ export function elementPage(site, el, elements) {
     <div class="element-actions">
       ${el.isotopes.length ? html`<a class="btn" href="${site.href(`tables/isotopes/${el.slug}/`)}">${t('Isotopes')}</a>` : ''}
       ${present(e.wikilink) ? html`<a class="btn" href="${e.wikilink}" rel="noopener" target="_blank">Wikipedia</a>` : ''}
+      <button class="btn" type="button" data-action="compare">${raw(icon('compare'))}<span>${t('Compare')}</span></button>
+      <button class="btn" type="button" data-action="close-compare" hidden>${raw(icon('close'))}<span>${t('Close comparison')}</span></button>
       <span class="spacer"></span>
       ${present(el.code) ? html`<button class="btn" type="button" data-action="open-notes" data-notes-button>${raw(icon('note'))}<span>${t('Notes')}</span></button>` : ''}
     </div>
@@ -354,6 +356,16 @@ export function elementPage(site, el, elements) {
       </form>
     </dialog>
 
+    <dialog class="dialog compare-dialog" data-compare-dialog aria-labelledby="compare-title">
+      <form method="dialog" class="dialog-body">
+        <h2 id="compare-title">${t('Select Element to Compare')}</h2>
+        <label class="visually-hidden" for="compare-filter">${t('Search For Elements')}</label>
+        <input id="compare-filter" class="text-input" type="search" placeholder="${t('Search For Elements')}" autocomplete="off" spellcheck="false" data-compare-filter>
+        <div class="row-list compare-list" data-compare-list></div>
+        <div class="dialog-buttons"><button class="btn" type="submit" value="cancel">${t('Cancel')}</button></div>
+      </form>
+    </dialog>
+
     <div class="cards">
       ${secs.filter((s) => s.id !== 'overview').map(
         (s) => html`<section class="card" id="${s.id}" aria-labelledby="h-${s.id}">
@@ -368,6 +380,7 @@ export function elementPage(site, el, elements) {
       ${prev ? html`<a class="btn" rel="prev" href="${site.href(`elements/${prev.slug}/`)}">← ${prev.number}. <span>${prev.name}</span></a>` : raw('<span></span>')}
       ${next ? html`<a class="btn" rel="next" href="${site.href(`elements/${next.slug}/`)}">${next.number}. <span>${next.name}</span> →</a>` : ''}
     </nav>
+    <script type="module" src="${site.asset('compare.js')}?v=${site.assetVersion}"></script>
     <p class="data-note">${t('Data')}: <a href="${site.config.dataRepo}">Atomic-Shared-Data</a> ·
       ${t('Machine-readable')}: <a href="${site.href(`elements/${el.slug}/data.json`)}">JSON</a></p>
   </article>`;
