@@ -111,8 +111,20 @@ async function start() {
   try {
     await loadFirebase();
   } catch (e) {
-    if (e.message !== 'not-configured') console.warn('Firebase failed to load', e);
-    render('unconfigured');
+    if (e.message === 'not-configured') {
+      render('unconfigured');
+      return;
+    }
+    // Blocked or offline: keep the Sign in button (a click tries again) and say why it may not work.
+    console.warn('Firebase failed to load', e);
+    started = false;
+    fb = null;
+    render('signed-out');
+    const err = $('[data-auth-error]');
+    if (err) {
+      err.textContent = T("Couldn't reach the sign-in service. Check your connection or ad blocker, then try again.");
+      err.hidden = false;
+    }
     return;
   }
   fb.authMod.onAuthStateChanged(fb.auth, async (user) => {
@@ -681,6 +693,9 @@ if (cached) renderNav({ name: cached.name, photo: cached.photo }); // instant; c
 
 if (!cfg.firebase) {
   if (accountEl) accountEl.dataset.state = 'unconfigured';
-} else if (cached || accountEl || onProPage) {
-  start();
+} else {
+  // The user page shows the Google button straight away, unless this browser was signed in before (then it
+  // waits for Firebase to confirm the account, so the button doesn't flash).
+  if (accountEl && !cached) render('signed-out');
+  if (cached || accountEl || onProPage) start();
 }
