@@ -1418,3 +1418,4 @@ a.list-row:active, button.list-row:active { transform: none; background: var(--m
 .plan-local { font: 600 15px/20px var(--font); color: var(--text-2); white-space: nowrap; }
 .plan-local:empty { display: none; }
 .notice-error { background: var(--md-error-container); color: var(--text); }
+.test-mail { white-space: pre-wrap; font: 500 13px/19px Consolas, "Cascadia Mono", ui-monospace, monospace; overflow-wrap: anywhere; }

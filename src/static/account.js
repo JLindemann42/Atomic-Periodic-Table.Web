@@ -182,6 +182,43 @@ async function recordPurchase() {
   return 'ok';
 }
 
+/**
+ * /account/?testmail (for the site owner): once signed in, ask the mailer for a test mail to this account's address
+ * and show its answer on the page: whether mail() accepted it, and what a purchase mail would find in the account
+ * (entitlements, webPurchases). Not translated: a diagnostic, not part of the site.
+ */
+async function testMail() {
+  if (!new URLSearchParams(location.search).has('testmail') || !current) return;
+  const q = new URLSearchParams(location.search);
+  q.delete('testmail');
+  history.replaceState(history.state, '', location.pathname + (q.size ? `?${q}` : '') + location.hash);
+  const host = $('.content-inner');
+  const note = document.createElement('pre');
+  note.className = 'notice test-mail';
+  note.textContent = 'Sending a test mail…';
+  host?.querySelector('.page-header')?.after(note);
+  try {
+    const res = await fetch(`${BASE}api/purchase-mail.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken: await current.user.getIdToken(), test: true, lang: document.documentElement.lang || 'en' }),
+    });
+    const text = await res.text();
+    let data = null;
+    try {
+      data = JSON.parse(text);
+    } catch {}
+    const head = data?.sent
+      ? `Test mail handed to the mail server for ${data.to}. If it does not arrive within a few minutes, check the spam folder; if it is not there either, the host is not delivering mail from ${data.from}.`
+      : `No mail sent (HTTP ${res.status}).`;
+    note.textContent = `${head}\n\n${data ? JSON.stringify(data, null, 2) : text.slice(0, 2000)}`;
+    if (!data?.sent) note.classList.add('notice-error');
+  } catch (e) {
+    note.textContent = `The mailer could not be reached: ${e}`;
+    note.classList.add('notice-error');
+  }
+}
+
 let lastPurchase = null;
 /**
  * Ask the site's mailer (api/purchase-mail.php on the web hosting) to send the purchase confirmation to the account's
@@ -262,6 +299,7 @@ async function start() {
       showPurchaseResult(purchase);
       if (purchase === 'ok') sendPurchaseMail();
     }
+    testMail();
     render('signed-in');
     if (canSync()) {
       setSyncStatus(T('Syncing progress…'));

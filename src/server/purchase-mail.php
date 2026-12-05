@@ -15,6 +15,10 @@
  * Self-check after uploading: open /api/purchase-mail.php?check - it sends nothing and reports PHP, OpenSSL, mail()
  * and whether Google's signing keys can be fetched.
  *
+ * Test mail: POST { idToken, test: true } (the website's /account/?testmail does it) sends a short test mail to the
+ * signed-in user's own address, without a purchase, and reports what it found in the account. It counts towards the
+ * daily limit, so it cannot be used to flood anyone, and it can only ever reach the caller's own verified address.
+ *
  * Written for PHP 7.4+ (no newer syntax), with OpenSSL and either allow_url_fopen or cURL.
  */
 declare(strict_types=1);
@@ -196,7 +200,8 @@ $idToken = is_string($in['idToken'] ?? null) ? $in['idToken'] : '';
 $product = is_string($in['product'] ?? null) ? $in['product'] : '';
 $session = is_string($in['session'] ?? null) ? $in['session'] : '';
 $lang = is_string($in['lang'] ?? null) ? $in['lang'] : 'en';
-if (!array_key_exists($product, PLANS)) reply(400, ['error' => 'unknown product']);
+$test = ($in['test'] ?? false) === true;
+if (!$test && !array_key_exists($product, PLANS)) reply(400, ['error' => 'unknown product']);
 if ($session !== '' && !preg_match('/^cs_(live|test)_[A-Za-z0-9]{1,200}$/', $session)) reply(400, ['error' => 'bad session']);
 
 $claims = verifyIdToken($idToken, (string) $config['projectId']);
@@ -210,10 +215,61 @@ $uid = (string) $claims['sub'];
 // Once per purchase, and at most MAX_PER_DAY mails per account per day.
 $dir = dataDir();
 $sentFile = $dir . '/sent-' . hash('sha256', $uid . '|' . $product . '|' . $session) . '.txt';
-if (is_file($sentFile)) reply(200, ['sent' => false, 'reason' => 'already sent']);
+if (!$test && is_file($sentFile)) reply(200, ['sent' => false, 'reason' => 'already sent']);
 $countFile = $dir . '/count-' . hash('sha256', $uid) . '-' . gmdate('Ymd') . '.txt';
 $count = is_file($countFile) ? (int) file_get_contents($countFile) : 0;
-if ($count >= MAX_PER_DAY) reply(429, ['error' => 'too many']);
+if ($count >= MAX_PER_DAY) reply(429, ['error' => 'too many mails today for this account (limit ' . MAX_PER_DAY . ')']);
+
+$from = headerSafe((string) $config['from']);
+$fromName = headerSafe((string) $config['fromName']);
+/** Send a text/plain UTF-8 mail from the configured sender; true when PHP's mail() accepted it. */
+function sendMail(string $to, string $subject, string $body, string $from, string $fromName): bool
+{
+    $headers = implode("\r\n", [
+        'From: =?UTF-8?B?' . base64_encode($fromName) . '?= <' . $from . '>',
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset=UTF-8',
+        'Content-Transfer-Encoding: 8bit',
+        'Auto-Submitted: auto-generated',
+    ]);
+    return @mail($to, '=?UTF-8?B?' . base64_encode(headerSafe($subject)) . '?=', $body, $headers, '-f' . $from);
+}
+
+if ($test) {
+    // What a purchase mail would find in this account, to tell where a missing purchase mail stopped.
+    $url = 'https://firestore.googleapis.com/v1/projects/' . rawurlencode((string) $config['projectId'])
+        . '/databases/(default)/documents/users/' . rawurlencode($uid) . '?mask.fieldPaths=webPurchases&mask.fieldPaths=entitlements';
+    $res = httpGet($url, ['Authorization: Bearer ' . $idToken]);
+    $doc = $res && $res[0] === 200 ? json_decode($res[1], true) : null;
+    $purchases = [];
+    foreach ($doc['fields']['webPurchases']['arrayValue']['values'] ?? [] as $v) {
+        $f = $v['mapValue']['fields'] ?? [];
+        $purchases[] = ($f['product']['stringValue'] ?? '?') . ' ' . ($f['session']['stringValue'] ?? '');
+    }
+    $ent = [];
+    foreach ($doc['fields']['entitlements']['mapValue']['fields'] ?? [] as $k => $v) {
+        $ent[$k] = $v['stringValue'] ?? ($v['booleanValue'] ?? null);
+    }
+    $body = implode("\r\n", [
+        'This is a test mail from the Atomic - Periodic Table website.',
+        '',
+        'If you can read this, the website can send purchase confirmations to ' . $email . '.',
+        '',
+        'Sent ' . gmdate('Y-m-d H:i') . ' UTC from ' . $from . '.',
+    ]) . "\r\n";
+    $sent = sendMail($email, 'Atomic - Periodic Table: test mail', $body, $from, $fromName);
+    if ($sent) @file_put_contents($countFile, (string) ($count + 1));
+    reply($sent ? 200 : 502, [
+        'sent' => $sent,
+        'to' => $email,
+        'from' => $from,
+        'accountReadable' => $doc !== null,
+        'accountStatus' => $res ? $res[0] : null,
+        'entitlements' => (object) $ent,
+        'webPurchases' => $purchases,
+        'mailsToday' => $count + ($sent ? 1 : 0),
+    ]);
+}
 
 $registered = purchaseRegistered((string) $config['projectId'], $uid, $idToken, $product, $session);
 if ($registered === null) reply(502, ['error' => 'account not readable']);
@@ -237,18 +293,7 @@ if ($session !== '') $lines[] = fillText($t['order'], $vars);
 array_push($lines, '', fillText($t['signoff'], $vars), (string) $config['fromName']);
 $body = implode("\r\n", $lines) . "\r\n";
 
-$from = headerSafe((string) $config['from']);
-$fromName = headerSafe((string) $config['fromName']);
-$subject = '=?UTF-8?B?' . base64_encode(headerSafe(fillText($t['subject'], $vars))) . '?=';
-$headers = implode("\r\n", [
-    'From: =?UTF-8?B?' . base64_encode($fromName) . '?= <' . $from . '>',
-    'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=UTF-8',
-    'Content-Transfer-Encoding: 8bit',
-    'Auto-Submitted: auto-generated',
-]);
-
-if (!@mail($email, $subject, $body, $headers, '-f' . $from)) reply(502, ['error' => 'mail failed']);
+if (!sendMail($email, fillText($t['subject'], $vars), $body, $from, $fromName)) reply(502, ['error' => 'mail failed']);
 @file_put_contents($sentFile, gmdate('c'));
 @file_put_contents($countFile, (string) ($count + 1));
 reply(200, ['sent' => true]);
