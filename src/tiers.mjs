@@ -34,7 +34,7 @@ export const TIERS = [
     points: [_t('All Free features'), _t('Additional Tables'), _t('Additional Features')],
     highlight: _t('Most popular'),
     price: null, // shown on the PRO page, e.g. '49 kr'; "---" until set
-    checkoutUrl: null, // Stripe Payment Link for prod_VklrwvhSEIsrDc
+    checkoutUrl: 'https://buy.stripe.com/dRm6oG0Xzges03vd4MbII01', // Payment Link plink_1UjPg2CC0TZEYHGoKCMrUmdM
     stripe: { product: 'prod_VklrwvhSEIsrDc', purchaseKey: 'pro' }, // "Atomic PRO"
     // Store products that grant this plan in the apps (for linking app purchases to accounts later).
     storeIds: { android: 'pro_version', windows: '9NMMDNZHJKP4' },
@@ -48,10 +48,10 @@ export const TIERS = [
     points: [_t('All PRO features'), _t('Additional flashcards and lives'), _t('Early access to DEV features')],
     highlight: _t('Most advanced'),
     price: null,
-    checkoutUrl: null, // Stripe Payment Link for prod_VklrCLxU465gSx
+    checkoutUrl: 'https://buy.stripe.com/28EeVcfStges03v3ucbII02', // Payment Link plink_1UjPhJCC0TZEYHGo9u6vCH2x
     stripe: { product: 'prod_VklrCLxU465gSx', purchaseKey: 'pro_plus' }, // "Atomic PRO+"
-    // "Atomic PRO+ Upgrade" created right after PRO+ (10:35): Web PRO -> Web PRO+
-    upgrade: { from: 'pro', product: 'prod_VklrtVDjtaEw2R', purchaseKey: 'pro_plus_upgrade', price: null, checkoutUrl: null },
+    // "Atomic PRO+ Upgrade": Web PRO -> Web PRO+ (Payment Link plink_1UjPhhCC0TZEYHGohMTgi0QU)
+    upgrade: { from: 'pro', product: 'prod_VklrtVDjtaEw2R', purchaseKey: 'pro_plus_upgrade', price: null, checkoutUrl: 'https://buy.stripe.com/aFa5kC49LgesaI97KsbII03' },
     storeIds: { android: ['pro_version_plus', 'pro_version_plus_upgrade'], windows: ['9N506D1VGBPL', '9MTF8DGJ688J'] },
   },
   {
@@ -63,10 +63,10 @@ export const TIERS = [
     points: [_t('PRO+ on the web'), _t('PRO+ in the Android app'), _t('PRO+ in the Windows app'), _t('Notes, achievements and progress on all your devices')], // add Ultimate-only features here
     highlight: _t('All platforms'),
     price: null,
-    checkoutUrl: null, // Stripe Payment Link for prod_VklrVVygvFikar
+    checkoutUrl: 'https://buy.stripe.com/7sY7sKgWx9Q48A19SAbII04', // Payment Link plink_1UjPiqCC0TZEYHGoumjbhZxA
     stripe: { product: 'prod_VklrVVygvFikar', purchaseKey: 'ultimate' }, // "Atomic PRO+ Ultimate"
-    // "Atomic PRO+ Upgrade" created right after Ultimate (10:36): PRO+ on any platform -> PRO+ Ultimate
-    upgrade: { from: 'pro_plus', product: 'prod_Vkls4LTl6r4p4T', purchaseKey: 'ultimate_upgrade', price: null, checkoutUrl: null },
+    // "Atomic PRO+ Ultimate Upgrade": PRO+ on any platform -> PRO+ Ultimate (Payment Link plink_1UjPjwCC0TZEYHGo7s3OpaJu)
+    upgrade: { from: 'pro_plus', product: 'prod_Vkls4LTl6r4p4T', purchaseKey: 'ultimate_upgrade', price: null, checkoutUrl: 'https://buy.stripe.com/14AbJ049L6DS3fH1m4bII05' },
   },
 ];
 

@@ -367,9 +367,9 @@ Website purchases go through Stripe. The products are set up in the Stripe dashb
 | --- | --- | --- |
 | Web PRO | `prod_VklrwvhSEIsrDc` (Atomic PRO) | everyone |
 | Web PRO+ | `prod_VklrCLxU465gSx` (Atomic PRO+) | everyone |
-| Web PRO+ upgrade | `prod_VklrtVDjtaEw2R` (Atomic PRO+ Upgrade, created 10:35) | owners of Web PRO |
+| Web PRO+ upgrade | `prod_VklrtVDjtaEw2R` (Atomic PRO+ Upgrade) | owners of Web PRO |
 | PRO+ Ultimate | `prod_VklrVVygvFikar` (Atomic PRO+ Ultimate) | everyone |
-| PRO+ Ultimate upgrade | `prod_Vkls4LTl6r4p4T` (Atomic PRO+ Upgrade, created 10:36) | owners of PRO+ on any platform |
+| PRO+ Ultimate upgrade | `prod_Vkls4LTl6r4p4T` (Atomic PRO+ Ultimate Upgrade) | owners of PRO+ on any platform |
 
 To open sales for a plan:
 
@@ -384,9 +384,9 @@ To open sales for a plan:
 | --- | --- | --- |
 | Atomic PRO | `pro` | `web: "pro"` |
 | Atomic PRO+ | `pro_plus` | `web: "pro+"` |
-| Atomic PRO+ Upgrade (from Web PRO) | `pro_plus_upgrade` | `web: "pro+"` |
+| Atomic PRO+ Upgrade | `pro_plus_upgrade` | `web: "pro+"` |
 | Atomic PRO+ Ultimate | `ultimate` | `ultimate: true` |
-| Atomic PRO+ Upgrade (to Ultimate) | `ultimate_upgrade` | `ultimate: true` |
+| Atomic PRO+ Ultimate Upgrade | `ultimate_upgrade` | `ultimate: true` |
 
 The PRO page then shows Purchase for that plan; someone who owns the plan below sees Upgrade with the upgrade's
 link and price instead. Buying requires sign-in, and the account ID goes to Stripe as `client_reference_id`.
