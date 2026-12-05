@@ -13,11 +13,17 @@ function action(site, tier, big = false) {
   return html`<button class="${cls}" type="button" disabled data-plan-button>${t('Coming soon')}</button>`;
 }
 
+// The upgrade product, for someone who owns tier.upgrade.from: its link, price and button text, read by account.js.
+const upgradeAttrs = (site, tier) =>
+  tier.upgrade?.checkoutUrl
+    ? raw(` data-upgrade-from="${tier.upgrade.from}" data-upgrade-url="${tier.upgrade.checkoutUrl}" data-upgrade-label="${site.t('Upgrade')}"${tier.upgrade.price ? ` data-upgrade-price="${site.t(tier.upgrade.price)}"` : ''}`)
+    : '';
+
 const price = (site, tier) => (tier.id === 'free' ? site.t('Free') : tier.price ? site.t(tier.price) : '---');
 
 function planCard(site, tier) {
   const t = site.t;
-  return html`<article class="plan plan-${tier.id}" data-plan="${tier.id}" data-rank="${tier.rank}" aria-labelledby="plan-${tier.id}">
+  return html`<article class="plan plan-${tier.id}" data-plan="${tier.id}" data-rank="${tier.rank}"${upgradeAttrs(site, tier)} aria-labelledby="plan-${tier.id}">
     <div class="plan-body">
       <h2 id="plan-${tier.id}">${t(tier.title || tier.name)}</h2>
       <p class="plan-tagline">${t(tier.tagline)}</p>
@@ -31,7 +37,7 @@ function planCard(site, tier) {
 
 function ultimateCard(site, tier) {
   const t = site.t;
-  return html`<article class="plan plan-ultimate" data-plan="${tier.id}" data-rank="${tier.rank}" aria-labelledby="plan-${tier.id}">
+  return html`<article class="plan plan-ultimate" data-plan="${tier.id}" data-rank="${tier.rank}"${upgradeAttrs(site, tier)} aria-labelledby="plan-${tier.id}">
     <div class="ultimate-text">
       <h2 id="plan-${tier.id}">${t(tier.name)}</h2>
       <p class="ultimate-desc">${t(tier.tagline)}</p>

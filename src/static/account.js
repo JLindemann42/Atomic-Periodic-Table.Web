@@ -622,6 +622,20 @@ function renderProPage(signed, t) {
     if (signed && r === rank) btn.textContent = T('Current plan');
     else if (signed && r < rank) btn.textContent = T('Included in your plan');
     else btn.textContent = btn.dataset.label;
+    // The upgrade product, for whoever owns the plan below (Web PRO -> Web PRO+; PRO+ anywhere -> Ultimate).
+    const up = box.dataset.upgradeFrom;
+    const ownsBelow = signed && up && (up === 'pro_plus'
+      ? rank >= 2 || Object.values(signed.m.platforms || {}).includes('pro+')
+      : rank === tierInfo(up).rank);
+    if (box.dataset.upgradeUrl && btn.tagName === 'A') {
+      if (!btn.dataset.fullHref) btn.dataset.fullHref = btn.getAttribute('href');
+      const priceEl = $('.plan-price', box);
+      if (priceEl && !priceEl.dataset.full) priceEl.dataset.full = priceEl.textContent;
+      const useUpgrade = ownsBelow && r > rank;
+      btn.setAttribute('href', useUpgrade ? box.dataset.upgradeUrl : btn.dataset.fullHref);
+      if (useUpgrade) btn.textContent = box.dataset.upgradeLabel;
+      if (priceEl) priceEl.textContent = useUpgrade && box.dataset.upgradePrice ? box.dataset.upgradePrice : priceEl.dataset.full;
+    }
     // Open checkouts carry the account, so the payment can be matched to it.
     if (btn.dataset.checkout !== undefined && btn.href) {
       const url = new URL(btn.href);

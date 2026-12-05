@@ -360,13 +360,33 @@ platform. To try the website's PRO without buying, add an `entitlements/{your Ac
 Firebase console with a map field `web` = `{ active: true, tier: "pro" }` (or `"pro+"`). That collection is
 server-owned in the planned rules, so only you, in the console, can do this.
 
-### Opening purchases on the website
+### Opening purchases on the website (Stripe)
 
-The PRO page's purchase buttons say Coming soon until a plan has a `checkoutUrl` in `src/tiers.mjs`. A website
-purchase should be recorded the way the apps' Ultimate will be: by a Cloud Function that verifies the payment
-and writes a lease to `entitlements/{uid}.web` (`{ active, tier, source, verifiedAt, expiresAt }`). The
-website already reads that lease and shows it as Web PRO / Web PRO+. Checkout requires sign-in and passes the account ID as
-`client_reference_id`.
+Website purchases go through Stripe. The products are set up in the Stripe dashboard and named in `src/tiers.mjs`:
+
+| Plan | Stripe product | Sold to |
+| --- | --- | --- |
+| Web PRO | `prod_VklrwvhSEIsrDc` (Atomic PRO) | everyone |
+| Web PRO+ | `prod_VklrCLxU465gSx` (Atomic PRO+) | everyone |
+| Web PRO+ upgrade | `prod_VklrtVDjtaEw2R` (Atomic PRO+ Upgrade, created 10:35) | owners of Web PRO |
+| PRO+ Ultimate | `prod_VklrVVygvFikar` (Atomic PRO+ Ultimate) | everyone |
+| PRO+ Ultimate upgrade | `prod_Vkls4LTl6r4p4T` (Atomic PRO+ Upgrade, created 10:36) | owners of PRO+ on any platform |
+
+To open sales for a plan:
+
+1. In Stripe, create a **Payment Link** for the product's price. Under *After payment*, redirect to
+   `https://atomic.jlindemann.se/account/`.
+2. Put the link (`https://buy.stripe.com/...`) in the plan's `checkoutUrl` in `src/tiers.mjs` (for an upgrade, in
+   its `upgrade.checkoutUrl`), and its price text in `price` (`upgrade.price`). Build and upload.
+
+The PRO page then shows Purchase for that plan; someone who owns the plan below sees Upgrade with the upgrade's
+link and price instead. Buying requires sign-in, and the account ID goes to Stripe as `client_reference_id`.
+
+**Granting the plan.** A payment does not unlock anything by itself: a Cloud Function has to receive Stripe's
+`checkout.session.completed` webhook, verify its signature, and write a lease to `entitlements/{uid}.web`
+(`{ active, tier: "pro" | "pro+", source: "stripe", verifiedAt, expiresAt }`, uid = `client_reference_id`), or the
+Ultimate lease for the Ultimate products, the way the apps' store purchases are verified (Windows repo, `backend/`).
+The website already reads those leases and shows them as Web PRO / Web PRO+ / PRO+ Ultimate.
 
 ---
 

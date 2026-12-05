@@ -3,8 +3,11 @@ import { _t } from './i18n.mjs';
 // Plans and what each one includes. The PRO page, the account page and the PRO gates on element pages
 // all read from here. Which plan a user has comes from the apps' shared account data, see src/static/sync.js.
 //
-// To open purchases for a plan, set its `checkoutUrl` (for example a Stripe Payment Link). Until then the
-// plan's box on the PRO page is greyed out with "Coming soon".
+// Purchases on the website go through Stripe. Each plan names its Stripe product (`stripe.product`, from the Stripe
+// dashboard) and the Payment Link that sells it (`checkoutUrl`, https://buy.stripe.com/...). A plan without a
+// checkoutUrl says "Coming soon". `upgrade` is the cheaper product for someone who already owns the plan below
+// (`from`): Web PRO -> Web PRO+, and PRO+ (on any platform) -> PRO+ Ultimate; the PRO page offers it instead.
+// The account ID goes to Stripe as client_reference_id, so the payment can be matched to the account.
 
 export const TIERS = [
   {
@@ -26,8 +29,9 @@ export const TIERS = [
     tagline: _t('Unlock advanced data.'),
     points: [_t('All Free features'), _t('Additional Tables'), _t('Additional Features')],
     highlight: _t('Most popular'),
-    price: null, // shown as "Price to be announced" until set, e.g. '49 kr'
-    checkoutUrl: null,
+    price: null, // shown on the PRO page, e.g. '49 kr'; "---" until set
+    checkoutUrl: null, // Stripe Payment Link for prod_VklrwvhSEIsrDc
+    stripe: { product: 'prod_VklrwvhSEIsrDc' }, // "Atomic PRO"
     // Store products that grant this plan in the apps (for linking app purchases to accounts later).
     storeIds: { android: 'pro_version', windows: '9NMMDNZHJKP4' },
   },
@@ -40,7 +44,10 @@ export const TIERS = [
     points: [_t('All PRO features'), _t('Additional flashcards and lives'), _t('Early access to DEV features')],
     highlight: _t('Most advanced'),
     price: null,
-    checkoutUrl: null,
+    checkoutUrl: null, // Stripe Payment Link for prod_VklrCLxU465gSx
+    stripe: { product: 'prod_VklrCLxU465gSx' }, // "Atomic PRO+"
+    // "Atomic PRO+ Upgrade" created right after PRO+ (10:35): Web PRO -> Web PRO+
+    upgrade: { from: 'pro', product: 'prod_VklrtVDjtaEw2R', price: null, checkoutUrl: null },
     storeIds: { android: ['pro_version_plus', 'pro_version_plus_upgrade'], windows: ['9N506D1VGBPL', '9MTF8DGJ688J'] },
   },
   {
@@ -52,7 +59,10 @@ export const TIERS = [
     points: [_t('PRO+ on the web'), _t('PRO+ in the Android app'), _t('PRO+ in the Windows app'), _t('Notes, achievements and progress on all your devices')], // add Ultimate-only features here
     highlight: _t('All platforms'),
     price: null,
-    checkoutUrl: null,
+    checkoutUrl: null, // Stripe Payment Link for prod_VklrVVygvFikar
+    stripe: { product: 'prod_VklrVVygvFikar' }, // "Atomic PRO+ Ultimate"
+    // "Atomic PRO+ Upgrade" created right after Ultimate (10:36): PRO+ on any platform -> PRO+ Ultimate
+    upgrade: { from: 'pro_plus', product: 'prod_Vkls4LTl6r4p4T', price: null, checkoutUrl: null },
   },
 ];
 
