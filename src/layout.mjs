@@ -26,8 +26,8 @@ export function layout(site, page) {
 <link rel="canonical" href="${esc(canonical)}">
 ${page.noindex ? '<meta name="robots" content="noindex, follow">' : '<meta name="robots" content="index, follow, max-image-preview:large">'}
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f0eef4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0e11" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="${page.path === '' ? 'website' : 'article'}">
 <meta property="og:site_name" content="${esc(site.config.name)}">
 <meta property="og:title" content="${esc(page.title)}">

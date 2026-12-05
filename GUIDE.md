@@ -68,7 +68,8 @@ an internet connection (or see "Work offline" below).
 | Languages offered (Settings → Language) | `languages` in `site.config.mjs` |
 | The navigation pane (items, order, icons, hide/show) | `src/nav.mjs` |
 | The title bar, `<head>` tags, page frame shared by all pages | `src/layout.mjs` |
-| Icons | `src/icons.mjs`: Microsoft's Fluent UI System Icons (MIT, "20 regular"), the web versions of the Segoe Fluent glyphs the Windows app uses. To add one, take `ic_fluent_<name>_20_regular.svg` from github.com/microsoft/fluentui-system-icons and paste its path `d` |
+| Icons | `src/icons.mjs`: the Android app's own icons (its `res/drawable/ic_*.xml` VectorDrawables converted to SVG), plus Material Symbols where it has none. Each is `{ viewBox, body }`; the build writes them to `assets/icons.svg` |
+| Look and colours: Material 3 Expressive with the Android app's colour roles (`AppTheme` / `AppThemeDark` in its `res/values/styles.xml`), Manrope (`src/static/fonts`, SIL OFL), its category colours. The `--md-*` roles are at the top of `src/static/styles.css`; the components' M3 shapes are in its last section | `src/static/styles.css` |
 | The navigation pane: order and icons as the Windows app's NavigationView (`AppRoutes.cs`) | `src/nav.mjs` |
 | The Search page (as Android's search: filter, sort by number / electronegativity / name). No pane entry, as in Windows: the search button in the pane's search box opens it, and so does Enter when nothing matches | `src/pages/search.mjs`, `src/static/search.js` |
 | The Favorite Bar page (Settings → Favorite Bar, as Android's) and its sections | `src/pages/favoritebar.mjs`, `src/static/favoritebar.js`, `FAVORITE_GROUPS` in `src/favorites.mjs` |

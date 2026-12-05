@@ -48,7 +48,7 @@ export const mainNav = [
 ];
 
 export const footerNav = [
-  { kind: 'item', label: _t('Get PRO Version'), path: 'pro/', icon: 'plus', ready: true },
+  { kind: 'item', label: _t('Get PRO Version'), path: 'pro/', icon: 'star', ready: true },
   // The account is in the title bar (layout.mjs), not in the pane; this entry only makes sure the page is built.
   { kind: 'item', label: _t('Sign in'), path: 'account/', icon: 'user', ready: true, hidden: true },
   { kind: 'item', label: _t('Settings'), path: 'settings/', icon: 'settings', ready: true },
