@@ -91,10 +91,13 @@ if (main && dialog) {
   // same place, so the rows below it still line up.
   function fillGaps() {
     // Whole cards first: an element with no data for a card (oganesson has no hardness) gets an empty copy of it.
+    // Cards sit directly in .cards, or inside the two .cards-col columns when the page was in its wide two-column
+    // layout before Compare was clicked; both count.
     const fillCards = (a, b) => {
-      const cards = $$('.cards > .card[id]', a);
+      const cards = $$('.cards .card[id]', a);
       const theirs = $('.cards', b);
-      const has = (id) => theirs.querySelector(`:scope > #${CSS.escape(id)}`);
+      const has = (id) => theirs.querySelector(`.card#${CSS.escape(id)}`);
+      const place = (filler, before) => (before ? before.parentNode.insertBefore(filler, before) : theirs.appendChild(filler));
       cards.forEach((c, i) => {
         if (has(c.id)) return;
         const filler = document.createElement('section');
@@ -104,7 +107,7 @@ if (main && dialog) {
         const props = c.querySelector(':scope > .props');
         if (props) filler.append(props.cloneNode(false));
         const next = cards.slice(i + 1).find((n) => has(n.id));
-        theirs.insertBefore(filler, next ? has(next.id) : null);
+        place(filler, next ? has(next.id) : null);
       });
     };
     fillCards(main, other);
