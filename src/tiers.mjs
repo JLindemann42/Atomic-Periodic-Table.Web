@@ -8,6 +8,10 @@ import { _t } from './i18n.mjs';
 // checkoutUrl says "Coming soon". `upgrade` is the cheaper product for someone who already owns the plan below
 // (`from`): Web PRO -> Web PRO+, and PRO+ (on any platform) -> PRO+ Ultimate; the PRO page offers it instead.
 // The account ID goes to Stripe as client_reference_id, so the payment can be matched to the account.
+//
+// After payment, each Payment Link redirects to https://atomic.jlindemann.se/account/?purchased=<purchaseKey>
+// &session_id={CHECKOUT_SESSION_ID}. The website then registers the purchase in users/{uid}.entitlements, as the apps
+// register theirs: "web" = "pro" | "pro+", and "ultimate" = true (src/static/account.js, recordPurchase).
 
 export const TIERS = [
   {
@@ -31,7 +35,7 @@ export const TIERS = [
     highlight: _t('Most popular'),
     price: null, // shown on the PRO page, e.g. '49 kr'; "---" until set
     checkoutUrl: null, // Stripe Payment Link for prod_VklrwvhSEIsrDc
-    stripe: { product: 'prod_VklrwvhSEIsrDc' }, // "Atomic PRO"
+    stripe: { product: 'prod_VklrwvhSEIsrDc', purchaseKey: 'pro' }, // "Atomic PRO"
     // Store products that grant this plan in the apps (for linking app purchases to accounts later).
     storeIds: { android: 'pro_version', windows: '9NMMDNZHJKP4' },
   },
@@ -45,9 +49,9 @@ export const TIERS = [
     highlight: _t('Most advanced'),
     price: null,
     checkoutUrl: null, // Stripe Payment Link for prod_VklrCLxU465gSx
-    stripe: { product: 'prod_VklrCLxU465gSx' }, // "Atomic PRO+"
+    stripe: { product: 'prod_VklrCLxU465gSx', purchaseKey: 'pro_plus' }, // "Atomic PRO+"
     // "Atomic PRO+ Upgrade" created right after PRO+ (10:35): Web PRO -> Web PRO+
-    upgrade: { from: 'pro', product: 'prod_VklrtVDjtaEw2R', price: null, checkoutUrl: null },
+    upgrade: { from: 'pro', product: 'prod_VklrtVDjtaEw2R', purchaseKey: 'pro_plus_upgrade', price: null, checkoutUrl: null },
     storeIds: { android: ['pro_version_plus', 'pro_version_plus_upgrade'], windows: ['9N506D1VGBPL', '9MTF8DGJ688J'] },
   },
   {
@@ -60,9 +64,9 @@ export const TIERS = [
     highlight: _t('All platforms'),
     price: null,
     checkoutUrl: null, // Stripe Payment Link for prod_VklrVVygvFikar
-    stripe: { product: 'prod_VklrVVygvFikar' }, // "Atomic PRO+ Ultimate"
+    stripe: { product: 'prod_VklrVVygvFikar', purchaseKey: 'ultimate' }, // "Atomic PRO+ Ultimate"
     // "Atomic PRO+ Upgrade" created right after Ultimate (10:36): PRO+ on any platform -> PRO+ Ultimate
-    upgrade: { from: 'pro_plus', product: 'prod_Vkls4LTl6r4p4T', price: null, checkoutUrl: null },
+    upgrade: { from: 'pro_plus', product: 'prod_Vkls4LTl6r4p4T', purchaseKey: 'ultimate_upgrade', price: null, checkoutUrl: null },
   },
 ];
 

@@ -316,17 +316,16 @@ shows a licence row per platform, like the Android app's.
 |---|---|---|
 | Android PRO / PRO+ | `users/{uid}.entitlements.android`, written by the Android app from Google Play | The Android app |
 | Windows PRO / PRO+ | `users/{uid}.entitlements.windows`, written by the Windows app from the Microsoft Store | The Windows app |
-| Web PRO / PRO+ | `entitlements/{uid}.web` lease `{ active, tier: "pro"|"pro+", source, verifiedAt, expiresAt }`, written by a server function after a website payment | The website |
+| Web PRO / PRO+ | `users/{uid}.entitlements.web` = `"pro"` or `"pro+"`, registered by the website after a Stripe payment, as each app registers its own store's purchases. (A server lease in `entitlements/{uid}.web` would count too; none is written today.) | The website |
 | PRO+ Ultimate | `entitlements/{uid}.ultimate` lease (planned, Windows repo `backend/`), or the apps' legacy `users/{uid}.entitlements.ultimate: true` | PRO+ everywhere: Android, Windows and the website |
 
 On the user page an Ultimate owner sees "PRO+ Ultimate" on every platform row and an "Owns PRO+ Ultimate" row;
 everyone else sees the PRO+ Ultimate offer ("Upgrade to Ultimate" if they own PRO+ somewhere). A platform that
 has never synced shows "Not synced yet", as on Android.
 
-The website **never writes another platform's tier or Ultimate**. It writes one membership field: after reading a
-valid web lease it copies the tier to `users/{uid}.entitlements.web` (a nested-field update, so Android's and
-Windows' keys are untouched). That is the same descriptive key the apps keep for themselves, so the apps can show
-a Web row once they read it. The key alone unlocks nothing; only the server lease does.
+The website **never writes another platform's tier**. It writes its own key, `users/{uid}.entitlements.web`, when a
+Stripe purchase comes back, and `entitlements.ultimate: true` when that purchase is PRO+ Ultimate (merged, so
+Android's and Windows' keys are untouched). Those are the same keys the apps keep, so the apps can show a Web row.
 
 ### What syncs
 
@@ -340,7 +339,7 @@ a Web row once they read it. The key alone unlocks nothing; only the server leas
 | Saved compounds, equations, gas results, unit conversions | `favorites.compounds`, `.equations`, `.idealGas`, `.unitConversions` | **Read and written** by the tools' Favorites cards, for PRO users. Same format as the apps' `FavoritesDocument`: per item the newer `updatedAt` wins, removals are kept 180 days so they reach other devices, at most 200 per kind, unknown fields are kept. Only kinds that changed are written. |
 | Chat history | `chats` | Not on the website yet (left untouched) |
 
-Besides `entitlements.web`, the website writes only `notes`, `favoriteBar`, `favorites.<kind>`, `xp`, `level` and
+Besides `entitlements.web`, `entitlements.ultimate` (after a PRO+ Ultimate purchase) and `webPurchases`, the website writes only `notes`, `favoriteBar`, `favorites.<kind>`, `xp`, `level` and
 `lastUpdated`, merged into the document, so everything else the apps own is left untouched. The formats are
 documented in the apps' `ProgressDocument` and `FavoritesDocument` files and in Atomic-Shared-Data `sync/study.md`.
 
@@ -374,19 +373,31 @@ Website purchases go through Stripe. The products are set up in the Stripe dashb
 
 To open sales for a plan:
 
-1. In Stripe, create a **Payment Link** for the product's price. Under *After payment*, redirect to
-   `https://atomic.jlindemann.se/account/`.
+1. In Stripe, create a **Payment Link** for the product's price. Under *After payment*, choose *Don't show
+   confirmation page* and redirect to
+   `https://atomic.jlindemann.se/account/?purchased=<key>&session_id={CHECKOUT_SESSION_ID}`, with the key from the
+   table below (`{CHECKOUT_SESSION_ID}` exactly as written: Stripe fills it in).
 2. Put the link (`https://buy.stripe.com/...`) in the plan's `checkoutUrl` in `src/tiers.mjs` (for an upgrade, in
    its `upgrade.checkoutUrl`), and its price text in `price` (`upgrade.price`). Build and upload.
+
+| Product | `key` | Registers in `users/{uid}.entitlements` |
+| --- | --- | --- |
+| Atomic PRO | `pro` | `web: "pro"` |
+| Atomic PRO+ | `pro_plus` | `web: "pro+"` |
+| Atomic PRO+ Upgrade (from Web PRO) | `pro_plus_upgrade` | `web: "pro+"` |
+| Atomic PRO+ Ultimate | `ultimate` | `ultimate: true` |
+| Atomic PRO+ Upgrade (to Ultimate) | `ultimate_upgrade` | `ultimate: true` |
 
 The PRO page then shows Purchase for that plan; someone who owns the plan below sees Upgrade with the upgrade's
 link and price instead. Buying requires sign-in, and the account ID goes to Stripe as `client_reference_id`.
 
-**Granting the plan.** A payment does not unlock anything by itself: a Cloud Function has to receive Stripe's
-`checkout.session.completed` webhook, verify its signature, and write a lease to `entitlements/{uid}.web`
-(`{ active, tier: "pro" | "pro+", source: "stripe", verifiedAt, expiresAt }`, uid = `client_reference_id`), or the
-Ultimate lease for the Ultimate products, the way the apps' store purchases are verified (Windows repo, `backend/`).
-The website already reads those leases and shows them as Web PRO / Web PRO+ / PRO+ Ultimate.
+**Registering the purchase.** Back on the website, `recordPurchase` in `src/static/account.js` writes it to the
+signed-in account the way the apps register their store purchases: `entitlements.web` (never lowered) or
+`entitlements.ultimate: true`, plus a `webPurchases` entry (product, Stripe session, time) for support. No server is
+involved (no Blaze plan). If the buyer is not signed in when they come back, the purchase waits on that device and is
+registered at the next sign-in. Like the apps' keys in the same document, this is client-written: to check a purchase,
+compare the account's `webPurchases` with the Stripe dashboard (Payments, search by the session or the
+`client_reference_id`, which is the account ID).
 
 ---
 

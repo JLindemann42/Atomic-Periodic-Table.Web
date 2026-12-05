@@ -79,7 +79,11 @@ export function membership(userDoc, entDoc, { now = Date.now() } = {}) {
   const ultimate = ultimateVerified || ent.ultimate === true;
   const webLeaseDoc = entDoc && entDoc.web;
   const webLease = leaseValid(webLeaseDoc, now) && RANK[webLeaseDoc.tier] > 0;
-  const web = webLease ? webLeaseDoc.tier : 'free';
+  // The website's purchases are registered in users/{uid}.entitlements.web, as each app registers its own store's
+  // (see account.js, recordPurchase). A server lease, where one exists, counts too; the higher wins.
+  const docWeb = wire(ent.web);
+  const leaseWeb = webLease ? webLeaseDoc.tier : 'free';
+  const web = RANK[leaseWeb] > RANK[docWeb] ? leaseWeb : docWeb;
 
   return {
     plan: ultimate ? 'pro_plus_ultimate' : PLAN[web],

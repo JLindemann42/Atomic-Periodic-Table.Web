@@ -104,6 +104,83 @@ async function publishWebTier() {
   }
 }
 
+// ---------- Purchases (Stripe Payment Links) ----------
+//
+// Each plan's Payment Link sends the buyer back to /account/?purchased=<key>&session_id={CHECKOUT_SESSION_ID}.
+// The website then registers the purchase in users/{uid}.entitlements the way each app registers its own store's:
+// entitlements.web = "pro" | "pro+" (never lowered), and entitlements.ultimate = true for PRO+ Ultimate, plus a
+// record in users/{uid}.webPurchases (product, Stripe session, time) for support. The keys are src/tiers.mjs'
+// purchaseKey values.
+const PURCHASES = {
+  pro: { web: 'pro' },
+  pro_plus: { web: 'pro+' },
+  pro_plus_upgrade: { web: 'pro+' },
+  ultimate: { ultimate: true },
+  ultimate_upgrade: { ultimate: true },
+};
+const PENDING_KEY = 'atomic.pendingPurchase';
+const DONE_KEY = 'atomic.registeredPurchases';
+const WIRE_RANK = { free: 0, pro: 1, 'pro+': 2 };
+
+// Read the return from Stripe at once (before Firebase answers) and tidy the address bar.
+{
+  const q = new URLSearchParams(location.search);
+  const key = q.get('purchased');
+  const session = q.get('session_id') || '';
+  if (key && PURCHASES[key]) {
+    const done = store.get(DONE_KEY) || [];
+    if (!session || !done.includes(session)) store.set(PENDING_KEY, { key, session, at: Date.now() });
+    q.delete('purchased');
+    q.delete('session_id');
+    history.replaceState(history.state, '', location.pathname + (q.size ? `?${q}` : '') + location.hash);
+  }
+}
+
+/** Register a purchase that came back from Stripe in the signed-in account. Returns true when it wrote one. */
+async function recordPurchase() {
+  const pending = store.get(PENDING_KEY);
+  if (!pending || !current || !fb) return false;
+  const grant = PURCHASES[pending.key];
+  if (!grant) {
+    store.set(PENDING_KEY, null);
+    return false;
+  }
+  const { user, userDoc } = current;
+  const ent = (userDoc && userDoc[FIELDS.entitlements]) || {};
+  const entWrite = {};
+  if (grant.web && (WIRE_RANK[ent.web] ?? 0) < WIRE_RANK[grant.web]) entWrite.web = grant.web;
+  if (grant.ultimate) entWrite.ultimate = true;
+  try {
+    // merge: only these keys change; the apps' own keys in the same map stay as they are.
+    await fb.fs.setDoc(
+      fb.fs.doc(fb.db, 'users', user.uid),
+      {
+        ...(Object.keys(entWrite).length ? { [FIELDS.entitlements]: entWrite } : {}),
+        webPurchases: fb.fs.arrayUnion({ product: pending.key, session: pending.session || null, at: pending.at || Date.now() }),
+        [FIELDS.lastUpdated]: fb.fs.serverTimestamp(),
+      },
+      { merge: true },
+    );
+  } catch (e) {
+    console.warn('Could not register the purchase', e);
+    return false; // kept as pending: the next visit tries again
+  }
+  store.set(PENDING_KEY, null);
+  if (pending.session) store.set(DONE_KEY, [...(store.get(DONE_KEY) || []), pending.session].slice(-20));
+  return true;
+}
+
+/** "Thank you for your purchase! Web PRO+ is now active." at the top of the page. */
+function showPurchaseThanks() {
+  const host = $('.content-inner');
+  if (!host || !current) return;
+  const note = document.createElement('p');
+  note.className = 'notice purchase-thanks';
+  note.setAttribute('role', 'status');
+  note.textContent = T('Thank you for your purchase! {plan} is now active.', { plan: tierInfo(current.m.plan).name });
+  host.querySelector('.page-header')?.after(note);
+}
+
 let started = false;
 async function start() {
   if (started) return;
@@ -135,6 +212,12 @@ async function start() {
       return;
     }
     await refresh(user);
+    // Back from Stripe: register the purchase, then read the account again so the new plan shows everywhere.
+    if (await recordPurchase()) {
+      await refresh(user);
+      render('signed-in');
+      showPurchaseThanks();
+    }
     render('signed-in');
     if (canSync()) {
       setSyncStatus(T('Syncing progress…'));
