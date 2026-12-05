@@ -16,10 +16,18 @@ function action(site, tier, big = false) {
 // The upgrade product, for someone who owns tier.upgrade.from: its link, price and button text, read by account.js.
 const upgradeAttrs = (site, tier) =>
   tier.upgrade?.checkoutUrl
-    ? raw(` data-upgrade-from="${tier.upgrade.from}" data-upgrade-url="${tier.upgrade.checkoutUrl}" data-upgrade-label="${site.t('Upgrade')}"${tier.upgrade.price ? ` data-upgrade-price="${site.t(tier.upgrade.price)}"` : ''}`)
+    ? raw(` data-upgrade-from="${tier.upgrade.from}" data-upgrade-url="${tier.upgrade.checkoutUrl}" data-upgrade-label="${site.t('Upgrade')}"${tier.upgrade.amountSek ? ` data-upgrade-sek="${tier.upgrade.amountSek}" data-upgrade-price="${sek(tier.upgrade.amountSek)}"` : ''}`)
     : '';
 
-const price = (site, tier) => (tier.id === 'free' ? site.t('Free') : tier.price ? site.t(tier.price) : '---');
+/** "15,00 kr": the Stripe price, as Swedish kronor. */
+const sek = (amount) => new Intl.NumberFormat('sv-SE', { style: 'currency', currency: 'SEK' }).format(amount);
+
+const price = (site, tier) => (tier.id === 'free' ? site.t('Free') : tier.amountSek ? sek(tier.amountSek) : '---');
+// The SEK price, and an approximate amount in the visitor's currency beside it (filled in by account.js from rates.json).
+const priceHtml = (site, tier) =>
+  tier.amountSek
+    ? html`<p class="plan-price" data-sek="${tier.amountSek}"><span data-price-sek>${price(site, tier)}</span> <span class="plan-local" data-price-local></span></p>`
+    : html`<p class="plan-price">${price(site, tier)}</p>`;
 
 function planCard(site, tier) {
   const t = site.t;
@@ -27,7 +35,7 @@ function planCard(site, tier) {
     <div class="plan-body">
       <h2 id="plan-${tier.id}">${t(tier.title || tier.name)}</h2>
       <p class="plan-tagline">${t(tier.tagline)}</p>
-      <p class="plan-price">${price(site, tier)}</p>
+      ${priceHtml(site, tier)}
       ${action(site, tier)}
       <ul class="plan-points" role="list">${tier.points.map((p) => html`<li>${t(p)}</li>`)}</ul>
     </div>
@@ -44,7 +52,7 @@ function ultimateCard(site, tier) {
       <ul class="ultimate-points" role="list">${tier.points.map((p) => html`<li>${t(p)}</li>`)}</ul>
     </div>
     <div class="ultimate-buy">
-      <p class="plan-price">${price(site, tier)}</p>
+      ${priceHtml(site, tier)}
       ${action(site, tier, true)}
     </div>
     ${tier.highlight ? html`<span class="plan-flag">${t(tier.highlight)}</span>` : ''}

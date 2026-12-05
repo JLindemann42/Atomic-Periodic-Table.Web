@@ -507,7 +507,10 @@ function render(state) {
   renderNav(signed ? { name: signed.user.displayName || signed.user.email, photo: signed.user.photoURL } : null);
   if (accountEl) renderAccount(state, signed);
   $$('[data-achievements]').forEach((list) => renderAchievements(list, signed));
-  if (onProPage) renderProPage(signed, t);
+  if (onProPage) {
+    renderProPage(signed, t);
+    showLocalPrices();
+  }
   if (proRows.length || favBar) renderProRows(t);
   if (proTable) renderProTable(t, Boolean(signed));
   if (notesEl || favBar) noteStatusIdle();
@@ -691,6 +694,49 @@ function renderAchievements(list, signed) {
 
 }
 
+// ---------- Local prices on the PRO page ----------
+// Stripe charges the prices in SEK. Beside each, the page shows about what that is in the visitor's currency, from
+// the European Central Bank's rates of the day the site was built (assets/rates.json). The currency follows the
+// region of the browser's language (sv-SE: SEK, en-US: USD, de-DE: EUR); a region without a known currency shows SEK only.
+const EURO = 'AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK'.split(' ');
+const REGION_CURRENCY = {
+  SE: 'SEK', US: 'USD', GB: 'GBP', NO: 'NOK', DK: 'DKK', IS: 'ISK', PL: 'PLN', CZ: 'CZK', HU: 'HUF', RO: 'RON', CH: 'CHF',
+  LI: 'CHF', CA: 'CAD', AU: 'AUD', NZ: 'NZD', JP: 'JPY', CN: 'CNY', HK: 'HKD', SG: 'SGD', IN: 'INR', ID: 'IDR', MY: 'MYR',
+  TH: 'THB', PH: 'PHP', KR: 'KRW', IL: 'ILS', TR: 'TRY', ZA: 'ZAR', BR: 'BRL', MX: 'MXN',
+  ...Object.fromEntries(EURO.map((r) => [r, 'EUR'])),
+};
+function visitorCurrency() {
+  for (const lang of navigator.languages?.length ? navigator.languages : [navigator.language]) {
+    try {
+      const region = new Intl.Locale(lang).maximize().region;
+      if (region) return REGION_CURRENCY[region] || null;
+    } catch {}
+  }
+  return null;
+}
+let ratesPromise = null;
+async function showLocalPrices() {
+  const cur = visitorCurrency();
+  const prices = $$('.plan-price[data-sek]');
+  if (!prices.length) return;
+  if (!cur || cur === 'SEK') {
+    prices.forEach((p) => { const l = $('[data-price-local]', p); if (l) l.textContent = ''; });
+    return;
+  }
+  ratesPromise ||= fetch(`${cfg.data || BASE + 'assets/'}rates.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const rates = await ratesPromise;
+  const rate = rates?.rates?.[cur];
+  if (!rate) return;
+  const fmt = new Intl.NumberFormat(navigator.languages?.[0] || undefined, { style: 'currency', currency: cur, maximumFractionDigits: rate * 100 > 1000 ? 0 : 2 });
+  for (const p of prices) {
+    const l = $('[data-price-local]', p);
+    if (l) {
+      l.textContent = '≈ ' + fmt.format(Number(p.dataset.sek) * rate);
+      l.title = `${rates.date} · ECB`;
+    }
+  }
+}
+
 function renderProPage(signed, t) {
   const hint = $('[data-account-hint]');
   if (hint) hint.hidden = Boolean(signed);
@@ -713,11 +759,19 @@ function renderProPage(signed, t) {
     if (box.dataset.upgradeUrl && btn.tagName === 'A') {
       if (!btn.dataset.fullHref) btn.dataset.fullHref = btn.getAttribute('href');
       const priceEl = $('.plan-price', box);
-      if (priceEl && !priceEl.dataset.full) priceEl.dataset.full = priceEl.textContent;
+      const sekEl = priceEl && $('[data-price-sek]', priceEl);
+      if (priceEl && !priceEl.dataset.fullSek) {
+        priceEl.dataset.fullSek = priceEl.dataset.sek || '';
+        priceEl.dataset.fullText = sekEl ? sekEl.textContent : '';
+      }
       const useUpgrade = ownsBelow && r > rank;
       btn.setAttribute('href', useUpgrade ? box.dataset.upgradeUrl : btn.dataset.fullHref);
       if (useUpgrade) btn.textContent = box.dataset.upgradeLabel;
-      if (priceEl) priceEl.textContent = useUpgrade && box.dataset.upgradePrice ? box.dataset.upgradePrice : priceEl.dataset.full;
+      if (sekEl) {
+        const up = useUpgrade && box.dataset.upgradeSek;
+        sekEl.textContent = up ? box.dataset.upgradePrice : priceEl.dataset.fullText;
+        priceEl.dataset.sek = up ? box.dataset.upgradeSek : priceEl.dataset.fullSek;
+      }
     }
     // Open checkouts carry the account, so the payment can be matched to it.
     if (btn.dataset.checkout !== undefined && btn.href) {

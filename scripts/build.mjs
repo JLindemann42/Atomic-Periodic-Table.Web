@@ -3,7 +3,7 @@
 // Pages are built once, in English. Every other language is a language pack, assets/i18n/{code}.json: the texts
 // (src/i18n/{code}.json) and the element data that differs from English (Atomic-Shared-Data elements_{code}.json).
 // assets/translate.js applies the chosen pack in the browser. See site.config.mjs for SITE_URL / DATA_URL.
-import { mkdir, writeFile, rm, cp, readdir } from 'node:fs/promises';
+import { mkdir, writeFile, rm, cp, readdir, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,6 +75,22 @@ await write(site.data('elements-index.json'), JSON.stringify(elements.map((el) =
 
 // Tools.
 await write(site.data('tool-data/elements.json'), JSON.stringify(toolElements(elements)));
+
+// Exchange rates from SEK, for the PRO page's approximate local prices (Stripe charges in SEK). The European Central
+// Bank's daily rates, fetched here so visitors' browsers never ask a third party. If the fetch fails (offline), the
+// last rates saved in data/rates.json are used; a successful fetch refreshes that file.
+{
+  const ratesFile = join(root, 'data', 'rates.json');
+  let rates = null;
+  try {
+    const res = await fetch('https://api.frankfurter.dev/v1/latest?base=SEK', { signal: AbortSignal.timeout(8000) });
+    if (res.ok) rates = await res.json();
+  } catch {}
+  if (rates?.rates) await writeFile(ratesFile, JSON.stringify({ date: rates.date, base: 'SEK', rates: rates.rates }, null, 2) + '\n');
+  else rates = JSON.parse(await readFile(ratesFile, 'utf8'));
+  await write(site.data('rates.json'), JSON.stringify({ date: rates.date, base: 'SEK', rates: rates.rates }));
+  console.log(`Exchange rates: ${rates.date}${rates === null ? '' : ''}`);
+}
 await write(site.data('tool-data/flashcards.json'), JSON.stringify(flashcardData(elements)));
 await write(site.data('pro/flashcards.json'), JSON.stringify(flashcardProData(elements)));
 

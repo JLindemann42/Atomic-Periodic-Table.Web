@@ -1414,3 +1414,6 @@ a.list-row:active, button.list-row:active { transform: none; background: var(--m
 .en-legend-label { margin-left: 6px; }
 /* Settings rows lead with the Android app's setting icon */
 .setting-icon { width: 24px; height: 24px; flex: none; color: var(--md-on-surface-variant); margin-right: 4px; }
+/* PRO page: the approximate price in the visitor's currency beside the SEK price */
+.plan-local { font: 600 15px/20px var(--font); color: var(--text-2); white-space: nowrap; }
+.plan-local:empty { display: none; }
