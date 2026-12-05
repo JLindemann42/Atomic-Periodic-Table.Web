@@ -1419,3 +1419,32 @@ a.list-row:active, button.list-row:active { transform: none; background: var(--m
 .plan-local:empty { display: none; }
 .notice-error { background: var(--md-error-container); color: var(--text); }
 .test-mail { white-space: pre-wrap; font: 500 13px/19px Consolas, "Cascadia Mono", ui-monospace, monospace; overflow-wrap: anywhere; }
+
+/* The Android app sheet (M3 bottom sheet): from the bottom edge, extra-large top corners */
+.app-sheet-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .32); }
+.app-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; margin: 0 auto; max-width: 560px;
+  display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+  padding: 28px 24px calc(24px + env(safe-area-inset-bottom));
+  background: var(--md-surface-container-low); color: var(--text);
+  border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: var(--shadow-flyout);
+  animation: sheet-in 350ms var(--ease);
+}
+.app-sheet[hidden], .app-sheet-scrim[hidden] { display: none; }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+.app-sheet img { width: 56px; height: 56px; border-radius: 14px; }
+.app-sheet h2 { margin: 0; font: 800 22px/28px var(--font); }
+.app-sheet p { margin: 0 0 8px; color: var(--text-2); max-width: 40ch; }
+.app-sheet .btn-block { width: 100%; min-height: 48px; border-radius: 24px; }
+.app-sheet-later { background: transparent; color: var(--md-primary); }
+
+/* Phones: the open drawer is exactly as tall as what the browser shows right now (its toolbars come and go), so
+   Get PRO and Settings stay at the bottom of the screen; the page behind does not scroll. */
+@media (max-width: 640px) {
+  :root.pane-open .pane { top: 0; bottom: auto; height: 100vh; height: 100dvh; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  :root.pane-open, :root.pane-open body { overflow: hidden; }
+  .pane-scroll { overscroll-behavior: contain; }
+}
+/* The app name in the top bar stays on one line (cut with … on narrow phones) */
+.titlebar-brand { min-width: 0; }
+.titlebar-brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

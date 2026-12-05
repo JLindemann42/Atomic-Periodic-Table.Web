@@ -170,6 +170,33 @@
     });
   }
 
+  // ---------- The Android app, recommended once ----------
+  // On an Android device's first visit, a bottom sheet points to the app on Google Play. It is shown only once per
+  // device: the flag is set when it appears, so a visitor who keeps using the website never sees it again.
+  (function appSheet() {
+    var sheet = $('[data-app-sheet]');
+    var scrim = $('.app-sheet-scrim');
+    if (!sheet || !/Android/i.test(navigator.userAgent)) return;
+    try {
+      if (localStorage.getItem('atomic.appPrompt')) return;
+      localStorage.setItem('atomic.appPrompt', String(Date.now()));
+    } catch (e) {
+      return; // no storage: it could not be remembered, so it is not shown at all
+    }
+    function close() {
+      sheet.hidden = true;
+      if (scrim) scrim.hidden = true;
+    }
+    setTimeout(function () {
+      sheet.hidden = false;
+      if (scrim) scrim.hidden = false;
+      var later = $('.app-sheet-later', sheet);
+      if (later) later.focus();
+    }, 800);
+    $$('[data-app-sheet-close]').forEach(function (el) { el.addEventListener('click', close); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !sheet.hidden) close(); });
+  })();
+
   // ---------- Display modes ----------
   var table = $('.ptable');
   var MODES = { name: 'Element Name (Default)' };

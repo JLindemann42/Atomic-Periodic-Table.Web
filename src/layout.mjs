@@ -124,6 +124,15 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
     <ul class="nav-list nav-footer" role="list">${navItems(site, footerNav, active)}</ul>
   </nav>
   <div class="pane-scrim" data-action="close-pane" hidden></div>
+  <!-- The Android app, recommended once on an Android device's first visit (app.js). -->
+  <div class="app-sheet-scrim" data-app-sheet-close hidden></div>
+  <section class="app-sheet" data-app-sheet role="dialog" aria-modal="true" aria-labelledby="app-sheet-title" hidden>
+    <img src="${site.asset('favicon.svg')}" width="56" height="56" alt="">
+    <h2 id="app-sheet-title">${esc(t('Get Atomic for Android'))}</h2>
+    <p>${esc(t('Download the app for your mobile devices to access all data everywhere'))}</p>
+    <a class="btn btn-accent btn-block" href="${esc(site.config.storeLinks.android)}" rel="noopener" data-app-sheet-close>${esc(t('Download for Android'))}</a>
+    <button class="btn btn-block app-sheet-later" type="button" data-app-sheet-close>${esc(t('Continue in browser'))}</button>
+  </section>
   <main class="content" id="content" tabindex="-1">
     <div class="content-inner">
     <div class="page-header">
