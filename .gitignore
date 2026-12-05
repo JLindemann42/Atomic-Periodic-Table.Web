@@ -4,3 +4,6 @@ node_modules/
 .claude/
 .DS_Store
 Thumbs.db
+
+# The mailer's SMTP login (uploaded by hand to api/data/ on the host; never committed)
+smtp.json

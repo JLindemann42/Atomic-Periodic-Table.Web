@@ -41,6 +41,7 @@ export default {
   mail: {
     from: process.env.MAIL_FROM || 'noreply@jlindemann.se',
     fromName: 'Atomic - Periodic Table',
+    replyTo: 'support@jlindemann.se', // where replies to the confirmation go
   },
   // The site's languages: the ones Atomic-Shared-Data has element data in. Pages are English; the build makes a
   // language pack per language (assets/i18n/{code}.json) from src/i18n/{code}.json and elements_{code}.json.

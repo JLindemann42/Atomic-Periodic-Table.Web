@@ -394,7 +394,11 @@ address; reads that account from Firestore with the same token and only confirms
 `webPurchases`; and sends once per purchase, at most 5 a day per account. The mail is in the buyer's language: its
 texts are in `src/mail.mjs`, translated like the site, and written by the build to `api/mail-texts.json`. The sender is
 `mail.from` in `site.config.mjs` (`noreply@jlindemann.se`); it must be an address on a domain the hosting sends for.
-`api/data/` holds the script's files (sent markers, Google's keys) and is closed to the web. After uploading, open
+`api/data/` holds the script's files (sent markers, Google's keys) and is closed to the web. **Sending through Simply's mail server** (recommended by Simply for scripts, and DKIM-signed): upload
+`api/data/smtp.json` by hand with `{ "host": "websmtp.simply.com", "port": 587, "username": "noreply@jlindemann.se", "password": "…" }`
+(the noreply mailbox's password; the file is in `.gitignore` and never in the zip, and uploads of the zip leave it in place).
+Without it the script uses PHP `mail()`. Replies go to `mail.replyTo` (`support@jlindemann.se`). `/account/?testmail` (signed in)
+sends a test to your own address and shows how it was sent and any error. After uploading, open
 `https://atomic.jlindemann.se/api/purchase-mail.php?check`: it sends nothing and shows whether PHP, OpenSSL, `mail()`,
 outgoing requests, Google's keys and the data folder work. A failed mail changes nothing about the purchase (see the
 browser console). Stripe's own receipt, if turned on in Stripe, comes separately.

@@ -15,6 +15,12 @@
  * Self-check after uploading: open /api/purchase-mail.php?check - it sends nothing and reports PHP, OpenSSL, mail()
  * and whether Google's signing keys can be fetched.
  *
+ * Sending: through Simply's mail server with a login (SMTP, websmtp.simply.com:587, STARTTLS), as Simply recommends for
+ * scripts and so the mail is DKIM-signed, when api/data/smtp.json exists:
+ *   { "host": "websmtp.simply.com", "port": 587, "username": "noreply@jlindemann.se", "password": "..." }
+ * That file is uploaded by hand (never in the repository or the zip); data/ is closed to the web. Without it, PHP's
+ * mail() is used.
+ *
  * Test mail: POST { idToken, test: true } (the website's /account/?testmail does it) sends a short test mail to the
  * signed-in user's own address, without a purchase, and reports what it found in the account. It counts towards the
  * daily limit, so it cannot be used to flood anyone, and it can only ever reach the caller's own verified address.
@@ -188,6 +194,7 @@ if ($method === 'GET') {
         'googleKeys' => count(googleCerts()),
         'dataWritable' => is_writable(dataDir()),
         'from' => $config['from'] ?? null,
+        'sendsVia' => smtpConfig() ? 'smtp ' . smtpConfig()['host'] : 'mail() (no data/smtp.json)',
     ]);
 }
 if ($method !== 'POST') reply(405, ['error' => 'POST only']);
@@ -222,17 +229,111 @@ if ($count >= MAX_PER_DAY) reply(429, ['error' => 'too many mails today for this
 
 $from = headerSafe((string) $config['from']);
 $fromName = headerSafe((string) $config['fromName']);
-/** Send a text/plain UTF-8 mail from the configured sender; true when PHP's mail() accepted it. */
+$replyTo = headerSafe((string) ($config['replyTo'] ?? ''));
+$lastMailError = '';
+
+/** The SMTP login from data/smtp.json, or null when the file is not there (then mail() is used). */
+function smtpConfig(): ?array
+{
+    $file = dataDir() . '/smtp.json';
+    if (!is_file($file)) return null;
+    $c = json_decode((string) file_get_contents($file), true);
+    if (!is_array($c) || !is_string($c['username'] ?? null) || !is_string($c['password'] ?? null)) return null;
+    return [
+        'host' => is_string($c['host'] ?? null) ? $c['host'] : 'websmtp.simply.com',
+        'port' => (int) ($c['port'] ?? 587),
+        'username' => $c['username'],
+        'password' => $c['password'],
+    ];
+}
+
+/** One SMTP command (or none) and its reply; throws when the reply code is not the expected one. */
+function smtpCmd($sock, ?string $line, array $expect): string
+{
+    if ($line !== null) fwrite($sock, $line . "\r\n");
+    $reply = '';
+    while (($l = fgets($sock, 2048)) !== false) {
+        $reply .= $l;
+        if (strlen($l) < 4 || $l[3] !== '-') break; // "250-..." continues, "250 ..." ends
+    }
+    $code = (int) substr($reply, 0, 3);
+    if (!in_array($code, $expect, true)) {
+        $shown = $line !== null && stripos($line, 'AUTH') === 0 ? 'AUTH' : ($line !== null ? strtok($line, ' ') : 'connect');
+        throw new RuntimeException($shown . ': ' . trim($reply ?: 'no reply'));
+    }
+    return $reply;
+}
+
+/** Send through an SMTP server with STARTTLS and AUTH LOGIN. */
+function smtpSend(array $c, string $from, string $to, string $message): void
+{
+    $sock = @stream_socket_client('tcp://' . $c['host'] . ':' . $c['port'], $errno, $errstr, 15);
+    if (!$sock) throw new RuntimeException("connect {$c['host']}:{$c['port']}: $errstr");
+    stream_set_timeout($sock, 15);
+    try {
+        $ehloName = preg_replace('/[^A-Za-z0-9.-]/', '', (string) ($_SERVER['SERVER_NAME'] ?? 'localhost')) ?: 'localhost';
+        smtpCmd($sock, null, [220]);
+        smtpCmd($sock, 'EHLO ' . $ehloName, [250]);
+        smtpCmd($sock, 'STARTTLS', [220]);
+        if (!stream_socket_enable_crypto($sock, true, STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT)) {
+            throw new RuntimeException('STARTTLS: TLS handshake failed');
+        }
+        smtpCmd($sock, 'EHLO ' . $ehloName, [250]);
+        smtpCmd($sock, 'AUTH LOGIN', [334]);
+        smtpCmd($sock, base64_encode($c['username']), [334]);
+        smtpCmd($sock, base64_encode($c['password']), [235]);
+        smtpCmd($sock, 'MAIL FROM:<' . $from . '>', [250]);
+        smtpCmd($sock, 'RCPT TO:<' . $to . '>', [250, 251]);
+        smtpCmd($sock, 'DATA', [354]);
+        // Dot-stuffing: a line that starts with "." gets another one.
+        $data = preg_replace('/^\./m', '..', $message);
+        fwrite($sock, $data . "\r\n.\r\n");
+        smtpCmd($sock, null, [250]);
+        smtpCmd($sock, 'QUIT', [221, 250]);
+    } finally {
+        fclose($sock);
+    }
+}
+
+/**
+ * Send a text/plain UTF-8 mail from the configured sender: through SMTP with a login when data/smtp.json is there,
+ * else with mail(). True when the mail server accepted it; the reason otherwise is in $lastMailError.
+ */
 function sendMail(string $to, string $subject, string $body, string $from, string $fromName): bool
 {
-    $headers = implode("\r\n", [
+    global $replyTo, $lastMailError;
+    $lastMailError = '';
+    $subjectHeader = '=?UTF-8?B?' . base64_encode(headerSafe($subject)) . '?=';
+    $common = [
         'From: =?UTF-8?B?' . base64_encode($fromName) . '?= <' . $from . '>',
+        $replyTo !== '' ? 'Reply-To: ' . $replyTo : null,
         'MIME-Version: 1.0',
         'Content-Type: text/plain; charset=UTF-8',
-        'Content-Transfer-Encoding: 8bit',
+        'Content-Transfer-Encoding: base64',
         'Auto-Submitted: auto-generated',
-    ]);
-    return @mail($to, '=?UTF-8?B?' . base64_encode(headerSafe($subject)) . '?=', $body, $headers, '-f' . $from);
+    ];
+    $common = array_values(array_filter($common));
+    $encodedBody = chunk_split(base64_encode($body), 76, "\r\n");
+    $smtp = smtpConfig();
+    if ($smtp) {
+        $domain = substr(strrchr($from, '@') ?: '@localhost', 1);
+        $message = implode("\r\n", array_merge([
+            'Date: ' . date('r'),
+            'Message-ID: <' . bin2hex(random_bytes(16)) . '@' . $domain . '>',
+            'To: <' . $to . '>',
+            'Subject: ' . $subjectHeader,
+        ], $common)) . "\r\n\r\n" . $encodedBody;
+        try {
+            smtpSend($smtp, $from, $to, $message);
+            return true;
+        } catch (Throwable $e) {
+            $lastMailError = 'smtp ' . $e->getMessage();
+            return false;
+        }
+    }
+    $ok = @mail($to, $subjectHeader, $encodedBody, implode("\r\n", $common), '-f' . $from);
+    if (!$ok) $lastMailError = 'mail() refused the message';
+    return $ok;
 }
 
 if ($test) {
@@ -268,6 +369,8 @@ if ($test) {
         'entitlements' => (object) $ent,
         'webPurchases' => $purchases,
         'mailsToday' => $count + ($sent ? 1 : 0),
+        'sendsVia' => smtpConfig() ? 'smtp ' . smtpConfig()['host'] : 'mail()',
+        'error' => $lastMailError ?: null,
     ]);
 }
 
@@ -293,7 +396,7 @@ if ($session !== '') $lines[] = fillText($t['order'], $vars);
 array_push($lines, '', fillText($t['signoff'], $vars), (string) $config['fromName']);
 $body = implode("\r\n", $lines) . "\r\n";
 
-if (!sendMail($email, fillText($t['subject'], $vars), $body, $from, $fromName)) reply(502, ['error' => 'mail failed']);
+if (!sendMail($email, fillText($t['subject'], $vars), $body, $from, $fromName)) reply(502, ['error' => 'mail failed', 'detail' => $lastMailError]);
 @file_put_contents($sentFile, gmdate('c'));
 @file_put_contents($countFile, (string) ($count + 1));
 reply(200, ['sent' => true]);
