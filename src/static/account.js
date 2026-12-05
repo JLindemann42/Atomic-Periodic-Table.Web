@@ -75,7 +75,9 @@ async function readDoc(col, uid) {
   }
 }
 
+let lastRefresh = 0;
 async function refresh(user) {
+  lastRefresh = Date.now();
   const [userDoc, entDoc] = await Promise.all([readDoc('users', user.uid), readDoc('entitlements', user.uid)]);
   const m = membership(userDoc || null, entDoc || null);
   current = { user, userDoc, entDoc, m };
@@ -1016,6 +1018,16 @@ document.addEventListener('atomic:progress-local', () => {
   const signed = lastState === 'signed-in' ? current : null;
   if (accountEl) renderAccount(lastState, signed);
   $$('[data-achievements]').forEach((list) => renderAchievements(list, signed));
+});
+
+// Back to this tab after a while: read the account again, so what changed in the apps meanwhile (plan, notes,
+// favorites, progress) shows without reloading the page.
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !current || Date.now() - lastRefresh < 60 * 1000) return;
+  const user = current.user;
+  await refresh(user);
+  render('signed-in');
+  if (canSync() && (await syncAccount()) && current) render('signed-in');
 });
 
 const cached = store.get(ACCOUNT_KEY);

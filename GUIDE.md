@@ -160,6 +160,12 @@ Then upload it to Simply:
 
 Never upload `src/`, `scripts/`, `site.config.mjs` or other source files. Only what is in the zip.
 
+**Caching.** Visitors get an upload at once, with no stale mix of old and new files: pages and data (HTML, JSON) are
+checked with the server on every visit, while styles, scripts and the icon sprite carry the build version (`?v=`), also
+in the scripts' imports of each other, so they can be kept for a year (`.htaccess`, written by the build). Language
+packs saved on a device are replaced when the version changes. Account data (plan, notes, favorites, progress) is read
+from Firebase on every page load and again when the user comes back to the tab, so changes made in the apps show up.
+
 **When element data changes** in Atomic-Shared-Data, nothing here needs editing: run `npm run release` again and
 upload the new zip.
 

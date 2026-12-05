@@ -37,6 +37,16 @@ hash.update(String(started));
 const assetVersion = hash.digest('hex').slice(0, 8);
 setIconSprite(`${basePath}assets/icons.svg?v=${assetVersion}`);
 
+// Scripts import each other ('./i18n.js'); give those imports this build's version too, so a page always gets one
+// matching set of scripts and none of them can be an older copy from the browser's cache.
+for (const f of await readdir(join(out, 'assets'))) {
+  if (!f.endsWith('.js')) continue;
+  const file = join(out, 'assets', f);
+  const code = await readFile(file, 'utf8');
+  const versioned = code.replace(/((?:\bfrom|\bimport\()\s*)(['"])(\.\/[^'"?]+\.js)\2/g, (m, pre, q, path) => `${pre}${q}${path}?v=${assetVersion}${q}`);
+  if (versioned !== code) await writeFile(file, versioned);
+}
+
 async function write(rel, content) {
   const file = join(out, rel);
   await mkdir(dirname(file), { recursive: true });
@@ -208,13 +218,16 @@ AddType text/plain .txt
 AddType application/json .json
 
 <IfModule mod_headers.c>
-  # styles.css is requested with ?v=<hash>, so it can be cached for a long time. Scripts import each other
-  # without ?v=, so they are cached for an hour like the pages.
-  <FilesMatch "\\.css$">
-    Header set Cache-Control "public, max-age=31536000, immutable"
+  # Pages and data are checked with the server on every visit ("no-cache" still lets the browser keep them and
+  # reuse its copy after a quick 304 Not Modified), so an upload is seen at once and pages never mix with an
+  # older upload's files.
+  <FilesMatch "\\.(html|json|xml|txt|svg|png|webmanifest)$">
+    Header set Cache-Control "no-cache"
   </FilesMatch>
-  <FilesMatch "\\.(html|js|json|xml|txt)$">
-    Header set Cache-Control "public, max-age=3600"
+  # Styles, scripts and the icon sprite are always requested with ?v=<build> (scripts' imports included, see the
+  # build), so each build's copies are new addresses and can be kept for a year. Fonts never change.
+  <FilesMatch "(\\.css|\\.js|^icons\\.svg|\\.otf)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 </IfModule>
 `,
