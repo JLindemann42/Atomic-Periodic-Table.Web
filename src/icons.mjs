@@ -3,10 +3,15 @@
 // Pages don't carry them: the build writes them once to assets/icons.svg (iconSprite) and each icon points into it with
 // <use>. Without a sprite URL (tests, scripts) they are inline.
 const material = {
-  menu: { viewBox: '0 0 24 24', body: '<path d="M3,18h18v-2L3,16v2zM3,13h18v-2L3,11v2zM3,6v2h18L21,6L3,6z" fill="currentColor"/>' },
+  weight: { viewBox: '0 0 24 24', body: '<path d="M12,1C9.8027,1 8,2.8027 8,5L6,5A1.0001,1.0001 0,0 0,5.0098 5.8594L3.0098,19.8594A1.0001,1.0001 0,0 0,4 21L20,21A1.0001,1.0001 0,0 0,20.9902 19.8594L18.9902,5.8594A1.0001,1.0001 0,0 0,18 5L16,5C16,2.8027 14.1973,1 12,1zM12,3C13.1167,3 14,3.8833 14,5L10,5C10,3.8833 10.8833,3 12,3zM6.8672,7L17.1328,7L18.8477,19L5.1523,19L6.8672,7z" fill="currentColor"/>' },
+  credits: { viewBox: '0 0 960 960', body: '<path d="M430,760h100v-180h60v-184q0,-27 -28.5,-41.5T480,340q-53,0 -81.5,14.5T370,396v184h60v180ZM480,880q-82,0 -155,-31.5t-127.5,-86Q143,708 111.5,635T80,480q0,-83 31.5,-155.5t86,-127Q252,143 325,111.5T480,80q83,0 155.5,31.5t127,86q54.5,54.5 86,127T880,480q0,82 -31.5,155t-86,127.5q-54.5,54.5 -127,86T480,880ZM480,800q133,0 226.5,-93.5T800,480q0,-133 -93.5,-226.5T480,160q-133,0 -226.5,93.5T160,480q0,133 93.5,226.5T480,800ZM480,320q26,0 43,-17t17,-43q0,-26 -17,-43t-43,-17q-26,0 -43,17t-17,43q0,26 17,43t43,17ZM480,480Z" fill="currentColor"/>' },
+  experimental: { viewBox: '0 0 24 24', body: '<path d="M7.5,1C6.12,1 5,2.12 5,3.5L5,5.7578L6.7578,4L17.2422,4L19,5.7578L19,3.5C19,2.12 17.88,1 16.5,1L7.5,1zM7.293,6.293L2.5859,11L7.293,15.707L8.707,14.293L5.4141,11L8.707,7.707L7.293,6.293zM16.707,6.293L15.293,7.707L18.5859,11L15.293,14.293L16.707,15.707L21.4141,11L16.707,6.293zM5,16.2422L5,20.5C5,21.88 6.12,23 7.5,23L16.5,23C17.88,23 19,21.88 19,20.5L19,16.2422L17.2422,18L6.7578,18L5,16.2422zM12,18.875C12.622,18.875 13.125,19.378 13.125,20C13.125,20.622 12.622,21.125 12,21.125C11.378,21.125 10.875,20.622 10.875,20C10.875,19.378 11.378,18.875 12,18.875z" fill="currentColor"/>' },
+  visibility: { viewBox: '0 0 960 960', body: '<path d="M480,640q75,0 127.5,-52.5T660,460q0,-75 -52.5,-127.5T480,280q-75,0 -127.5,52.5T300,460q0,75 52.5,127.5T480,640ZM480,568q-45,0 -76.5,-31.5T372,460q0,-45 31.5,-76.5T480,352q45,0 76.5,31.5T588,460q0,45 -31.5,76.5T480,568ZM480,760q-146,0 -266,-81.5T40,460q54,-137 174,-218.5T480,160q146,0 266,81.5T920,460q-54,137 -174,218.5T480,760ZM480,460ZM480,680q113,0 207.5,-59.5T832,460q-50,-101 -144.5,-160.5T480,240q-113,0 -207.5,59.5T128,460q50,101 144.5,160.5T480,680Z" fill="currentColor"/>' },
+  alphab: { viewBox: '0 0 24 24', body: '<path d="M15.75,5h-1.5L9.5,16h2.1l0.9,-2.2h5l0.9,2.2h2.1L15.75,5zM13.13,12L15,6.98 16.87,12h-3.74zM6,20l3,-3L7,17L7,4L5,4v13L3,17l3,3z" fill="currentColor"/>' },
+  menu: { viewBox: '0 -960 960 960', body: '<path d="M120-240v-80h520v80H120Zm664-40L584-480l200-200 56 56-144 144 144 144-56 56ZM120-440v-80h400v80H120Zm0-200v-80h520v80H120Z" fill="currentColor"/>' },
   back: { viewBox: '0 0 24.0 24.0', body: '<path d="M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z" fill="currentColor"/>' },
   home: { viewBox: '0 0 960 960', body: '<path d="M120,840v-80h80v80h-80ZM120,680v-80h80v80h-80ZM120,520v-80h80v80h-80ZM120,360v-80h80v80h-80ZM120,200v-80h80v80h-80ZM280,840v-80h80v80h-80ZM280,520v-80h80v80h-80ZM280,200v-80h80v80h-80ZM440,840v-80h80v80h-80ZM440,680v-80h80v80h-80ZM440,520v-80h80v80h-80ZM440,360v-80h80v80h-80ZM440,200v-80h80v80h-80ZM600,840v-80h80v80h-80ZM600,520v-80h80v80h-80ZM600,200v-80h80v80h-80ZM760,840v-80h80v80h-80ZM760,680v-80h80v80h-80ZM760,520v-80h80v80h-80ZM760,360v-80h80v80h-80ZM760,200v-80h80v80h-80Z" fill="currentColor"/>' },
-  table: { viewBox: '0 0 24 24', body: '<path d="M6,2C4.9069,2 4,2.9069 4,4L4,20C4,21.0931 4.9069,22 6,22L18,22C19.0931,22 20,21.0931 20,20L20,4C20,2.9069 19.0931,2 18,2L6,2zM6,4L11,4L11,8L6,8L6,4zM13,4L18,4L18,8L13,8L13,4zM6,10L11,10L11,14L6,14L6,10zM13,10L18,10L18,14L13,14L13,10zM6,16L11,16L11,20L6,20L6,16zM13,16L18,16L18,20L13,20L13,16z" fill="currentColor"/>' },
+  table: { viewBox: '0 0 24 24', body: '<path d="M3,18h18v-2L3,16v2zM3,13h18v-2L3,11v2zM3,6v2h18L21,6L3,6z" fill="currentColor"/>' },
   book: { viewBox: '0 0 24 24', body: '<path d="M6,2C4.895,2 4,2.895 4,4L4,20C4,21.105 4.895,22 6,22L18,22C19.105,22 20,21.105 20,20L20,4C20,2.895 19.105,2 18,2L14,2L8,2L6,2zM6,4L8,4L8,12L11,10.5L14,12L14,4L18,4L18,20L6,20L6,4zM10,4L12,4L12,8.7637L11.8945,8.7109L11,8.2637L10.1055,8.7109L10,8.7637L10,4z" fill="currentColor"/>' },
   calculator: { viewBox: '0 0 24 24', body: '<path d="M6,2C4.895,2 4,2.895 4,4L4,20C4,21.105 4.895,22 6,22L18,22C19.105,22 20,21.105 20,20L20,4C20,2.895 19.105,2 18,2L6,2zM6,4L18,4L18,6L6,6L6,4zM6,8L18,8L18,20L6,20L6,8zM8,10L8,12L10,12L10,10L8,10zM11,10L11,12L13,12L13,10L11,10zM14,10L14,12L16,12L16,10L14,10zM8,13L8,15L10,15L10,13L8,13zM11,13L11,15L13,15L13,13L11,13zM14,13L14,15L16,15L16,13L14,13zM8,16L8,18L10,18L10,16L8,16zM11,16L11,18L16,18L16,16L11,16z" fill="currentColor"/>' },
   convert: { viewBox: '0 0 24 24', body: '<path d="M19,3L5,3c-1.1,0 -2,0.9 -2,2v14c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2L21,5c0,-1.1 -0.9,-2 -2,-2zM19,19L5,19L5,5h14v14zM12,17h2L14,7h-4v2h2z" fill="currentColor"/>' },
@@ -71,8 +76,10 @@ export function iconSprite() {
 export function icon(name, cls = 'icon') {
   const i = material[name];
   if (i) {
-    const body = sprite ? `<use href="${sprite}#${name}"/>` : i.body;
-    return `<svg class="${cls}" viewBox="${i.viewBox}" width="20" height="20" fill="currentColor" aria-hidden="true">${body}</svg>`;
+    // With the sprite, the <symbol> keeps its own viewBox and is scaled into a 24 x 24 box starting at 0, so icons whose
+    // viewBox does not start at 0 (Material Symbols: 0 -960 960 960) are not drawn outside the view.
+    if (sprite) return `<svg class="${cls}" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><use href="${sprite}#${name}" width="24" height="24"/></svg>`;
+    return `<svg class="${cls}" viewBox="${i.viewBox}" width="20" height="20" fill="currentColor" aria-hidden="true">${i.body}</svg>`;
   }
   const p = lines[name];
   if (!p) return '';

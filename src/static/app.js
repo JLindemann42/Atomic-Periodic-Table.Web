@@ -204,6 +204,12 @@
       } else v = tile.dataset[mode];
       if (mode !== 'mass' && mode !== 'en' && v) v = TR(v);
       label.textContent = v || '—';
+      // Electronegativity: the Android app's trend colours (HomeFragment.initElectro): rgb(255, 225 / EN, 0), so low
+      // values are yellow and high ones red; EN ≤ 1 is rgb(255, 214, 0); no value keeps the plain tile.
+      var en = mode === 'en' ? parseFloat(String(tile.dataset.en).replace(',', '.')) : NaN;
+      if (en > 0) tile.style.setProperty('--en-bg', 'rgb(255,' + (en > 1 ? Math.floor(225 / en) : 214) + ',0)');
+      else tile.style.removeProperty('--en-bg');
+      tile.classList.toggle('en-tint', en > 0);
       if (animate) { label.classList.remove('changing'); void label.offsetWidth; label.classList.add('changing'); }
     });
     $$('#display-modes [data-mode]').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.mode === mode)); });

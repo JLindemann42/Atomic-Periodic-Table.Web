@@ -43,6 +43,7 @@ export function tableBody(site, elements) {
       ${raw(tiles)}
     </div>
   </div>
+  <div class="en-legend" aria-hidden="true"><span>0.79</span><span class="en-bar"></span><span>3.98</span><span class="en-legend-label">${t('Electronegativity')}</span></div>
   <ul class="legend" role="list" aria-label="${t('Element groups')}">
     ${categories.map((c) => html`<li class="cat-${c.key}"><span class="swatch"></span>${t(c.label)}</li>`)}
   </ul>`;

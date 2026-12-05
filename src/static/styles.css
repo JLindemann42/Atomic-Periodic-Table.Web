@@ -453,7 +453,7 @@ a.tile:focus-visible { outline-offset: 2px; border-radius: calc(var(--t) * 0.098
 .ptable[data-mode="group"] a.tile:hover { background: color-mix(in srgb, var(--cat) calc(var(--cat-mix) + 10%), var(--card-solid)); }
 .ptable[data-mode]:not([data-mode="name"]) .tile-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .legend { display: none; list-style: none; margin: 8px 0 0; padding: 0; flex-wrap: wrap; gap: 6px 16px; justify-content: center; color: var(--text-2); font-size: 12px; }
-.ptable[data-mode="group"] ~ .legend, .table-scroller:has(.ptable[data-mode="group"]) + .legend { display: flex; }
+.ptable[data-mode="group"] ~ .legend, .table-scroller:has(.ptable[data-mode="group"]) ~ .legend { display: flex; }
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .swatch { width: 12px; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--cat) 60%, var(--card-solid)); border: 1px solid color-mix(in srgb, var(--cat) 70%, transparent); }
 
@@ -1401,3 +1401,16 @@ a.list-row:active, button.list-row:active { transform: none; background: var(--m
 .favbar-list .fav-choice { border-radius: var(--r-m); }
 .compare-bar .btn { background: var(--md-primary); color: var(--md-on-primary); }
 .pager .btn { min-height: 48px; border-radius: 24px; padding: 0 24px; }
+
+/* Electronegativity mode: the Android trend colours (yellow for low, red for high), set per tile by app.js as --en-bg */
+.ptable[data-mode="en"] a.tile.en-tint { background: var(--en-bg); color: #1b1b1e; }
+.ptable[data-mode="en"] a.tile.en-tint .tile-num { color: rgba(27, 27, 30, .7); }
+.ptable[data-mode="en"] a.tile.en-tint:hover { background: color-mix(in srgb, var(--en-bg) 85%, #fff); color: #1b1b1e; }
+.en-legend { display: none; align-items: center; justify-content: center; gap: 10px; margin: 10px 0 0; color: var(--text-2); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.table-scroller:has(.ptable[data-mode="en"]) + .en-legend { display: flex; }
+/* rgb(255, 225 / EN, 0) sampled along 0.79 - 3.98 */
+.en-bar { width: min(360px, 40vw); height: 12px; border-radius: 6px;
+  background: linear-gradient(90deg, rgb(255,214,0) 0%, rgb(255,214,0) 6.6%, rgb(255,150,0) 22.3%, rgb(255,112,0) 37.9%, rgb(255,90,0) 53.6%, rgb(255,75,0) 69.3%, rgb(255,64,0) 85%, rgb(255,56,0) 100%); }
+.en-legend-label { margin-left: 6px; }
+/* Settings rows lead with the Android app's setting icon */
+.setting-icon { width: 24px; height: 24px; flex: none; color: var(--md-on-surface-variant); margin-right: 4px; }
