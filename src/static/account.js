@@ -136,14 +136,18 @@ const WIRE_RANK = { free: 0, pro: 1, 'pro+': 2 };
   }
 }
 
-/** Register a purchase that came back from Stripe in the signed-in account. Returns true when it wrote one. */
+/**
+ * Register a purchase that came back from Stripe in the signed-in account, and read the account back to make sure
+ * Firebase stored it. Returns "ok", "failed" (kept on the device and tried again at the next visit) or null (nothing
+ * to register).
+ */
 async function recordPurchase() {
   const pending = store.get(PENDING_KEY);
-  if (!pending || !current || !fb) return false;
+  if (!pending || !current || !fb) return null;
   const grant = PURCHASES[pending.key];
   if (!grant) {
     store.set(PENDING_KEY, null);
-    return false;
+    return null;
   }
   const { user, userDoc } = current;
   const ent = (userDoc && userDoc[FIELDS.entitlements]) || {};
@@ -161,23 +165,35 @@ async function recordPurchase() {
       },
       { merge: true },
     );
+    // Read it back from the server: only a stored entitlement counts as registered.
+    const snap = await fb.fs.getDocFromServer(fb.fs.doc(fb.db, 'users', user.uid));
+    const stored = (snap.exists() && snap.data()[FIELDS.entitlements]) || {};
+    const ok = (!grant.web || (WIRE_RANK[stored.web] ?? 0) >= WIRE_RANK[grant.web]) && (!grant.ultimate || stored.ultimate === true);
+    if (!ok) throw new Error('the entitlement was not stored');
   } catch (e) {
     console.warn('Could not register the purchase', e);
-    return false; // kept as pending: the next visit tries again
+    return 'failed'; // kept as pending: the next visit tries again
   }
   store.set(PENDING_KEY, null);
   if (pending.session) store.set(DONE_KEY, [...(store.get(DONE_KEY) || []), pending.session].slice(-20));
-  return true;
+  return 'ok';
 }
 
-/** "Thank you for your purchase! Web PRO+ is now active." at the top of the page. */
-function showPurchaseThanks() {
+/**
+ * At the top of the page: "Thank you for your purchase! Web PRO+ is now active.", or, when Firebase did not store
+ * it, that it will be tried again (the payment is safe in Stripe either way).
+ */
+function showPurchaseResult(result) {
   const host = $('.content-inner');
   if (!host || !current) return;
+  host.querySelector('.purchase-result')?.remove();
   const note = document.createElement('p');
-  note.className = 'notice purchase-thanks';
-  note.setAttribute('role', 'status');
-  note.textContent = T('Thank you for your purchase! {plan} is now active.', { plan: tierInfo(current.m.plan).name });
+  note.className = 'notice purchase-result' + (result === 'ok' ? '' : ' notice-error');
+  note.setAttribute('role', result === 'ok' ? 'status' : 'alert');
+  note.textContent =
+    result === 'ok'
+      ? T('Thank you for your purchase! {plan} is now active.', { plan: tierInfo(current.m.plan).name })
+      : T("Your payment went through, but it couldn't be saved to your account yet. It will be tried again the next time you open the website. If it doesn't show up, contact us with your account ID.");
   host.querySelector('.page-header')?.after(note);
 }
 
@@ -213,10 +229,11 @@ async function start() {
     }
     await refresh(user);
     // Back from Stripe: register the purchase, then read the account again so the new plan shows everywhere.
-    if (await recordPurchase()) {
-      await refresh(user);
+    const purchase = await recordPurchase();
+    if (purchase) {
+      if (purchase === 'ok') await refresh(user);
       render('signed-in');
-      showPurchaseThanks();
+      showPurchaseResult(purchase);
     }
     render('signed-in');
     if (canSync()) {
@@ -510,6 +527,7 @@ function render(state) {
   if (onProPage) {
     renderProPage(signed, t);
     showLocalPrices();
+    if (state === 'signed-in') continueCheckout();
   }
   if (proRows.length || favBar) renderProRows(t);
   if (proTable) renderProTable(t, Boolean(signed));
@@ -738,6 +756,20 @@ async function showLocalPrices() {
   }
 }
 
+const CHECKOUT_KEY = 'atomic.checkoutAfterSignIn';
+/** The buyer signed in from the dialog: close it and continue to that plan's payment, now carrying the account. */
+function continueCheckout() {
+  const plan = sessionStorage.getItem(CHECKOUT_KEY);
+  if (!plan || !current) return;
+  sessionStorage.removeItem(CHECKOUT_KEY);
+  $('[data-signin-dialog]')?.close();
+  const box = $(`[data-plan="${plan}"]`);
+  const btn = box && $('[data-plan-button]', box);
+  // Already owned (or included in the account's plan): stay on the page, which now says so.
+  if (!btn || btn.tagName !== 'A' || Number(box.dataset.rank) <= tierInfo(current.m.plan).rank) return;
+  if (new URL(btn.href).searchParams.get('client_reference_id')) location.href = btn.href;
+}
+
 function renderProPage(signed, t) {
   const hint = $('[data-account-hint]');
   if (hint) hint.hidden = Boolean(signed);
@@ -880,15 +912,33 @@ document.addEventListener('atomic:compare', async (ev) => {
 
 document.addEventListener('click', async (ev) => {
   const checkout = ev.target.closest('[data-checkout]');
-  if (checkout && !current) {
-    // A purchase must belong to an account.
-    ev.preventDefault();
-    location.href = `${BASE}account/`;
+  if (checkout) {
+    // A purchase must belong to an account: signed out, the sign-in dialog first; signed in, the link must carry the
+    // account ID (client_reference_id), which renderProPage adds.
+    const plan = checkout.closest('[data-plan]')?.dataset.plan;
+    if (!current) {
+      ev.preventDefault();
+      if (plan) sessionStorage.setItem(CHECKOUT_KEY, plan);
+      const dlg = $('[data-signin-dialog]');
+      if (dlg) dlg.showModal();
+      else location.href = `${BASE}account/`;
+      return;
+    }
+    if (!new URL(checkout.href).searchParams.get('client_reference_id')) {
+      ev.preventDefault();
+      renderProPage(current, tierInfo(current.m.plan));
+      if (new URL(checkout.href).searchParams.get('client_reference_id')) location.href = checkout.href;
+      return;
+    }
     return;
   }
   const t = ev.target.closest('[data-action]');
   if (!t) return;
   const action = t.dataset.action;
+  if (action === 'sign-in-checkout') {
+    await signIn(); // when signed in, render() continues to the payment (continueCheckout)
+    return;
+  }
   if (action === 'open-notes') {
     showNote();
     noteStatusIdle();

@@ -1417,3 +1417,4 @@ a.list-row:active, button.list-row:active { transform: none; background: var(--m
 /* PRO page: the approximate price in the visitor's currency beside the SEK price */
 .plan-local { font: 600 15px/20px var(--font); color: var(--text-2); white-space: nowrap; }
 .plan-local:empty { display: none; }
+.notice-error { background: var(--md-error-container); color: var(--text); }

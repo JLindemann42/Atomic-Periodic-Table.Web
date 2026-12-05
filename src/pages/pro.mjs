@@ -4,6 +4,7 @@
 // checkoutUrl in src/tiers.mjs. account.js marks the signed-in user's current plan.
 import { html, raw } from '../format.mjs';
 import { TIERS, FEATURES, tierById } from '../tiers.mjs';
+import { GOOGLE_G } from './account.mjs';
 
 function action(site, tier, big = false) {
   const t = site.t;
@@ -76,6 +77,19 @@ export function proPage(site) {
     <div class="pro-page">
       <div class="plans" role="list">${[free, pro, proPlus].map((tier) => planCard(site, tier))}</div>
       ${ultimateCard(site, ultimate)}
+
+      <!-- Shown when Purchase is clicked while signed out: a purchase is registered in the buyer's account. -->
+      <dialog class="dialog" data-signin-dialog aria-labelledby="signin-title">
+        <form method="dialog" class="dialog-body">
+          <h2 id="signin-title">${t('Sign in to buy')}</h2>
+          <p>${t('Your purchase is saved to your Google account, so it unlocks the website wherever you sign in. Sign in first, then you continue to the payment.')}</p>
+          <p class="form-error" data-auth-error hidden></p>
+          <div class="dialog-buttons">
+            <button class="btn" type="submit" value="cancel">${t('Cancel')}</button>
+            <button class="btn btn-accent google-btn" type="button" data-action="sign-in-checkout">${raw(GOOGLE_G)}<span>${t('Sign in with Google')}</span></button>
+          </div>
+        </form>
+      </dialog>
 
       <p class="account-hint" data-account-hint>
         <a href="${site.href('account/')}">${t('Sign in with your Google account to see your plan.')}</a>
