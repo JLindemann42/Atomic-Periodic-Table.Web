@@ -381,7 +381,7 @@ To open sales for a plan:
    its `upgrade.checkoutUrl`), and its Stripe price in kronor in `amountSek` (`upgrade.amountSek`). Build and upload.
 
 **Prices.** The PRO page shows the SEK price (Stripe charges in SEK) and, beside it, about what that is in the
-visitor's currency, picked from the region of the browser language (en-US: USD, de: EUR, sv: SEK only). The rates are
+visitor's currency, picked from the region of the browser language (en-US: USD, de: EUR, sv: SEK only; USD where the local currency has no rate). The rates are
 the European Central Bank's, fetched by the build from frankfurter.dev and saved in `data/rates.json` (used when the
 build is offline), so visitors' browsers never contact a third party. Rebuild now and then to refresh them.
 

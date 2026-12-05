@@ -697,7 +697,7 @@ function renderAchievements(list, signed) {
 // ---------- Local prices on the PRO page ----------
 // Stripe charges the prices in SEK. Beside each, the page shows about what that is in the visitor's currency, from
 // the European Central Bank's rates of the day the site was built (assets/rates.json). The currency follows the
-// region of the browser's language (sv-SE: SEK, en-US: USD, de-DE: EUR); a region without a known currency shows SEK only.
+// region of the browser's language (sv-SE: SEK, en-US: USD, de-DE: EUR); a region whose currency has no ECB rate (or no region) shows USD.
 const EURO = 'AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK'.split(' ');
 const REGION_CURRENCY = {
   SE: 'SEK', US: 'USD', GB: 'GBP', NO: 'NOK', DK: 'DKK', IS: 'ISK', PL: 'PLN', CZ: 'CZK', HU: 'HUF', RO: 'RON', CH: 'CHF',
@@ -716,15 +716,16 @@ function visitorCurrency() {
 }
 let ratesPromise = null;
 async function showLocalPrices() {
-  const cur = visitorCurrency();
+  let cur = visitorCurrency() || 'USD';
   const prices = $$('.plan-price[data-sek]');
   if (!prices.length) return;
-  if (!cur || cur === 'SEK') {
+  if (cur === 'SEK') {
     prices.forEach((p) => { const l = $('[data-price-local]', p); if (l) l.textContent = ''; });
     return;
   }
   ratesPromise ||= fetch(`${cfg.data || BASE + 'assets/'}rates.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const rates = await ratesPromise;
+  if (!rates?.rates?.[cur]) cur = 'USD'; // no rate for the local currency: show US dollars
   const rate = rates?.rates?.[cur];
   if (!rate) return;
   const fmt = new Intl.NumberFormat(navigator.languages?.[0] || undefined, { style: 'currency', currency: cur, maximumFractionDigits: rate * 100 > 1000 ? 0 : 2 });
