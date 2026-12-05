@@ -380,6 +380,19 @@ To open sales for a plan:
 2. Put the link (`https://buy.stripe.com/...`) in the plan's `checkoutUrl` in `src/tiers.mjs` (for an upgrade, in
    its `upgrade.checkoutUrl`), and its Stripe price in kronor in `amountSek` (`upgrade.amountSek`). Build and upload.
 
+**Confirmation mail.** After a purchase is registered (and read back), the website asks
+`api/purchase-mail.php` on the web hosting to send a confirmation to the account's email. The script
+(`src/server/purchase-mail.php`, copied by the build) needs PHP 7.4+ with OpenSSL, `mail()`, and URL fopen or cURL, which
+Simply's web hotels have. It verifies the Google sign-in token, so it only writes to the signed-in user's own verified
+address; reads that account from Firestore with the same token and only confirms a purchase registered in
+`webPurchases`; and sends once per purchase, at most 5 a day per account. The mail is in the buyer's language: its
+texts are in `src/mail.mjs`, translated like the site, and written by the build to `api/mail-texts.json`. The sender is
+`mail.from` in `site.config.mjs` (`noreply@jlindemann.se`); it must be an address on a domain the hosting sends for.
+`api/data/` holds the script's files (sent markers, Google's keys) and is closed to the web. After uploading, open
+`https://atomic.jlindemann.se/api/purchase-mail.php?check`: it sends nothing and shows whether PHP, OpenSSL, `mail()`,
+outgoing requests, Google's keys and the data folder work. A failed mail changes nothing about the purchase (see the
+browser console). Stripe's own receipt, if turned on in Stripe, comes separately.
+
 **Prices.** The PRO page shows the SEK price (Stripe charges in SEK) and, beside it, about what that is in the
 visitor's currency, picked from the region of the browser language (en-US: USD, de: EUR, sv: SEK only; USD where the local currency has no rate). The rates are
 the European Central Bank's, fetched by the build from frankfurter.dev and saved in `data/rates.json` (used when the

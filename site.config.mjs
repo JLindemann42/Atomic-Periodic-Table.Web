@@ -36,6 +36,12 @@ export default {
     ...(process.env.FIREBASE_APP_ID ? { appId: process.env.FIREBASE_APP_ID } : {}),
   },
   firebaseSdk: process.env.FIREBASE_SDK || 'https://www.gstatic.com/firebasejs/13.4.0',
+  // Purchase confirmation mails (api/purchase-mail.php on the web hosting). The sender must be an address on a domain
+  // the hosting may send for, or receivers' mail servers may reject it.
+  mail: {
+    from: process.env.MAIL_FROM || 'noreply@jlindemann.se',
+    fromName: 'Atomic - Periodic Table',
+  },
   // The site's languages: the ones Atomic-Shared-Data has element data in. Pages are English; the build makes a
   // language pack per language (assets/i18n/{code}.json) from src/i18n/{code}.json and elements_{code}.json.
   languages: ALL_LANGUAGES,

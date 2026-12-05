@@ -176,7 +176,31 @@ async function recordPurchase() {
   }
   store.set(PENDING_KEY, null);
   if (pending.session) store.set(DONE_KEY, [...(store.get(DONE_KEY) || []), pending.session].slice(-20));
+  lastPurchase = pending;
   return 'ok';
+}
+
+let lastPurchase = null;
+/**
+ * Ask the site's mailer (api/purchase-mail.php on the web hosting) to send the purchase confirmation to the account's
+ * email. It checks the sign-in token and that the purchase is registered, and sends once per purchase; a failure here
+ * changes nothing about the purchase, so it is only logged.
+ */
+async function sendPurchaseMail() {
+  const p = lastPurchase;
+  lastPurchase = null;
+  if (!p || !current) return;
+  try {
+    const idToken = await current.user.getIdToken();
+    const res = await fetch(`${BASE}api/purchase-mail.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken, product: p.key, session: p.session || '', lang: document.documentElement.lang || 'en' }),
+    });
+    if (!res.ok) console.warn('Purchase mail not sent', res.status, await res.text().catch(() => ''));
+  } catch (e) {
+    console.warn('Purchase mail not sent', e);
+  }
 }
 
 /**
@@ -234,6 +258,7 @@ async function start() {
       if (purchase === 'ok') await refresh(user);
       render('signed-in');
       showPurchaseResult(purchase);
+      if (purchase === 'ok') sendPurchaseMail();
     }
     render('signed-in');
     if (canSync()) {

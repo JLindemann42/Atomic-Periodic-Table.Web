@@ -15,6 +15,7 @@ import { elementJson, elementProJson } from '../src/pages/element.mjs';
 import { text, truncate } from '../src/format.mjs';
 import { toolElements, flashcardData, flashcardProData } from '../src/tooldata.mjs';
 import { makeT, loadStrings } from '../src/i18n.mjs';
+import { mailTexts } from '../src/mail.mjs';
 import { iconSprite, setIconSprite } from '../src/icons.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -187,6 +188,13 @@ await write(
     })
     .join('\n'),
 );
+
+// Purchase confirmation mails: the PHP script, its settings and the mail in every language. api/data/ holds the
+// script's runtime files and is closed to the web.
+await write('api/purchase-mail.php', await readFile(join(root, 'src', 'server', 'purchase-mail.php'), 'utf8'));
+await write('api/mail-config.json', JSON.stringify({ projectId: config.firebase.projectId, from: config.mail.from, fromName: config.mail.fromName, siteUrl: site.abs('') }, null, 2));
+await write('api/mail-texts.json', JSON.stringify(mailTexts([config.defaultLang, ...config.languages.map(([c]) => c).filter((c) => c !== config.defaultLang)], makeT), null, 1));
+await write('api/data/.htaccess', 'Require all denied\n');
 
 // Apache (Simply.com web hosting): own 404 page, utf-8, and long caching for versioned assets.
 await write(
