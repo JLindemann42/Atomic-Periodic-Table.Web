@@ -42,6 +42,7 @@ export function settingsPage(site) {
   const c = site.config;
   const t = site.t;
   const builtOn = new Date().toISOString().slice(0, 10);
+  const version = "5.2.0w-Build.1"
   return {
     path: 'settings/',
     title: t('Settings'),
@@ -99,7 +100,7 @@ export function settingsPage(site) {
       <div class="card setting setting-info">
         <img src="${site.asset('favicon.svg')}" width="40" height="40" alt="">
         <div class="setting-text"><h3>${c.name}</h3><p>J.LINDEMANN</p></div>
-        <span class="muted small">Web · ${t('built {date}', { date: builtOn })}</span>
+        <span class="muted small">Web · ${version} · ${t('built {date}', { date: builtOn })}</span>
       </div>
     </div>
 
