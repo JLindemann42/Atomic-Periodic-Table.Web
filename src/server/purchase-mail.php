@@ -13,7 +13,8 @@
  * every language). Runtime files go to ./data/, which the build closes to the web with its own .htaccess.
  *
  * Self-check after uploading: open /api/purchase-mail.php?check - it sends nothing and reports PHP, OpenSSL, mail()
- * and whether Google's signing keys can be fetched.
+ * and whether Google's signing keys can be fetched. /api/purchase-mail.php?check=smtp logs in to the SMTP server and
+ * quits without sending, and shows the conversation (never the login).
  *
  * Sending: through Simply's mail server with a login (SMTP, websmtp.simply.com:587, STARTTLS), as Simply recommends for
  * scripts and so the mail is DKIM-signed, when api/data/smtp.json exists:
@@ -30,6 +31,8 @@
 declare(strict_types=1);
 
 const MAX_PER_DAY = 5;
+/** Seconds the whole SMTP conversation may take, well inside the web host's own time limit for a request. */
+const SMTP_SECONDS = 15;
 const CERTS_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 const PLANS = [
     'pro' => 'Web PRO',
@@ -38,6 +41,9 @@ const PLANS = [
     'ultimate' => 'PRO+ Ultimate',
     'ultimate_upgrade' => 'PRO+ Ultimate',
 ];
+
+/** The SMTP conversation of this request, for the check and test output ("C:" sent, "S:" answered); never the login. */
+$smtpLog = [];
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -184,6 +190,13 @@ if (!is_array($config) || !is_array($texts)) reply(500, ['error' => 'not configu
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
+@set_time_limit(45);
+
+if ($method === 'GET' && ($_GET['check'] ?? null) === 'smtp') {
+    $smtp = smtpConfig();
+    if (!$smtp) reply(200, ['ok' => false, 'error' => 'no data/smtp.json: mail() is used']);
+    reply(200, ['host' => $smtp['host'], 'port' => $smtp['port'], 'username' => $smtp['username']] + smtpProbe($smtp));
+}
 if ($method === 'GET') {
     if (!isset($_GET['check'])) reply(405, ['error' => 'POST only']);
     reply(200, [
@@ -247,51 +260,86 @@ function smtpConfig(): ?array
     ];
 }
 
-/** One SMTP command (or none) and its reply; throws when the reply code is not the expected one. */
-function smtpCmd($sock, ?string $line, array $expect): string
+/** One SMTP command (or none) and its reply; throws when the reply is late or its code is not the expected one. */
+function smtpCmd($sock, ?string $line, array $expect, float $deadline, string $step, bool $secret = false): string
 {
-    if ($line !== null) fwrite($sock, $line . "\r\n");
+    global $smtpLog;
+    if ($line !== null) {
+        fwrite($sock, $line . "\r\n");
+        $smtpLog[] = 'C: ' . ($secret ? '(' . $step . ', not shown)' : $line);
+    }
     $reply = '';
-    while (($l = fgets($sock, 2048)) !== false) {
+    while (true) {
+        $left = $deadline - microtime(true);
+        if ($left <= 0) throw new RuntimeException("$step: no reply within " . SMTP_SECONDS . ' s');
+        stream_set_timeout($sock, max(1, (int) ceil($left)));
+        $l = fgets($sock, 2048);
+        if ($l === false) {
+            $meta = stream_get_meta_data($sock);
+            throw new RuntimeException("$step: " . (!empty($meta['timed_out']) ? 'timed out waiting for the reply' : 'connection closed'));
+        }
         $reply .= $l;
+        $smtpLog[] = 'S: ' . rtrim($l);
         if (strlen($l) < 4 || $l[3] !== '-') break; // "250-..." continues, "250 ..." ends
     }
     $code = (int) substr($reply, 0, 3);
-    if (!in_array($code, $expect, true)) {
-        $shown = $line !== null && stripos($line, 'AUTH') === 0 ? 'AUTH' : ($line !== null ? strtok($line, ' ') : 'connect');
-        throw new RuntimeException($shown . ': ' . trim($reply ?: 'no reply'));
-    }
+    if (!in_array($code, $expect, true)) throw new RuntimeException("$step: " . trim($reply));
     return $reply;
+}
+
+/** Connect, STARTTLS and log in; returns the open socket. */
+function smtpOpen(array $c, float $deadline)
+{
+    global $smtpLog;
+    $smtpLog[] = "connect {$c['host']}:{$c['port']}";
+    $sock = @stream_socket_client('tcp://' . $c['host'] . ':' . $c['port'], $errno, $errstr, min(8, max(1, $deadline - microtime(true))));
+    if (!$sock) throw new RuntimeException("connect {$c['host']}:{$c['port']}: " . ($errstr ?: 'no connection') . " ($errno)");
+    $ehloName = preg_replace('/[^A-Za-z0-9.-]/', '', (string) ($_SERVER['SERVER_NAME'] ?? 'localhost')) ?: 'localhost';
+    smtpCmd($sock, null, [220], $deadline, 'greeting');
+    smtpCmd($sock, 'EHLO ' . $ehloName, [250], $deadline, 'EHLO');
+    smtpCmd($sock, 'STARTTLS', [220], $deadline, 'STARTTLS');
+    stream_set_timeout($sock, max(1, (int) ceil($deadline - microtime(true))));
+    if (!@stream_socket_enable_crypto($sock, true, STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT)) {
+        throw new RuntimeException('TLS: handshake failed');
+    }
+    $smtpLog[] = 'TLS on';
+    smtpCmd($sock, 'EHLO ' . $ehloName, [250], $deadline, 'EHLO after TLS');
+    smtpCmd($sock, 'AUTH LOGIN', [334], $deadline, 'AUTH');
+    smtpCmd($sock, base64_encode($c['username']), [334], $deadline, 'username', true);
+    smtpCmd($sock, base64_encode($c['password']), [235], $deadline, 'password', true);
+    return $sock;
 }
 
 /** Send through an SMTP server with STARTTLS and AUTH LOGIN. */
 function smtpSend(array $c, string $from, string $to, string $message): void
 {
-    $sock = @stream_socket_client('tcp://' . $c['host'] . ':' . $c['port'], $errno, $errstr, 15);
-    if (!$sock) throw new RuntimeException("connect {$c['host']}:{$c['port']}: $errstr");
-    stream_set_timeout($sock, 15);
+    $deadline = microtime(true) + SMTP_SECONDS;
+    $sock = smtpOpen($c, $deadline);
     try {
-        $ehloName = preg_replace('/[^A-Za-z0-9.-]/', '', (string) ($_SERVER['SERVER_NAME'] ?? 'localhost')) ?: 'localhost';
-        smtpCmd($sock, null, [220]);
-        smtpCmd($sock, 'EHLO ' . $ehloName, [250]);
-        smtpCmd($sock, 'STARTTLS', [220]);
-        if (!stream_socket_enable_crypto($sock, true, STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT)) {
-            throw new RuntimeException('STARTTLS: TLS handshake failed');
-        }
-        smtpCmd($sock, 'EHLO ' . $ehloName, [250]);
-        smtpCmd($sock, 'AUTH LOGIN', [334]);
-        smtpCmd($sock, base64_encode($c['username']), [334]);
-        smtpCmd($sock, base64_encode($c['password']), [235]);
-        smtpCmd($sock, 'MAIL FROM:<' . $from . '>', [250]);
-        smtpCmd($sock, 'RCPT TO:<' . $to . '>', [250, 251]);
-        smtpCmd($sock, 'DATA', [354]);
+        smtpCmd($sock, 'MAIL FROM:<' . $from . '>', [250], $deadline, 'MAIL FROM');
+        smtpCmd($sock, 'RCPT TO:<' . $to . '>', [250, 251], $deadline, 'RCPT TO');
+        smtpCmd($sock, 'DATA', [354], $deadline, 'DATA');
         // Dot-stuffing: a line that starts with "." gets another one.
-        $data = preg_replace('/^\./m', '..', $message);
-        fwrite($sock, $data . "\r\n.\r\n");
-        smtpCmd($sock, null, [250]);
-        smtpCmd($sock, 'QUIT', [221, 250]);
+        fwrite($sock, preg_replace('/^\./m', '..', $message) . "\r\n.\r\n");
+        smtpCmd($sock, null, [250], $deadline, 'message');
+        smtpCmd($sock, 'QUIT', [221, 250], $deadline, 'QUIT');
     } finally {
         fclose($sock);
+    }
+}
+
+/** For ?check=smtp: connect and log in, then quit without sending anything. */
+function smtpProbe(array $c): array
+{
+    global $smtpLog;
+    $deadline = microtime(true) + SMTP_SECONDS;
+    try {
+        $sock = smtpOpen($c, $deadline);
+        smtpCmd($sock, 'QUIT', [221, 250], $deadline, 'QUIT');
+        fclose($sock);
+        return ['ok' => true, 'transcript' => $smtpLog];
+    } catch (Throwable $e) {
+        return ['ok' => false, 'error' => $e->getMessage(), 'transcript' => $smtpLog];
     }
 }
 
@@ -371,6 +419,7 @@ if ($test) {
         'mailsToday' => $count + ($sent ? 1 : 0),
         'sendsVia' => smtpConfig() ? 'smtp ' . smtpConfig()['host'] : 'mail()',
         'error' => $lastMailError ?: null,
+        'smtpTranscript' => $smtpLog,
     ]);
 }
 
@@ -396,7 +445,7 @@ if ($session !== '') $lines[] = fillText($t['order'], $vars);
 array_push($lines, '', fillText($t['signoff'], $vars), (string) $config['fromName']);
 $body = implode("\r\n", $lines) . "\r\n";
 
-if (!sendMail($email, fillText($t['subject'], $vars), $body, $from, $fromName)) reply(502, ['error' => 'mail failed', 'detail' => $lastMailError]);
+if (!sendMail($email, fillText($t['subject'], $vars), $body, $from, $fromName)) reply(502, ['error' => 'mail failed', 'detail' => $lastMailError, 'smtpTranscript' => $smtpLog]);
 @file_put_contents($sentFile, gmdate('c'));
 @file_put_contents($countFile, (string) ($count + 1));
 reply(200, ['sent' => true]);
