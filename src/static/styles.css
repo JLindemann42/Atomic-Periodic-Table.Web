@@ -1459,3 +1459,7 @@ a.list-row:active, button.list-row:active { transform: none; background: var(--m
 .titlebar-home:visited { color: var(--text-2); }
 .titlebar-home:hover { background: var(--subtle-hover); color: var(--text); }
 @media (max-width: 640px) { .titlebar-home { display: none; } }
+/* "Web Beta": next to the name in the top bar and the version in Settings (M3 tertiary container tag) */
+.beta-tag { flex: none; display: inline-block; padding: 0 8px; border-radius: var(--r-s); font: 800 11px/20px var(--font); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; color: var(--md-on-tertiary-container); background: var(--md-tertiary-container); }
+.titlebar-brand .beta-tag { margin-left: -4px; }
+@media (max-width: 380px) { .titlebar-brand .beta-tag { display: none; } }
