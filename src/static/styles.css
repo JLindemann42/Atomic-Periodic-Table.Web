@@ -1261,9 +1261,14 @@ code { border-radius: var(--r-s); background: var(--md-surface-container-high); 
 .tile {
   background: var(--md-surface-container-high); border: 0;
   border-radius: calc(var(--t) * 0.2);
+  padding: calc(var(--t) * 0.08);
   transition: transform 300ms var(--spring), border-radius 250ms var(--ease), background-color 150ms linear;
 }
-a.tile:hover { transform: scale(1.06); background: var(--md-secondary-container); color: var(--md-on-secondary-container); border-radius: calc(var(--t) * 0.32); }
+/* Hover lifts the tile and rounds it only slightly more, so the number and name stay well inside the corners. */
+a.tile:hover { transform: scale(1.05); background: var(--md-secondary-container); color: var(--md-on-secondary-container); border-radius: calc(var(--t) * 0.24); }
+/* The number and name sit clear of the rounded corners and edges. */
+.tile-num { top: calc(var(--t) * 0.1); right: calc(var(--t) * 0.12); }
+.tile-name { max-width: calc(100% - var(--t) * 0.08); padding-bottom: calc(var(--t) * 0.02); }
 a.tile:active { transform: scale(.97); }
 a.tile:focus-visible { border-radius: calc(var(--t) * 0.2); }
 .tile-sym { font-weight: 800; }
@@ -1448,3 +1453,9 @@ a.list-row:active, button.list-row:active { transform: none; background: var(--m
 /* The app name in the top bar stays on one line (cut with … on narrow phones) */
 .titlebar-brand { min-width: 0; }
 .titlebar-brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* jlindemann.se, left of the account: a text button on wide screens, hidden on phones */
+.titlebar-home { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; margin-right: 4px; border-radius: 20px;
+  font: 700 14px var(--font); color: var(--text-2); text-decoration: none; }
+.titlebar-home:visited { color: var(--text-2); }
+.titlebar-home:hover { background: var(--subtle-hover); color: var(--text); }
+@media (max-width: 640px) { .titlebar-home { display: none; } }

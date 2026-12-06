@@ -105,6 +105,7 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
     <span>${esc(site.config.name)}</span>
   </a>
   <span class="titlebar-spacer"></span>
+  <a class="titlebar-home" href="https://jlindemann.se" rel="noopener">jlindemann.se</a>
   <a class="titlebar-account${page.path === 'account/' ? ' selected' : ''}" href="${site.href('account/')}" title="${esc(t('Sign in with Google'))}" data-account-nav data-action="sign-in"${page.path === 'account/' ? ' aria-current="page"' : ''}>
     <span class="account-label">${esc(t('Sign in'))}</span>
     <span class="titlebar-avatar">${raw(icon('user'))}</span>
