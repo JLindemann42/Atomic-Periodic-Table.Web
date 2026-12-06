@@ -382,8 +382,6 @@ export function elementPage(site, el, elements) {
       ${next ? html`<a class="btn" rel="next" href="${site.href(`elements/${next.slug}/`)}">${next.number}. <span>${next.name}</span> →</a>` : ''}
     </nav>
     <script type="module" src="${site.asset('compare.js')}?v=${site.assetVersion}"></script>
-    <p class="data-note">${t('Data')}: <a href="${site.config.dataRepo}">Atomic-Shared-Data</a> ·
-      ${t('Machine-readable')}: <a href="${site.href(`elements/${el.slug}/data.json`)}">JSON</a></p>
   </article>`;
 
   const jsonLd = {
