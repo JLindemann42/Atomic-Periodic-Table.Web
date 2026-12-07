@@ -1607,3 +1607,109 @@ body.ai-open .ai-fab, body:has(.consent:not([hidden])) .ai-fab, body:has(.app-sh
 .ai-chart-square { max-width: 200px; margin: 0 auto; }
 .ai-locked { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px; background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); font: 700 12px var(--font); text-decoration: none; }
 .ai-locked:visited { color: var(--md-on-tertiary-container); }
+
+/* ---------- Ask Atomic, Material 3 Expressive (as the Android app's ai_chat_panel) ----------
+   Large, varied corner shapes, springy motion, shapes that morph on hover and press, and the panel's own
+   blue gradient (#4facfe → #00f2fe) washing down from the top. */
+:root { --ai-blue: #4facfe; --ai-cyan: #00f2fe; --ai-spring: cubic-bezier(.3, 1.6, .5, 1); --ai-spring-slow: cubic-bezier(.22, 1.3, .36, 1); }
+.ai-panel {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--ai-blue) 30%, transparent) 0, color-mix(in srgb, var(--ai-blue) 0%, transparent) 260px),
+    var(--md-surface);
+  border-left: 0; border-radius: 32px 0 0 0;
+  box-shadow: -1px 0 0 var(--md-outline-variant, var(--card-stroke)), -8px 0 24px rgba(0, 0, 0, .06);
+  animation: ai-in-x 500ms var(--ai-spring-slow);
+}
+@keyframes ai-in-x { from { transform: translateX(48px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 1199px) { .ai-panel { border-radius: 32px; } }
+@media (max-width: 640px) {
+  .ai-panel { border-radius: 28px 28px 0 0; top: 12px; box-shadow: 0 -8px 32px rgba(0, 0, 0, .25); animation: ai-in-y 480ms var(--ai-spring-slow); }
+  @keyframes ai-in-y { from { transform: translateY(64px); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+
+/* Header: drag handle (Android's bottom sheet), the mascot in a tonal blob, 48 px icon buttons that morph. */
+.ai-head { position: relative; background: none; padding: 18px 10px 10px 14px; gap: 6px; }
+.ai-handle { position: absolute; top: 7px; left: 50%; width: 32px; height: 4px; margin-left: -16px; border-radius: 2px; background: var(--md-outline-variant, var(--text-2)); opacity: .7; }
+.ai-face { display: grid; place-items: center; width: 44px; height: 44px; flex: none; color: var(--md-on-primary-container); background: linear-gradient(135deg, color-mix(in srgb, var(--ai-blue) 45%, var(--md-primary-container)), color-mix(in srgb, var(--ai-cyan) 35%, var(--md-primary-container))); border-radius: 42% 58% 54% 46% / 48% 44% 56% 52%; animation: ai-blob 9s ease-in-out infinite; }
+.ai-face .icon { width: 28px; height: 28px; }
+@keyframes ai-blob { 50% { border-radius: 56% 44% 44% 56% / 44% 58% 42% 56%; } }
+.ai-head h2 { font: 800 20px/28px var(--font); letter-spacing: -.01em; margin-left: 4px; }
+.ai-head .nav-btn { width: 44px; height: 44px; border-radius: 22px; transition: border-radius 300ms var(--ai-spring), background-color 150ms linear, transform 300ms var(--ai-spring); }
+.ai-head .nav-btn:hover { border-radius: 14px; background: color-mix(in srgb, var(--md-on-surface, var(--text)) 8%, transparent); }
+.ai-head .nav-btn:active { transform: scale(.9); border-radius: 12px; }
+
+/* Messages: the user's in primary; Atomic's with the mascot beside them, a gradient border and a faint tint. */
+.ai-log { padding: 12px 14px 16px; gap: 14px; }
+.ai-msg { border-radius: 24px; padding: 12px 16px; line-height: 1.55; }
+.ai-msg.ai-new { animation: ai-pop 420ms var(--ai-spring); transform-origin: left bottom; }
+.ai-user.ai-new { transform-origin: right bottom; }
+@keyframes ai-pop { from { transform: scale(.85) translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ai-user { background: var(--md-primary); color: var(--md-on-primary); border-radius: 24px 24px 8px 24px; font-weight: 600; }
+.ai-bot {
+  position: relative; margin-left: 42px; max-width: calc(100% - 42px); border-radius: 8px 24px 24px 24px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--ai-blue) 10%, var(--md-surface-container-low)), color-mix(in srgb, var(--ai-cyan) 10%, var(--md-surface-container-low))) padding-box,
+    linear-gradient(135deg, var(--ai-blue), var(--ai-cyan)) border-box;
+}
+.ai-avatar { position: absolute; left: -44px; top: -2px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--md-on-primary-container); background: var(--md-primary-container); }
+.ai-avatar .icon { width: 24px; height: 24px; }
+.ai-typing { margin-left: 42px; padding: 12px 16px; }
+/* M3 Expressive loading indicator: a shape that morphs as it turns. */
+.ai-loader { display: block; width: 26px; height: 26px; background: linear-gradient(135deg, var(--ai-blue), var(--ai-cyan)); animation: ai-morph 1.4s var(--ease) infinite; }
+@keyframes ai-morph {
+  0% { border-radius: 50%; transform: rotate(0) scale(.9); }
+  25% { border-radius: 30% 70% 30% 70% / 30% 30% 70% 70%; transform: rotate(90deg) scale(1); }
+  50% { border-radius: 22%; transform: rotate(180deg) scale(.85); }
+  75% { border-radius: 70% 30% 70% 30% / 50% 70% 30% 50%; transform: rotate(270deg) scale(1); }
+  100% { border-radius: 50%; transform: rotate(360deg) scale(.9); }
+}
+
+/* Chips: suggestion chips that round out on hover; quiz answers as a filled button group. */
+.ai-chips { gap: 6px; }
+.ai-chip { border-radius: 10px; padding: 8px 14px; font: 600 13px/18px var(--font); background: var(--md-surface); transition: border-radius 300ms var(--ai-spring), background-color 150ms linear, transform 300ms var(--ai-spring); }
+.ai-chip:hover { border-radius: 20px; }
+.ai-chip:active { transform: scale(.94); }
+.ai-options { gap: 4px; }
+.ai-options .ai-chip { border-radius: 8px; padding: 10px 18px; font-size: 15px; font-weight: 700; min-width: 56px; text-align: center; }
+.ai-options .ai-chip:first-child { border-radius: 20px 8px 8px 20px; }
+.ai-options .ai-chip:last-child { border-radius: 8px 20px 20px 8px; }
+.ai-options .ai-chip:hover { border-radius: 20px; }
+.ai-action { height: 40px; padding: 0 18px; border-radius: 20px; font-size: 14px; transition: border-radius 300ms var(--ai-spring), transform 300ms var(--ai-spring); }
+.ai-action:hover { border-radius: 12px; }
+.ai-action:active { transform: scale(.95); }
+.ai-card, .ai-figure, .ai-table-wrap { border-radius: 20px; }
+.ai-card .ai-tile { border-radius: 16px 16px 16px 6px; }
+
+/* Welcome: the mascot in a big morphing shape. */
+.ai-welcome .ai-mascot { width: 96px; height: 96px; padding: 18px; box-sizing: border-box; color: var(--md-on-primary-container); background: linear-gradient(135deg, var(--ai-blue), var(--ai-cyan)); border-radius: 42% 58% 54% 46% / 48% 44% 56% 52%; animation: ai-blob 7s ease-in-out infinite, ai-pop 600ms var(--ai-spring); color: #fff; }
+.ai-welcome h3 { font: 800 24px/32px var(--font); letter-spacing: -.02em; }
+
+/* Composer: a raised surface card, the send button a circle that becomes a rounded square when pressed. */
+.ai-composer {
+  margin: 6px 12px 14px; padding: 8px 8px 8px 20px; border-radius: 32px; align-items: center;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ai-blue) 6%, var(--md-surface-container-high)), color-mix(in srgb, var(--ai-cyan) 6%, var(--md-surface-container-high)));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .08), 0 8px 24px rgba(0, 0, 0, .06);
+  transition: border-radius 300ms var(--ai-spring), box-shadow 200ms linear;
+}
+.ai-composer:focus-within { outline: 0; border-radius: 24px; box-shadow: 0 0 0 2px var(--ai-blue), 0 8px 24px rgba(0, 0, 0, .1); }
+.ai-send { width: 48px; height: 48px; border-radius: 24px; background: linear-gradient(135deg, var(--ai-blue), color-mix(in srgb, var(--ai-cyan) 70%, var(--ai-blue))); color: #fff; transition: border-radius 300ms var(--ai-spring), transform 300ms var(--ai-spring); }
+.ai-send:hover { border-radius: 16px; }
+.ai-send:active { transform: scale(.88); border-radius: 14px; }
+
+/* The button: Android's extended FAB, bigger corners that tighten on hover, the mascot without a face. */
+.ai-fab { height: 64px; padding: 0 24px 0 18px; border-radius: 20px; font-size: 16px; transition: border-radius 300ms var(--ai-spring), transform 300ms var(--ai-spring), box-shadow 150ms linear; }
+.ai-fab:hover { border-radius: 28px; }
+.ai-fab:active { transform: scale(.94); border-radius: 16px; }
+.ai-fab .icon { width: 28px; height: 28px; }
+
+/* History list items morph too. */
+.ai-history-item { border-radius: 20px; transition: border-radius 300ms var(--ai-spring), background-color 150ms linear; }
+.ai-history-item:hover { border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) { .ai-panel, .ai-msg.ai-new, .ai-face, .ai-welcome .ai-mascot, .ai-loader { animation: none !important; } }
+/* Links styled as buttons keep their own text colour over the site's link colours (dark mode too). */
+.ai-panel a.ai-action, .ai-panel a.ai-action:visited, .ai-panel a.ai-action:hover { color: var(--md-on-primary); }
+.ai-panel a.ai-locked, .ai-panel a.ai-locked:visited { color: var(--md-on-tertiary-container); }
+.ai-panel a.ai-card, .ai-panel a.ai-card:visited { color: var(--text); }
+.ai-head h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 640px) { .ai-head { gap: 2px; padding-left: 10px; } .ai-head .nav-btn { width: 40px; height: 40px; } .ai-head h2 { font-size: 18px; } }

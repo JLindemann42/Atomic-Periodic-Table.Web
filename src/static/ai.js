@@ -87,7 +87,7 @@ function init() {
     push({ role: 'user', text: q });
     const typing = document.createElement('div');
     typing.className = 'ai-msg ai-bot ai-typing';
-    typing.innerHTML = '<span></span><span></span><span></span>';
+    typing.innerHTML = '<span class="ai-loader" role="progressbar" aria-label="…"></span>';
     log.append(typing);
     scroll();
     await load();
@@ -239,6 +239,9 @@ function init() {
     const d = document.createElement('div');
     d.className = `ai-msg ai-${m.role}` + (fresh ? ' ai-new' : '');
     if (m.role === 'user') { d.textContent = m.text; return d; }
+    // The mascot beside each answer, as in the Android app's message list.
+    const face = panel.querySelector('.ai-head .icon');
+    if (face) { const av = document.createElement('span'); av.className = 'ai-avatar'; av.setAttribute('aria-hidden', 'true'); av.append(face.cloneNode(true)); d.append(av); }
     const body = document.createElement('div');
     body.className = 'ai-text';
     body.innerHTML = rich(m.text);

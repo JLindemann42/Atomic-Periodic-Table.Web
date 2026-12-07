@@ -150,7 +150,8 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
   <button class="ai-fab" type="button" data-ai-open aria-controls="ai-panel" aria-expanded="false">${icon('mascot')}<span>${esc(t('Ask Atomic'))}</span></button>
   <aside class="ai-panel" id="ai-panel" data-ai-panel aria-labelledby="ai-title" hidden>
     <header class="ai-head">
-      ${icon('mascot')}
+      <span class="ai-handle" aria-hidden="true"></span>
+      <span class="ai-face">${icon('mascot')}</span>
       <h2 id="ai-title">${esc(t('Ask Atomic'))}</h2>
       <span class="beta-tag">${esc(t('Beta'))}</span>
       <span class="ai-head-space"></span>
