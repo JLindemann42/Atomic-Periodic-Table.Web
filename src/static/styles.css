@@ -1713,3 +1713,22 @@ body.ai-open .ai-fab, body:has(.consent:not([hidden])) .ai-fab, body:has(.app-sh
 .ai-panel a.ai-card, .ai-panel a.ai-card:visited { color: var(--text); }
 .ai-head h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @media (max-width: 640px) { .ai-head { gap: 2px; padding-left: 10px; } .ai-head .nav-btn { width: 40px; height: 40px; } .ai-head h2 { font-size: 18px; } }
+
+/* Ask Atomic sits on the window's own background, like the navigation pane and the title bar: the page card
+   lies between them. No fade, no shape behind the mascot; the drag handle only where the panel is a sheet. */
+.ai-panel { background: var(--base); box-shadow: none; border-radius: 0; }
+@media (min-width: 1200px) {
+  .ai-panel { animation: ai-fade 250ms var(--ease); }
+  body.ai-open .content { border-top-right-radius: var(--r-xl); }
+}
+@keyframes ai-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 1199px) and (min-width: 641px) { .ai-panel { border-radius: var(--r-xl); box-shadow: var(--shadow-flyout); } }
+@media (max-width: 640px) { .ai-panel { border-radius: 28px 28px 0 0; box-shadow: 0 -8px 32px rgba(0, 0, 0, .25); } }
+.ai-handle { display: none; }
+@media (max-width: 640px) { .ai-handle { display: block; } }
+.ai-head { padding-top: 10px; }
+@media (max-width: 640px) { .ai-head { padding-top: 18px; } }
+.ai-face { background: none; animation: none; width: 36px; height: 36px; color: var(--md-primary); }
+.ai-avatar { background: none; color: var(--md-primary); }
+.ai-avatar .icon { width: 28px; height: 28px; }
+.ai-welcome .ai-mascot { background: none; animation: ai-pop 600ms var(--ai-spring); padding: 0; width: 72px; height: 72px; color: var(--md-primary); }
