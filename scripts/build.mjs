@@ -86,7 +86,7 @@ for (const el of elements) await write(site.data(`pro/${el.slug}.json`), JSON.st
 await write(site.data('elements-index.json'), JSON.stringify(elements.map((el) => [el.number, el.symbol, el.name, site.href(`elements/${el.slug}/`), el.category.key])));
 
 // Ask Atomic: the element data the chat answers from (src/ai.mjs, assets/ai.js).
-await write(site.data('ai/elements.json'), JSON.stringify(aiData(elements)));
+await write(site.data('ai/elements.json'), JSON.stringify(aiData(elements, config.emissionSpectrumUrl('{symbol}'))));
 
 // Tools.
 await write(site.data('tool-data/elements.json'), JSON.stringify(toolElements(elements)));

@@ -8,6 +8,7 @@
 // declined honestly rather than guessed. As in the apps, free users have 16 messages a day, PRO 64, PRO+ unlimited.
 import { T, trName, trValue, LANG, BASE, DATA, num } from './i18n.js';
 import { getAccount, onAccount } from './state.js';
+import { createSkills } from './ai-skills.js';
 
 const panel = document.querySelector('[data-ai-panel]');
 const fab = document.querySelector('[data-ai-open]');
@@ -88,6 +89,7 @@ function init() {
     scroll();
     await load();
     let reply;
+    remember();
     try { reply = await answer(q); } catch (err) { console.error(err); reply = decline(); }
     typing.remove();
     count();
@@ -151,6 +153,15 @@ function init() {
     d.append(body);
     if (m.card) d.append(card(m.card));
     if (m.table) d.append(table(m.table));
+    if (m.image) {
+      const img = document.createElement('img');
+      img.className = 'ai-image';
+      img.src = m.image.src;
+      img.alt = m.image.alt || '';
+      img.loading = 'lazy';
+      img.onerror = () => img.remove();
+      d.append(img);
+    }
     if (m.actions && m.actions.length) {
       const a = document.createElement('div');
       a.className = 'ai-actions';
@@ -163,6 +174,7 @@ function init() {
       }
       d.append(a);
     }
+    if (m.options && m.options.length) { const o = chips(m.options); o.classList.add('ai-options'); d.append(o); }
     if (m.suggestions && m.suggestions.length) d.append(chips(m.suggestions));
     return d;
   }
@@ -309,7 +321,9 @@ function init() {
       if (i >= 0) { add(n, i); rest = rest.slice(0, i) + ' '.repeat(needle.length) + rest.slice(i + needle.length); }
     }
     // Symbols, only as typed: "Fe", "Au", "He" (never the word "he"), and one-letter ones in capitals: "O", "C".
-    for (const m of raw.matchAll(/(?<![\p{L}\p{N}])([A-Z][a-z]?)(?![\p{L}\p{N}])/gu)) {
+    for (const m of raw.matchAll(/(?<![\p{L}\p{N}°])([A-Z][a-z]?)(?![\p{L}\p{N}])/gu)) {
+      // A unit after a number is not an element: "3000 °C", "500 K", "2 N".
+      if (/\d\s*°?\s*$/.test(raw.slice(0, m.index))) continue;
       const el = data.elements.find((e) => e.s === m[1]);
       // "I" is the English pronoun far more often than iodine: only on its own ("I", "what is I?").
       if (el && !(m[1] === 'I' && raw.trim().split(/\s+/).length > 3)) add(el.n, q.indexOf(` ${m[1].toLowerCase()} `));
@@ -322,7 +336,7 @@ function init() {
     // Typos, one letter off, in names of five letters or more: "oxigen", "magnesum".
     if (!found.length) {
       for (const w of q.trim().split(' ')) {
-        if (w.length < 5) continue;
+        if (w.length < 6) continue; // shorter words are too often ordinary ones ("manga" in "hur många")
         for (const [name, n] of data.names) if (Math.abs(name.length - w.length) <= 1 && name.length >= 5 && close1(w, name)) { add(n, q.indexOf(w)); break; }
       }
     }
@@ -354,6 +368,9 @@ function init() {
         }
       }
     }
+    // Swedish, German and Afrikaans join words: "medeldensitet", "Siedepunkttemperatur". Inside a word only for
+    // names of six letters or more.
+    if (!best) for (const f of data.fields) for (const n of f.names) if (n.length >= 6 && !n.includes(' ') && q.includes(n) && (!best || n.length > best.len)) best = { f, len: n.length };
     if (!best) return null;
     // "who discovered" is the discoverer; "when was it discovered" is the year.
     if (best.f.k === 'year' && / (who|vem|wer|quien|qui|chi|quem) /.test(q)) return data.fields.find((f) => f.k === 'discoverer');
@@ -414,7 +431,8 @@ function init() {
   // sentence. Sentences, chips and table cells start with a capital (cap).
   const LOWER_NAMES = ['en', 'sv', 'es', 'fr', 'it', 'pt', 'af', 'fil'].includes(LANG);
   const elName = (el) => (LOWER_NAMES ? trName(el.name).toLocaleLowerCase(LANG) : trName(el.name));
-  const cap = (x) => String(x).replace(/(^|[.!?]\s+|\n•?\s*)(\*\*)?(\p{Ll})/gu, (m, a, b, c) => a + (b || '') + c.toLocaleUpperCase(LANG));
+  // Only words of two letters or more: "n = m / M" and "m is the mass" in a working stay as written.
+  const cap = (x) => String(x).replace(/(^|[.!?]\s+|\n•?\s*)(\*\*)?(\p{Ll})(?=\p{L})/gu, (m, a, b, c) => a + (b || '') + c.toLocaleUpperCase(LANG));
   const capName = (el) => cap(elName(el));
   const link = (el) => ({ label: T('Open {name}', { name: elName(el) }), href: `${BASE}elements/${el.slug}/` });
 
@@ -436,8 +454,12 @@ function init() {
     const group = q.match(/ (?:group|grupp|gruppen|gruppe|grupo|groupe|gruppo) (\d{1,2}) /);
     const high = HIGH.test(q), low = LOW.test(q);
 
+    const ctx = { raw, els, field, cat, period: period && Number(period[1]), group: group && Number(group[1]), high, low };
+    const first = await skills().early(raw, q, ctx);
+    if (first) return first;
+
     if (!els.length && !field && !cat) {
-      if (GREET.test(q)) return { text: T("Hi! I'm Atomic, your chemistry buddy.") + ' ' + T('What would you like to know?'), suggestions: starter() };
+      if (GREET.test(q)) return { text: skills().greeting(), suggestions: starter() };
       if (THANKS.test(q)) return { text: T('You’re welcome! Ask me anything else about the elements.') };
       if (HELP.test(q)) return capabilities();
     }
@@ -459,6 +481,10 @@ function init() {
       if (list.length) return reaction(list, q);
     }
     if (!field && has(q, SIMILAR)) return similar(els[0] || state.focus);
+
+    // Isotopes, safety, uses, filters, "tell me more"... (ai-skills.js)
+    const second = await skills().later(raw, q, ctx);
+    if (second) return second;
 
     // "Which element is the heaviest?" names no field, only the adjective.
     if (!field && (high || low) && /heav|tyng|schwer|pesad|lourd|pesant|light|latt|leicht|liger|leger|legger|leve|swaar|ligste|bigat|gaan|भारी|हल्का|بھاری|ہلکا|重|轻/.test(q)) field = data.fields.find((f) => f.k === 'mass');
@@ -505,6 +531,7 @@ function init() {
     const v = show(el, f, pro);
     const others = suggestFor(el, f);
     if (v == null) return { text: T('I don’t have the {field} of {name} in Atomic’s data.', { field: fieldName(f), name: elName(el) }), actions: [link(el)], suggestions: others };
+    skills().noteShared(el.n, f.k);
     const vars = { field: fieldName(f), name: elName(el), value: v };
     let text = f.k === 'discoverer' ? T('**{name}** was discovered by **{value}**.', vars)
       : f.k === 'year' ? T('**{name}** was discovered in **{value}**.', vars)
@@ -713,7 +740,25 @@ function init() {
     s.push(T('Compare {a} and {b}', { a: name, b: elName(nb) }));
     return s.slice(0, 3);
   }
-  const starter = () => [T('Tell me about oxygen'), T('What is the melting point of iron?'), T('Which element has the highest electronegativity?')];
+  const starter = () => [T('Tell me a fun fact'), T('Start a quiz'), T('What is the melting point of iron?'), T('Balance Fe + O2 -> Fe2O3')];
+
+  // ---------- Which elements this visitor keeps asking about (InterestProfile.cs), for the greeting ----------
+  const INTEREST = 'atomic.ai.interest';
+  let lastFocus = null;
+  function remember() {
+    if (!state.focus || state.focus === lastFocus) return;
+    lastFocus = state.focus;
+    try { const m = JSON.parse(localStorage.getItem(INTEREST)) || {}; m[state.focus] = (m[state.focus] || 0) + 1; localStorage.setItem(INTEREST, JSON.stringify(m)); } catch {}
+  }
+  function favourite() {
+    try { const m = JSON.parse(localStorage.getItem(INTEREST)) || {}; const [n, c] = Object.entries(m).sort((a, b) => b[1] - a[1])[0] || []; return c >= 3 ? Number(n) : null; } catch { return null; }
+  }
+
+  let skillSet = null;
+  const skills = () => (skillSet ||= createSkills({
+    T, norm, has, words, num, LANG, BASE, DATA, trValue, state, getAccount,
+    data: () => data, byNumber, elName, capName, cap, link, show, fieldName, numeric, rank, single, proValues, favourite,
+  }));
 
   function capabilities() {
     return {

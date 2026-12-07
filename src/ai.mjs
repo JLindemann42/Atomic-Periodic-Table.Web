@@ -73,8 +73,9 @@ function periodGroup(el) {
 }
 
 /** assets/ai/elements.json */
-export function aiData(elements) {
+export function aiData(elements, spectrum = '') {
   return {
+    spectrum, // the emission-spectrum image, {symbol} filled in by the browser
     fields: AI_FIELDS.map(({ field, ...f }) => f),
     elements: elements.map((el) => {
       const [period, group] = periodGroup(el);

@@ -1588,3 +1588,6 @@ body.ai-open .ai-fab, body:has(.consent:not([hidden])) .ai-fab, body:has(.app-sh
 .ai-send:hover { border-radius: 14px; }
 [dir="rtl"] .ai-send .icon { transform: scaleX(-1); }
 @media (max-width: 640px) { .ai-composer { margin-bottom: calc(12px + env(safe-area-inset-bottom)); } }
+.ai-image { display: block; max-width: 100%; border-radius: 12px; background: #000; }
+.ai-options .ai-chip { background: var(--md-secondary-container); color: var(--md-on-secondary-container); border-color: transparent; font-size: 14px; padding: 8px 14px; }
+.ai-options .ai-chip:hover { background: color-mix(in srgb, var(--md-on-secondary-container) 10%, var(--md-secondary-container)); }

@@ -114,7 +114,10 @@ const field = (e, f) => (e[f] !== undefined ? e[f] : PRO_DATA?.[e.slug]?.[f]);
 function lookup(prompt, f, opts = {}) {
   const pool = DATA_ROWS.filter((e) => present(field(e, f)));
   if (pool.length < 4) return null;
-  const e = pick(pool);
+  // Ask Atomic's scoped quizzes ask only about some elements; the wrong answers still come from all of them.
+  const subjects = SUBJECTS ? pool.filter((x) => SUBJECTS.has(x.slug)) : pool;
+  if (!subjects.length) return null;
+  const e = pick(subjects);
   const answer = String(field(e, f));
   const wrong = shuffle([...new Set(pool.map((x) => String(field(x, f))).filter((v) => v !== answer))]).slice(0, (opts.options || 4) - 1);
   return { text: T(prompt, { name: opts.subject ? opts.subject(e) : e.name }), answer, options: shuffle([answer, ...wrong]) };
@@ -283,6 +286,28 @@ export function buildQuestions(key, difficulty) {
     // A small pool may run out of new questions; then repeats are allowed.
     const repeat = q && out.some((o) => o.text === q.text && o.answer === q.answer);
     if (q && q.options.length >= 2 && (!repeat || tries > count * 10)) out.push({ ...q, xp: XP[k] || 20 });
+  }
+  return out;
+}
+
+let SUBJECTS = null; // Ask Atomic: a Set of slugs the questions are about, or null for all
+
+/**
+ * Ask Atomic's quiz runs (QuizRun.cs): `count` questions from these flashcard categories, about these elements
+ * (slugs) or the whole table. Loads the flashcard data first if this page has not.
+ */
+export async function quizQuestions(keys, count, slugs = null) {
+  if (!DATA_ROWS) await loadData();
+  SUBJECTS = slugs ? new Set(slugs) : null;
+  const out = [];
+  try {
+    for (let tries = 0; out.length < count && tries < count * 25; tries++) {
+      const k = keys[tries % keys.length];
+      const q = question(k);
+      if (q && q.options.length >= 2 && !out.some((o) => o.text === q.text)) out.push({ ...q, xp: XP[k] || 20, key: k });
+    }
+  } finally {
+    SUBJECTS = null;
   }
   return out;
 }
