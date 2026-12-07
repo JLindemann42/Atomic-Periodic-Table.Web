@@ -1474,3 +1474,18 @@ a.list-row:active, button.list-row:active { transform: none; background: var(--m
   .titlebar-brand { font-size: 15px; gap: 6px; letter-spacing: -0.01em; }
   .titlebar-brand img { width: 24px; height: 24px; }
 }
+
+/* Analytics consent: a card at the bottom of the window; Accept and Decline weigh the same */
+.consent {
+  position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 55; margin: 0 auto; max-width: 720px;
+  display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap;
+  padding: 20px 24px; border-radius: var(--r-xl); background: var(--md-surface-container-high); color: var(--text);
+  box-shadow: var(--shadow-flyout); animation: sheet-in 350ms var(--ease);
+}
+.consent[hidden] { display: none; }
+.consent-text { flex: 1 1 320px; min-width: 0; }
+.consent h2 { margin: 0 0 4px; font: 800 18px/24px var(--font); }
+.consent p { margin: 0; color: var(--text-2); }
+.consent-buttons { display: flex; gap: 8px; flex: none; margin-left: auto; }
+.consent-buttons .btn { min-width: 112px; }
+@media (max-width: 640px) { .consent { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); padding: 18px; } .consent-buttons { width: 100%; } .consent-buttons .btn { flex: 1; } }

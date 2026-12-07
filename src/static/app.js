@@ -170,6 +170,67 @@
     });
   }
 
+  // ---------- Google Analytics, only with consent ----------
+  // With a Measurement ID (data-ga on <body>), the visitor is asked once (the consent banner); the answer is kept as
+  // localStorage "atomic.analytics" = "1" or "0", and can be changed under Settings > Analytics. Google's script is not
+  // loaded at all until the answer is yes. Advertising features and Google signals are off. Turning it off stops it
+  // and removes Google's cookies.
+  (function analytics() {
+    var id = document.body.dataset.ga;
+    if (!id) return;
+    var KEY = 'atomic.analytics';
+    function answer() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+    function remember(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+    function load() {
+      window['ga-disable-' + id] = false;
+      if (window.atomicGaLoaded) return;
+      window.atomicGaLoaded = true;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+      window.gtag('js', new Date());
+      window.gtag('config', id, { allow_google_signals: false, allow_ad_personalization_signals: false });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+      document.head.appendChild(s);
+    }
+    function stop() {
+      window['ga-disable-' + id] = true;
+      if (window.gtag) window.gtag('consent', 'update', { analytics_storage: 'denied' });
+      // Google's cookies: _ga and _ga_<stream>, on this host and its parent domain.
+      var host = location.hostname;
+      var domains = ['', host, '.' + host, '.' + host.split('.').slice(-2).join('.')];
+      document.cookie.split(';').forEach(function (c) {
+        var name = c.split('=')[0].trim();
+        if (!/^_ga/.test(name)) return;
+        domains.forEach(function (d) {
+          document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' + (d ? '; domain=' + d : '');
+        });
+      });
+    }
+    var banner = $('[data-consent]');
+    function closeBanner() { if (banner) banner.hidden = true; }
+    var a = answer();
+    if (a === '1') load();
+    else if (a === null && banner) banner.hidden = false;
+    $$('[data-consent-answer]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = b.dataset.consentAnswer;
+        remember(v);
+        closeBanner();
+        if (v === '1') load();
+        else stop();
+      });
+    });
+    // Settings > Analytics
+    document.addEventListener('atomic:analytics', function (ev) {
+      closeBanner();
+      if (ev.detail === '1') load();
+      else stop();
+    });
+  })();
+
   // ---------- The Android app, recommended once ----------
   // On an Android device's first visit, a bottom sheet points to the app on Google Play. It is shown only once per
   // device: the flag is set when it appears, so a visitor who keeps using the website never sees it again.

@@ -36,6 +36,11 @@ export default {
     ...(process.env.FIREBASE_APP_ID ? { appId: process.env.FIREBASE_APP_ID } : {}),
   },
   firebaseSdk: process.env.FIREBASE_SDK || 'https://www.gstatic.com/firebasejs/13.4.0',
+  // Google Analytics 4: the web stream's Measurement ID ("G-..."), public. Empty: no consent banner, nothing loads.
+  // With an ID, visitors are asked first; Google's script loads only after they accept (Settings > Analytics).
+  analytics: {
+    measurementId: process.env.GA_MEASUREMENT_ID || '',
+  },
   // Purchase confirmation mails (api/purchase-mail.php on the web hosting). The sender must be an address on a domain
   // the hosting may send for, or receivers' mail servers may reject it.
   mail: {

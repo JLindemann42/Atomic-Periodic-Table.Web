@@ -29,6 +29,7 @@ const APPLY = {
   theme: (v) => (v === 'system' ? delete root.dataset.theme : (root.dataset.theme = v)),
   unit: (v) => (root.dataset.unit = v),
   pane: (v) => (v === 'compact' ? (root.dataset.pane = 'compact') : delete root.dataset.pane),
+  analytics: (v) => document.dispatchEvent(new CustomEvent('atomic:analytics', { detail: v })), // app.js starts or stops it
 };
 
 for (const control of $$('[data-setting]')) {

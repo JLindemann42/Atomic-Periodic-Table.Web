@@ -77,6 +77,7 @@ export function settingsPage(site) {
         select('pane', t('Navigation Pane'), [['expanded', t('Expanded')], ['compact', t('Compact')]]))}
 
       <h2 class="settings-header">${t('Advanced')}</h2>
+      ${site.config.analytics?.measurementId ? setting(['stats', t('Analytics')], t('Let Google Analytics count page views, so the website can be improved. Nothing is sent while this is off.'), toggle(t, 'analytics', t('Analytics'))) : ''}
       ${setting(['experimental', t('Enable Zoom in Tables')], t('Zoom the periodic table and the Nuclide Table with Ctrl + mouse wheel or a pinch, as in the Windows app'), toggle(t, 'tableZoom', t('Enable Zoom in Tables')))}
       ${setting(['close', t('Clear Data')], t('Remove everything this website saved on this device: settings, notes, favorites and flashcard progress. Synced data stays in your account.'),
         html`<button class="btn" type="button" data-action="clear-data">${t('Clear')}</button>`)}
@@ -94,7 +95,8 @@ export function settingsPage(site) {
       ${expander(['info', t('Sources')], t('Where the data comes from'), html`<dl class="props">
         <div><dt>${t('Element data')}</dt><dd><a href="${c.dataRepo}">Atomic-Shared-Data</a>, ${t('shared with the Android and Windows apps')}</dd></div>
         <div><dt>Water and Wastewater Engineering</dt><dd>Mackenzie L. Davis</dd></div>
-        <div><dt>Wikipedia, Wikimedia Commons</dt><dd>${t('Element descriptions and images')}</dd></div></dl>`)}
+        <div><dt>Wikipedia, Wikimedia Commons</dt><dd>${t('Element descriptions and images')}</dd></div>
+        ${c.analytics?.measurementId ? html`<div><dt>Google Analytics</dt><dd>${t('Page views, only if you allow it (Settings: Analytics)')}</dd></div>` : ''}</dl>`)}
       ${expander(['book', t('Licenses')], t('Licenses of works used by Atomic'), html`<dl class="props">
         <div><dt>Atomic - Periodic Table (web)</dt><dd><a href="${c.repos.web}">MIT License</a></dd></div>
         <div><dt>Wikipedia</dt><dd><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></dd></div>
