@@ -57,6 +57,9 @@ const material = {
   key: { viewBox: '0 -960 960 960', body: '<path d="M280-400q-33 0-56.5-23.5T200-480q0-33 23.5-56.5T280-560q33 0 56.5 23.5T360-480q0 33-23.5 56.5T280-400Zm0 160q-100 0-170-70T40-480q0-100 70-170t170-70q67 0 121.5 33t86.5 87h352l120 120-180 180-80-60-80 60-85-60h-47q-32 54-86.5 87T280-240Zm0-80q56 0 98.5-34t56.5-86h125l58 41 82-61 71 55 75-75-40-40H435q-14-52-56.5-86T280-640q-66 0-113 47t-47 113q0 66 47 113t113 47Z" fill="currentColor"/>' },
   copy: { viewBox: '0 -960 960 960', body: '<path d="M360-240q-33 0-56.5-23.5T280-320v-480q0-33 23.5-56.5T360-880h360q33 0 56.5 23.5T800-800v480q0 33-23.5 56.5T720-240H360Zm0-80h360v-480H360v480ZM200-80q-33 0-56.5-23.5T120-160v-560h80v560h440v80H200Zm160-240v-480 480Z" fill="currentColor"/>' },
   dash: { viewBox: '0 -960 960 960', body: '<path d="M200-440v-80h560v80H200Z" fill="currentColor"/>' },
+  // Ask Atomic: the Android app's ic_ai_mascot (an atom with a smile) and ic_send
+  mascot: { viewBox: '0 0 24 24', body: '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5.2" stroke-width="1.2"/><path d="M9.6,13.2Q12,15.6 14.4,13.2"/></g><circle cx="20" cy="12" r="1.6" fill="currentColor"/><circle cx="4" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="20" r="1.6" fill="currentColor"/><circle cx="9.7" cy="10.4" r=".9" fill="currentColor"/><circle cx="14.3" cy="10.4" r=".9" fill="currentColor"/>' },
+  send: { viewBox: '0 0 24 24', body: '<path d="M2.01,21L23,12 2.01,3 2,10l15,2 -15,2z" fill="currentColor"/>' },
 };
 
 // Hand-drawn line icons on a 20x20 grid, for what neither has.

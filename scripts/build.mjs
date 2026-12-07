@@ -17,6 +17,7 @@ import { toolElements, flashcardData, flashcardProData } from '../src/tooldata.m
 import { makeT, loadStrings } from '../src/i18n.mjs';
 import { mailTexts } from '../src/mail.mjs';
 import { iconSprite, setIconSprite } from '../src/icons.mjs';
+import { aiData } from '../src/ai.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist');
@@ -83,6 +84,9 @@ for (const el of elements) await write(`elements/${el.slug}/data.json`, JSON.str
 // PRO values, loaded by account.js for signed-in users whose plan includes PRO.
 for (const el of elements) await write(site.data(`pro/${el.slug}.json`), JSON.stringify(elementProJson(site, el)));
 await write(site.data('elements-index.json'), JSON.stringify(elements.map((el) => [el.number, el.symbol, el.name, site.href(`elements/${el.slug}/`), el.category.key])));
+
+// Ask Atomic: the element data the chat answers from (src/ai.mjs, assets/ai.js).
+await write(site.data('ai/elements.json'), JSON.stringify(aiData(elements)));
 
 // Tools.
 await write(site.data('tool-data/elements.json'), JSON.stringify(toolElements(elements)));

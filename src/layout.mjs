@@ -146,6 +146,24 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
     <a class="btn btn-accent btn-block" href="${esc(site.config.storeLinks.android)}" rel="noopener" data-app-sheet-close>${esc(t('Download for Android'))}</a>
     <button class="btn btn-block app-sheet-later" type="button" data-app-sheet-close>${esc(t('Continue in browser'))}</button>
   </section>
+  <!-- Ask Atomic (assets/ai.js): the button opens the chat on the right side of the window. -->
+  <button class="ai-fab" type="button" data-ai-open aria-controls="ai-panel" aria-expanded="false">${icon('mascot')}<span>${esc(t('Ask Atomic'))}</span></button>
+  <aside class="ai-panel" id="ai-panel" data-ai-panel aria-labelledby="ai-title" hidden>
+    <header class="ai-head">
+      ${icon('mascot')}
+      <h2 id="ai-title">${esc(t('Ask Atomic'))}</h2>
+      <span class="beta-tag">${esc(t('Beta'))}</span>
+      <span class="ai-head-space"></span>
+      <button class="nav-btn" type="button" data-ai-new aria-label="${esc(t('New chat'))}" title="${esc(t('New chat'))}">${icon('plus')}</button>
+      <button class="nav-btn" type="button" data-ai-close aria-label="${esc(t('Close'))}" title="${esc(t('Close'))}">${icon('close')}</button>
+    </header>
+    <div class="ai-log" data-ai-log role="log" aria-live="polite"></div>
+    <form class="ai-composer" data-ai-form>
+      <textarea data-ai-input rows="1" maxlength="400" placeholder="${esc(t('Ask me anything...'))}" aria-label="${esc(t('Ask Atomic'))}"></textarea>
+      <span class="ai-limit" data-ai-limit></span>
+      <button class="ai-send" type="submit" aria-label="${esc(t('Send'))}" title="${esc(t('Send'))}">${icon('send')}</button>
+    </form>
+  </aside>
   <main class="content" id="content" tabindex="-1">
     <div class="content-inner">
     <div class="page-header">
@@ -160,6 +178,7 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
 <script src="${site.asset('translate.js')}?v=${site.assetVersion}" defer></script>
 <script src="${site.asset('app.js')}?v=${site.assetVersion}" defer></script>
 <script type="module" src="${site.asset('account.js')}?v=${site.assetVersion}"></script>
+<script type="module" src="${site.asset('ai.js')}?v=${site.assetVersion}"></script>
 </body>
 </html>
 `;
