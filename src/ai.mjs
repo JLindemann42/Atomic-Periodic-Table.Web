@@ -27,7 +27,7 @@ export const AI_FIELDS = [
   { k: 'protons', field: 'element_protons', label: _t('Protons'), num: true, aliases: ['proton'] },
   { k: 'neutrons', field: 'element_neutron_common', label: _t('Neutrons'), num: true, aliases: ['neutron', 'neutrón'] },
   { k: 'electrons', field: 'element_electrons', label: _t('Electrons'), num: true, aliases: ['electrons', 'elektroner', 'elektronen', 'electrones', 'électrons', 'elettroni', 'elétrons'] },
-  { k: 'phase', field: 'element_phase', label: _t('Phase (STP)'), aliases: ['phase', 'state of matter', 'aggregationstillstånd', 'aggregatzustand', 'fas', 'estado', 'état', 'stato', 'solid', 'liquid', 'gas'] },
+  { k: 'phase', field: 'element_phase', label: _t('Phase (STP)'), aliases: ['phase', 'state of matter', 'aggregationstillstånd', 'aggregatzustand', 'estado', 'état', 'stato', 'solid at', 'liquid at', 'gas at'] },
   { k: 'appearance', field: 'element_appearance', label: _t('Appearance'),
     aliases: ['appearance', 'look like', 'looks like', 'colour', 'color', 'utseende', 'färg', 'ser ut', 'aussehen', 'farbe', 'apariencia', 'apparence', 'couleur', 'aspetto', 'colore', 'aparência', 'cor'] },
   { k: 'year', field: 'element_year', label: _t('Year Discovered'),

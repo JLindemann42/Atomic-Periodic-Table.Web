@@ -259,7 +259,7 @@ function init() {
       const names = new Set([norm(f.label), norm(T(f.label)), ...f.aliases.map(norm)]);
       // "Melting Point (°C)" and "Atomic Radius (Empirical)": the part before the brackets is what people type.
       for (const l of [f.label, T(f.label)]) names.add(norm(l.replace(/\s*\(.*\)\s*/, '')));
-      return { ...f, names: [...names].map((n) => n.trim()).filter((n) => n.length > 1) };
+      return { ...f, names: [...names].map((n) => n.trim()).filter((n) => n.length > 2 || /[㐀-鿿]/.test(n)) }; // two letters ("år" → "ar") would match "are"
     });
     const names = [];
     for (const el of d.elements) {
@@ -311,7 +311,8 @@ function init() {
     // Symbols, only as typed: "Fe", "Au", "He" (never the word "he"), and one-letter ones in capitals: "O", "C".
     for (const m of raw.matchAll(/(?<![\p{L}\p{N}])([A-Z][a-z]?)(?![\p{L}\p{N}])/gu)) {
       const el = data.elements.find((e) => e.s === m[1]);
-      if (el && !(m[1] === 'I' && /\bI\s+(am|have|want|need|would|like|was|think|m)\b/i.test(raw)) && !(m[1] === 'A' && /\bA\s+\p{Ll}/u.test(raw))) add(el.n, q.indexOf(` ${m[1].toLowerCase()} `));
+      // "I" is the English pronoun far more often than iodine: only on its own ("I", "what is I?").
+      if (el && !(m[1] === 'I' && raw.trim().split(/\s+/).length > 3)) add(el.n, q.indexOf(` ${m[1].toLowerCase()} `));
     }
     // "element 79", "atomic number 26", "nr 8"
     for (const m of q.matchAll(/ (?:element|grundamne|elemento|element nummer|atomic number|atomnummer|number|nummer|numero|nr|no) (\d{1,3}) /g)) {
@@ -440,6 +441,24 @@ function init() {
       if (THANKS.test(q)) return { text: T('You’re welcome! Ask me anything else about the elements.') };
       if (HELP.test(q)) return capabilities();
     }
+
+    // ---- Reactivity, reactions and look-alikes: no field holds these, so they come before the field logic ----
+    if (has(q, REACTIVITY)) {
+      if (cat && (high || low || els.length === 0)) return mostReactive(cat);
+      if (els.length >= 2) return reactivity(byNumber(els[0]), byNumber(els[1]));
+      if (els.length === 1 && !field) return reaction([byNumber(els[0])], q);
+      if (!els.length && !field) {
+        const f = byNumber(9); // fluorine, the top of ReactivityScale
+        state.focus = f.n;
+        return { text: T('The most reactive element is **{name}**.', { name: elName(f) }), actions: [link(f)], suggestions: [T('Which alkali metal is the most reactive?'), T('Which elements are similar to {name}?', { name: elName(f) })] };
+      }
+    }
+    if (has(q, REACTION) && !field) {
+      const list = els.map(byNumber);
+      if (!list.length && state.focus) list.push(byNumber(state.focus));
+      if (list.length) return reaction(list, q);
+    }
+    if (!field && has(q, SIMILAR)) return similar(els[0] || state.focus);
 
     // "Which element is the heaviest?" names no field, only the adjective.
     if (!field && (high || low) && /heav|tyng|schwer|pesad|lourd|pesant|light|latt|leicht|liger|leger|legger|leve|swaar|ligste|bigat|gaan|भारी|हल्का|بھاری|ہلکا|重|轻/.test(q)) field = data.fields.find((f) => f.k === 'mass');
@@ -573,6 +592,96 @@ function init() {
     const desc = shortDescription(trValue(el.d, el.slug));
     const facts = [T('Atomic number {n}', { n: num(el.n) }), show(el, data.fields.find((f) => f.k === 'mass')), show(el, data.fields.find((f) => f.k === 'phase')), trValue(el.v.group || '', el.slug)].filter(Boolean);
     return { text: desc || T('{name} is element {n}.', { name: elName(el), n: num(el.n) }), card: { n: el.n, facts }, actions: [link(el)], suggestions: suggestFor(el) };
+  }
+
+  // ---------- Reactions, reactivity and similarity (ElementReactions.cs, ReactivityScale.cs, ElementSimilarity.cs) ----------
+  // General chemistry by where an element sits, not a lookup: the apps' own authored answers.
+  const words = (list) => list.map((w) => norm(w).trim());
+  const REACTION = words(['react', 'mix', 'combine', 'together', 'reaction', 'reagera', 'blanda', 'tillsammans', 'reaktion', 'reagieren', 'mischen', 'zusammen', 'reagir', 'melanger', 'ensemble', 'reaccionar', 'mezclar', 'juntos', 'reaccion', 'reagire', 'mescolare', 'insieme', 'reazione', 'misturar', 'junto', 'reacao', 'reageer', 'reaksyon', 'प्रतिक्रिया', 'अभिक्रिया', 'मिलाएं', 'ردعمل', 'ملا', '反应', '混合', '结合']);
+  const REACTIVITY = words(['reactive', 'reactivity', 'reaktiv', 'reaktivitet', 'reaktivität', 'reactivo', 'reactividad', 'réactif', 'réactivité', 'reattivo', 'reattività', 'reativo', 'reatividade', 'reaktief', 'reaktibo', 'क्रियाशील', 'अभिक्रियाशील', 'فعال', '活泼', '活性']);
+  const SIMILAR = words(['similar', 'like', 'related', 'resemble', 'liknar', 'liknande', 'lik', 'ähnlich', 'verwandt', 'similaire', 'proche', 'pareil', 'parecido', 'similar', 'somigliante', 'simile', 'simili', 'semelhante', 'parecido', 'soortgelyk', 'katulad', 'समान', 'जैसा', 'मिलता', 'جیسا', 'ملتا', '相似', '类似']);
+  const WATER = words(['water', 'vatten', 'wasser', 'eau', 'agua', 'acqua', 'água', 'tubig', 'पानी', 'जल', 'پانی', '水']);
+  const AIR = words(['oxygen', 'air', 'syre', 'luft', 'sauerstoff', 'oxygène', 'oxígeno', 'ossigeno', 'oxigênio', 'aire', 'suurstof', 'hangin', 'oksiheno', 'ऑक्सीजन', 'हवा', 'آکسیجن', 'ہوا', '氧', '空气']);
+  const ACID = words(['acid', 'syra', 'syror', 'säure', 'acide', 'ácido', 'acido', 'suur', 'asido', 'अम्ल', 'तेजाब', 'تیزاب', '酸']);
+  /** Whether a word starts somewhere in the question (inside it for Chinese, which has no spaces). */
+  const has = (q, list) => list.some((w) => (/[㐀-鿿]/.test(w) ? q.includes(w) : q.includes(` ${w}`)));
+  const CAT_LABEL = Object.fromEntries(CATS.map(([key, label]) => [key, label]));
+  const seriesName = (el) => (CAT_LABEL[el.cat] ? T(CAT_LABEL[el.cat]) : '');
+  const isHalogen = (el) => el.cat === 'halogen' || el.group === 17;
+
+  /** ReactivityScale.Of: fluorine first, then caesium and francium; alkali metals rise down the group, halogens fall. */
+  function reactivityOf(el) {
+    if (el.slug === 'fluorine') return 200;
+    if (el.slug === 'caesium' || el.slug === 'francium') return 190;
+    if (el.cat === 'alkali') return 100 + el.n;
+    if (el.cat === 'alkaline-earth') return 80 + el.n;
+    if (el.cat === 'halogen') return 100 - el.n;
+    if (el.cat === 'noble-gas') return 0;
+    return 50;
+  }
+
+  function reactivity(a, b) {
+    state.focus = a.n;
+    state.field = null;
+    const ra = reactivityOf(a), rb = reactivityOf(b);
+    if (ra === rb) return { text: T('Both **{a}** and **{b}** have similar reactivity levels.', { a: elName(a), b: elName(b) }), actions: [link(a), link(b)] };
+    const [w, l] = ra > rb ? [a, b] : [b, a];
+    return { text: T('**{a}** is generally more reactive than **{b}** based on its position in the periodic table.', { a: elName(w), b: elName(l) }), actions: [link(w), link(l)] };
+  }
+
+  function mostReactive(cat) {
+    const list = data.elements.filter((e) => e.cat === cat.key).sort((x, y) => reactivityOf(y) - reactivityOf(x) || x.n - y.n);
+    if (!list.length) return decline();
+    // Noble gases hardly react at all: there "most reactive" is a matter of degree the scale does not order.
+    if (reactivityOf(list[0]) === reactivityOf(list[list.length - 1])) return reaction([list[0]], '');
+    state.focus = list[0].n;
+    return { text: T('The most reactive of the {scope} is **{name}**.', { scope: scopeName({ cat }), name: elName(list[0]) }), actions: [link(list[0])], suggestions: [T('What happens when {name} reacts with water?', { name: elName(list[0]) })] };
+  }
+
+  function reaction(list, q) {
+    const [a, b] = list;
+    state.focus = a.n;
+    state.field = null;
+    // "Sodium and oxygen": oxygen is the partner, so it is the reaction with oxygen.
+    if (b && (a.slug === 'oxygen' || b.slug === 'oxygen')) return reaction([a.slug === 'oxygen' ? b : a], ' oxygen ');
+    let text;
+    if (b) {
+      if ((a.cat === 'alkali' && isHalogen(b)) || (b.cat === 'alkali' && isHalogen(a))) text = T('These react vigorously to form a **salt** (an ionic compound). For example, {a} and {b} can combine to make a unique compound!', { a: elName(a), b: elName(b) });
+      else if (a.cat === 'noble-gas' || b.cat === 'noble-gas') text = T('{name} is a noble gas and is extremely stable, rarely reacting with anything because it has a full outer shell.', { name: elName(a.cat === 'noble-gas' ? a : b) });
+      else text = T('The reaction between {a} and {b} depends on their electron configurations. They might form a compound if one can donate and the other accept electrons!', { a: elName(a), b: elName(b) });
+      return { text, actions: [link(a), link(b)] };
+    }
+    const name = elName(a);
+    if (has(q, WATER)) {
+      if (a.cat === 'alkali') text = T('Alkali metals like {name} react **violently** with water, producing hydrogen gas and a strong base. It can even explode!', { name });
+      else if (a.slug === 'magnesium') text = T('{name} reacts slowly with cold water but rapidly with steam.', { name });
+      else if (a.cat === 'alkaline-earth') text = T('{name} reacts vigorously with water to form hydrogen gas and its hydroxide.', { name });
+      else if (a.cat === 'noble-gas') text = T('{name} is a noble gas and is extremely stable, rarely reacting with anything because it has a full outer shell.', { name });
+      else text = T('I don’t have specific data for {name}’s reaction with water, but many metals form oxides or hydroxides over time.', { name });
+    } else if (a.cat === 'noble-gas') text = T('{name} is a noble gas and is extremely stable, rarely reacting with anything because it has a full outer shell.', { name });
+    else if (has(q, AIR)) text = T('Most elements react with oxygen to form oxides. For example, metals like {name} often form a protective layer or rust.', { name });
+    else if (has(q, ACID)) text = T('Many metals react with acids to release hydrogen gas. {name}’s reactivity depends on its position in the activity series.', { name });
+    else text = T('Reactions can be complex! In general, {name}’s behavior depends on its group ({group}) and electronegativity.', { name, group: seriesName(a) || trValue(a.v.group || '', a.slug) });
+    return { text, actions: [link(a)], suggestions: [...(a.cat === 'noble-gas' || has(q, WATER) ? [] : [T('What happens when {name} reacts with water?', { name })]), T('Which elements are similar to {name}?', { name })] };
+  }
+
+  function similar(n) {
+    if (!n) return { text: T('I’m not sure which element you want to find similarities for.'), suggestions: [T('Which elements are similar to {name}?', { name: elName(byNumber(79)) })] };
+    const el = byNumber(n);
+    state.focus = n;
+    state.field = null;
+    const series = seriesName(el);
+    // Hydrogen sits in group 1 but behaves nothing like the alkali metals.
+    const same = el.group ? data.elements.filter((e) => e.group === el.group && e.n !== el.n && !(el.cat === 'alkali' && e.n === 1)) : [];
+    if (!same.length) {
+      const kin = data.elements.filter((e) => e.cat === el.cat && e.n !== el.n && el.cat !== 'unknown');
+      return { text: T('**{name}** is part of the {series} series. Other elements in this series will have related properties!', { name: elName(el), series: series || trValue(el.v.group || '', el.slug) }) + (kin.length ? '\n' + kin.map(capName).join(', ') + '.' : ''), actions: [link(el)] };
+    }
+    return {
+      text: T('Like **{name}**, these elements are in group {group}: {list}.', { name: elName(el), group: num(el.group), list: same.map(capName).join(', ') }) + '\n' + T('They share similar chemical behaviors due to their valence electrons!'),
+      actions: [link(el), ...same.slice(0, 2).map(link)],
+      suggestions: [T('Compare {a} and {b}', { a: elName(el), b: elName(same[0]) }), T('What happens when {name} reacts with water?', { name: elName(el) })],
+    };
   }
 
   function members(scope) {
