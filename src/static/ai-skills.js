@@ -235,7 +235,9 @@ export function createSkills(c) {
       if (f >= 3) lines.push(T('Caution: This element is extremely flammable!'));
     }
     if (radioactive) lines.push(T('This element is radioactive.'));
-    return { text: lines.join('\n'), actions: [c.link(el)] };
+    const sp2 = String(p.special || '').trim();
+    const chart = [h, f, i].some(Number.isFinite) ? { kind: 'nfpa', title: 'NFPA 704', health: Number.isFinite(h) ? h : '', fire: Number.isFinite(f) ? f : '', instability: Number.isFinite(i) ? i : '', special: /^-*$/.test(sp2) ? '' : sp2 } : null;
+    return { text: lines.join('\n'), actions: [c.link(el)], chart };
   }
 
   function spectrum(el) {
@@ -505,7 +507,7 @@ export function createSkills(c) {
     const elapsed = N(t[1]) * unitS, n = elapsed / half, left = 2 ** -n;
     const a0 = amount ? N(amount[1]) : 100, unit = amount ? amount[2] : '%';
     if (left < 1e-9) return { text: T('After {2} {3}, effectively none of the {1} is left.', { 1: label, 2: num(N(t[1])), 3: t[2] }) };
-    return { text: `${T('About **{1} {2}** of the original {3} g of {4} is left after {5} {6}.', { 1: fmt(a0 * left), 2: unit, 3: num(a0), 4: label, 5: num(N(t[1])), 6: t[2] }).replace(/ g of/, unit === 'g' ? ' g of' : ` ${unit} of`)} ${T('In that time {1} goes through **{2}** half-lives, leaving about **{3}%** of the sample.', { 1: label, 2: fmt(n, 3), 3: fmt(left * 100, 3) })}\n\n**${T('Working')}**\n${T('Half-life of {1}: {2}', { 1: label, 2: clean(iso.half) })}\n${T('n = t / t½ = {1} → 2⁻ⁿ = {2}%', { 1: fmt(n, 4), 2: fmt(left * 100, 4) })}` };
+    return { chart: { kind: 'decay', title: T('Half-life'), halfLives: n }, text: `${T('About **{1} {2}** of the original {3} g of {4} is left after {5} {6}.', { 1: fmt(a0 * left), 2: unit, 3: num(a0), 4: label, 5: num(N(t[1])), 6: t[2] }).replace(/ g of/, unit === 'g' ? ' g of' : ` ${unit} of`)} ${T('In that time {1} goes through **{2}** half-lives, leaving about **{3}%** of the sample.', { 1: label, 2: fmt(n, 3), 3: fmt(left * 100, 3) })}\n\n**${T('Working')}**\n${T('Half-life of {1}: {2}', { 1: label, 2: clean(iso.half) })}\n${T('n = t / t½ = {1} → 2⁻ⁿ = {2}%', { 1: fmt(n, 4), 2: fmt(left * 100, 4) })}` };
   }
 
   // Ideal gas at STP: "volume of 2 mol of gas at STP".
@@ -570,7 +572,7 @@ export function createSkills(c) {
     if (!ctx.els.length) {
       if (has(q, FACT)) return { text: fact(), suggestions: [T('Tell me a fun fact'), T('Start a quiz')] };
       for (const [list, , page] of FEATURES) if (has(q, list)) return { text: _FEATURES_T[page](), actions: [{ label: T(PAGE_NAMES[page]), href: `${BASE}${page}` }] };
-      if (has(q, TREND)) return { text: trend(q, ctx.field), suggestions: [T('Electronegativity trend'), T('Atomic radius trend'), T('Ionization energy')] };
+      if (has(q, TREND)) return { text: trend(q, ctx.field), chart: c.heatChart(ctx.field || (has(q, words(['electronegativ', 'elektronegativ', '电负性'])) ? data().fields.find((x) => x.k === 'en') : null)), suggestions: [T('Electronegativity trend'), T('Atomic radius trend'), T('Ionization energy')] };
       const b = block(q);
       if (b) return { text: b };
       if (DEFINE.test(q) && !ctx.cat && !ctx.period && !ctx.group) { const k = concept(q); if (k) return { text: k }; }

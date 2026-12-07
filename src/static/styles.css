@@ -1591,3 +1591,19 @@ body.ai-open .ai-fab, body:has(.consent:not([hidden])) .ai-fab, body:has(.app-sh
 .ai-image { display: block; max-width: 100%; border-radius: 12px; background: #000; }
 .ai-options .ai-chip { background: var(--md-secondary-container); color: var(--md-on-secondary-container); border-color: transparent; font-size: 14px; padding: 8px 14px; }
 .ai-options .ai-chip:hover { background: color-mix(in srgb, var(--md-on-secondary-container) 10%, var(--md-secondary-container)); }
+.ai-history { display: grid; gap: 8px; }
+.ai-history h3 { margin: 4px 0 8px; font: 800 18px/24px var(--font); }
+.ai-history p { margin: 0 0 8px; color: var(--text-2); }
+.ai-history .ai-action { justify-self: start; }
+.ai-history-item { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border: 0; border-radius: 16px; background: var(--md-surface-container-high); color: var(--text); font: inherit; cursor: pointer; }
+.ai-history-item span { color: var(--text-2); font-size: 12px; }
+.ai-history-item:hover, .ai-history-item.current { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+/* Ask Atomic's visual answers (ai-cards.js) */
+.ai-figure { margin: 0; padding: 10px; border-radius: 16px; background: var(--md-surface-container-low); --ai-cold: #cfe0ff; --ai-hot: #0b3fa8; }
+:root[data-theme="dark"] .ai-figure { --ai-cold: #1d2a44; --ai-hot: #7fb0ff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ai-figure { --ai-cold: #1d2a44; --ai-hot: #7fb0ff; } }
+.ai-figure figcaption { font: 700 12px var(--font); color: var(--text-2); margin-bottom: 6px; }
+.ai-chart { display: block; width: 100%; height: auto; font-family: var(--font); }
+.ai-chart-square { max-width: 200px; margin: 0 auto; }
+.ai-locked { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px; background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); font: 700 12px var(--font); text-decoration: none; }
+.ai-locked:visited { color: var(--md-on-tertiary-container); }

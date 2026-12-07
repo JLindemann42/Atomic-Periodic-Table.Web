@@ -7,8 +7,9 @@
 // (optionally within a category, period or group), category lists and an element overview. Anything else is
 // declined honestly rather than guessed. As in the apps, free users have 16 messages a day, PRO 64, PRO+ unlimited.
 import { T, trName, trValue, LANG, BASE, DATA, num } from './i18n.js';
-import { getAccount, onAccount } from './state.js';
+import { getAccount, onAccount, loadChats, saveChats } from './state.js';
 import { createSkills } from './ai-skills.js';
+import { cardSvg } from './ai-cards.js';
 
 const panel = document.querySelector('[data-ai-panel]');
 const fab = document.querySelector('[data-ai-open]');
@@ -48,6 +49,8 @@ function init() {
   panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   panel.querySelector('[data-ai-new]').addEventListener('click', () => {
     thread = [];
+    setChat(null);
+    showingHistory = false;
     state.focus = pageElement();
     state.field = null;
     saveThread();
@@ -101,10 +104,99 @@ function init() {
   // ---------- The thread ----------
   function readThread() { try { return JSON.parse(sessionStorage.getItem(STORE)) || []; } catch { return []; } }
   function saveThread() { try { sessionStorage.setItem(STORE, JSON.stringify(thread.slice(-60))); } catch {} }
-  function push(m) { thread.push(m); saveThread(); log.append(message(m, true)); scroll(); }
+  function push(m) {
+    m = { id: newId(), ts: Date.now(), ...m };
+    thread.push(m);
+    saveThread();
+    record(m);
+    if (!showingHistory) { log.append(message(m, true)); scroll(); }
+  }
+
+  // ---------- Chat history (users/{uid}.chats, shared with the apps; account.js syncs it for PRO) ----------
+  const CHAT = 'atomic.ai.chat';
+  const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  let chatId = (() => { try { return sessionStorage.getItem(CHAT); } catch { return null; } })();
+  function setChat(id) { chatId = id; try { id ? sessionStorage.setItem(CHAT, id) : sessionStorage.removeItem(CHAT); } catch {} }
+  let showingHistory = false;
+  /** This website's parts of a message the apps do not have (tables, cards, pictures, links), kept as one string. */
+  function toStored(m) {
+    const out = { id: m.id, text: String(m.text || ''), isFromUser: m.role === 'user', timestamp: m.ts || Date.now() };
+    const extras = {};
+    for (const k of ['card', 'table', 'image', 'chart', 'actions']) if (m[k]) extras[k] = m[k];
+    if (Object.keys(extras).length) out.extras = JSON.stringify(extras);
+    return out;
+  }
+  function fromStored(s) {
+    let extras = {};
+    try { extras = s.extras ? JSON.parse(s.extras) : {}; } catch {}
+    return { id: s.id, ts: s.timestamp, role: s.isFromUser ? 'user' : 'bot', text: s.text || '', ...extras };
+  }
+  // ChatHistoryDocument.Title: the first question, at most 40 characters.
+  const titleOf = (t) => (!t ? 'New Chat' : t.length > 40 ? `${t.slice(0, 37)}...` : t);
+  function record(m) {
+    const chats = loadChats();
+    let chat = chatId && chats.find((c) => c.id === chatId);
+    if (!chat) {
+      chat = { id: newId(), title: titleOf(m.role === 'user' ? m.text : ''), timestamp: Date.now(), language: LANG, messages: [] };
+      chats.push(chat);
+      setChat(chat.id);
+    }
+    chat.messages.push(toStored(m));
+    chat.timestamp = Date.now();
+    saveChats(chats);
+  }
+  const historyAllowed = () => getAccount().signedIn && getAccount().rank >= 1;
+  function showHistory() {
+    showingHistory = true;
+    log.textContent = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'ai-history';
+    const h = document.createElement('h3');
+    h.textContent = T('Chat history');
+    wrap.append(h);
+    if (!historyAllowed()) {
+      const p = document.createElement('p');
+      p.textContent = getAccount().signedIn ? T('Chat history is a PRO feature') : T('Please sign in to view chat history');
+      const a = document.createElement('a');
+      a.className = 'ai-action';
+      a.href = getAccount().signedIn ? `${BASE}pro/` : `${BASE}account/`;
+      a.textContent = getAccount().signedIn ? T('Get PRO') : T('Sign in');
+      wrap.append(p, a);
+    } else {
+      const chats = loadChats().filter((c) => c.messages && c.messages.length);
+      if (!chats.length) { const p = document.createElement('p'); p.textContent = T('No chats yet.'); wrap.append(p); }
+      for (const c of chats) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ai-history-item' + (c.id === chatId ? ' current' : '');
+        const t = document.createElement('strong');
+        t.textContent = c.title === 'New Chat' ? T('New chat') : c.title;
+        const d = document.createElement('span');
+        d.textContent = new Date(c.timestamp).toLocaleString(LANG, { dateStyle: 'medium', timeStyle: 'short' });
+        b.append(t, d);
+        b.addEventListener('click', () => openChat(c));
+        wrap.append(b);
+      }
+    }
+    log.append(wrap);
+    log.scrollTop = 0;
+  }
+  function openChat(c) {
+    thread = c.messages.map(fromStored);
+    setChat(c.id);
+    state.focus = null;
+    state.field = null;
+    showingHistory = false;
+    saveThread();
+    render();
+  }
+  panel.querySelector('[data-ai-history]').addEventListener('click', () => (showingHistory ? (showingHistory = false, render()) : showHistory()));
+  document.addEventListener('atomic:chats-synced', () => { if (showingHistory) showHistory(); });
+  onAccount(() => { if (showingHistory) showHistory(); });
   function scroll() { log.scrollTop = log.scrollHeight; }
 
   function render() {
+    showingHistory = false;
     log.textContent = '';
     if (!thread.length) log.append(welcome());
     for (const m of thread) log.append(message(m));
@@ -153,6 +245,22 @@ function init() {
     d.append(body);
     if (m.card) d.append(card(m.card));
     if (m.table) d.append(table(m.table));
+    // Visual answers are PRO, as in the apps ("Unlock visual answers").
+    if (m.chart) {
+      if (getAccount().rank >= 1) {
+        const fig = document.createElement('figure');
+        fig.className = 'ai-figure';
+        fig.innerHTML = cardSvg(m.chart);
+        if (m.chart.title) { const cap = document.createElement('figcaption'); cap.textContent = m.chart.title; fig.prepend(cap); }
+        if (fig.querySelector('svg')) { fig.querySelector('svg').setAttribute('aria-label', m.chart.title || ''); d.append(fig); }
+      } else {
+        const a = document.createElement('a');
+        a.className = 'ai-locked';
+        a.href = `${BASE}pro/`;
+        a.textContent = T('Unlock visual answers');
+        d.append(a);
+      }
+    }
     if (m.image) {
       const img = document.createElement('img');
       img.className = 'ai-image';
@@ -543,7 +651,7 @@ function init() {
       else if (i === ranked.length - 1) text += ' ' + T('That is the lowest of the {count} elements with a recorded {field}.', { count: num(ranked.length), field: fieldName(f) });
       else if (i > 0) text += ' ' + T('It ranks {rank} of {count} elements by {field}.', { rank: num(i + 1), count: num(ranked.length), field: fieldName(f) });
     }
-    return { text, actions: [link(el)], suggestions: others };
+    return { text, actions: [link(el)], suggestions: others, chart: await chartFor(el, f) };
   }
 
   function rank(f, filter = () => true) {
@@ -575,7 +683,7 @@ function init() {
     state.focus = top.n;
     state.field = f.k;
     const rows = list.slice(0, 5).map((r, i) => { const el = byNumber(r.n); return [`${num(i + 1)}. ${capName(el)}`, show(el, f)]; });
-    return { text, table: { head: [T('Element'), T(f.label)], rows }, actions: [link(top)], suggestions: [(dir === 'high' ? T('Which element has the lowest {field}?', { field: fieldName(f) }) : T('Which element has the highest {field}?', { field: fieldName(f) })), T('Tell me about {name}', { name: elName(top) })] };
+    return { text, table: { head: [T('Element'), T(f.label)], rows }, actions: [link(top)], chart: heatChart(f, scope, top), suggestions: [(dir === 'high' ? T('Which element has the lowest {field}?', { field: fieldName(f) }) : T('Which element has the highest {field}?', { field: fieldName(f) })), T('Tell me about {name}', { name: elName(top) })] };
   }
 
   async function compare(list, f) {
@@ -598,7 +706,37 @@ function init() {
     }
     state.focus = list[0].n;
     state.field = f.k;
-    return { text, table: { head: [T('Element'), T(f.label)], rows }, actions: list.slice(0, 2).map(link) };
+    const chart = f.num && known.length >= 2 ? { kind: 'bars', title: T('{1} trend', { 1: T(f.label) }), items: vals.map(({ el, v, x }) => [el.s, x, v ?? '—']) } : null;
+    return { text, table: { head: [T('Element'), T(f.label)], rows }, actions: list.slice(0, 2).map(link), chart };
+  }
+
+  // ---------- Cards (CardSelector.cs) ----------
+  /** The table coloured by a property, the element (or the scope's top one) outlined. */
+  function heatChart(f, scope = {}, top = null) {
+    if (!f || !f.num || f.pro) return null;
+    const inScope = scope && (scope.cat || scope.period || scope.group) ? within(scope) : () => true;
+    const cells = data.elements.map((e) => [e.r, e.c, e.s, inScope(e) ? numeric(e.v[f.k]) : NaN, top && e.n === top.n]);
+    const shown = data.elements.filter((e) => Number.isFinite(numeric(e.v[f.k])) && inScope(e)).sort((a, b) => numeric(a.v[f.k]) - numeric(b.v[f.k]));
+    if (shown.length < 3) return null;
+    return { kind: 'heat', title: T('{1} across the table', { 1: T(f.label) }), cells, minLabel: `${shown[0].s} ${show(shown[0], f)}`.split(' (')[0], maxLabel: `${shown[shown.length - 1].s} ${show(shown[shown.length - 1], f)}`.split(' (')[0] };
+  }
+  /** For one value: shells for a configuration, the ionization series, else the table with this element outlined. */
+  async function chartFor(el, f) {
+    if (f.k === 'config' || f.k === 'shells') {
+      const counts = String(el.v.shells || '').match(/[A-Z]\d+/g)?.map((x) => Number(x.slice(1))).filter((x) => x > 0) || [];
+      return counts.length ? { kind: 'shells', title: T('Electrons per Shell'), counts, symbol: el.s } : null;
+    }
+    if (f.k === 'ie') {
+      try {
+        const d = (await (await fetch(`${BASE}elements/${el.slug}/data.json`)).json()).data || {};
+        const values = [];
+        for (let i = 1; d[`element_ionization_energy${i}`]; i++) { const x = numeric(d[`element_ionization_energy${i}`]); if (Number.isFinite(x) && x > 0) values.push(x); }
+        if (values.length >= 2) return { kind: 'series', title: T('Ionization Energies'), values };
+      } catch {}
+      return null;
+    }
+    if (f.num && !f.pro && !['number', 'protons', 'electrons', 'neutrons'].includes(f.k)) return heatChart(f, {}, el);
+    return null;
   }
 
   const OVERVIEW = ['mass', 'phase', 'density', 'en', 'melt', 'boil'];
@@ -757,7 +895,7 @@ function init() {
   let skillSet = null;
   const skills = () => (skillSet ||= createSkills({
     T, norm, has, words, num, LANG, BASE, DATA, trValue, state, getAccount,
-    data: () => data, byNumber, elName, capName, cap, link, show, fieldName, numeric, rank, single, proValues, favourite,
+    data: () => data, byNumber, elName, capName, cap, link, show, fieldName, numeric, rank, single, proValues, favourite, heatChart,
   }));
 
   function capabilities() {

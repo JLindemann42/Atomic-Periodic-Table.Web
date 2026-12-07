@@ -154,6 +154,7 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
       <h2 id="ai-title">${esc(t('Ask Atomic'))}</h2>
       <span class="beta-tag">${esc(t('Beta'))}</span>
       <span class="ai-head-space"></span>
+      <button class="nav-btn" type="button" data-ai-history aria-label="${esc(t('Chat history'))}" title="${esc(t('Chat history'))}">${icon('history')}</button>
       <button class="nav-btn" type="button" data-ai-new aria-label="${esc(t('New chat'))}" title="${esc(t('New chat'))}">${icon('plus')}</button>
       <button class="nav-btn" type="button" data-ai-close aria-label="${esc(t('Close'))}" title="${esc(t('Close'))}">${icon('close')}</button>
     </header>

@@ -94,3 +94,28 @@ export function saveProgress(p) {
   write(PROGRESS_KEY, p);
   document.dispatchEvent(new CustomEvent('atomic:progress-local'));
 }
+
+// ---------- Ask Atomic's chat history ----------
+// [{ id, title, timestamp, language, messages: [{ id, text, isFromUser, timestamp, extras? }] }], newest first, the
+// shape of users/{uid}.chats (ChatHistoryDocument.cs), so the apps and the website share one history. account.js
+// syncs it for signed-in PRO users; `extras` is this website's tables, cards and links for a message.
+export const MAX_CHATS = 20;
+export const loadChats = () => read('atomic.ai.chats', []);
+export function saveChats(list, quiet = false) {
+  write('atomic.ai.chats', list.slice().sort((a, b) => b.timestamp - a.timestamp).slice(0, MAX_CHATS));
+  if (!quiet) document.dispatchEvent(new CustomEvent('atomic:chats-local'));
+}
+/** ChatHistoryDocument.Merge: by id, the newer one (or the longer one at the same time) wins; 20 newest kept. */
+export function mergeChats(local, cloud) {
+  const byId = new Map();
+  const loose = [];
+  for (const s of cloud || []) (s && s.id ? byId.set(s.id, s) : s && loose.push(s));
+  for (const s of local || []) {
+    if (!s.id) { loose.push(s); continue; }
+    const theirs = byId.get(s.id);
+    const mine = !theirs || (s.timestamp !== theirs.timestamp ? s.timestamp > theirs.timestamp : (s.messages || []).length > (theirs.messages || []).length);
+    byId.set(s.id, mine ? s : theirs);
+  }
+  return [...byId.values(), ...loose].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, MAX_CHATS);
+}
+export const chatsDiffer = (a, b) => (a || []).map((s) => `${s.id}|${s.timestamp}|${(s.messages || []).length}`).join() !== [...(b || [])].sort((x, y) => (y.timestamp || 0) - (x.timestamp || 0)).slice(0, MAX_CHATS).map((s) => `${s.id}|${s.timestamp}|${(s.messages || []).length}`).join();

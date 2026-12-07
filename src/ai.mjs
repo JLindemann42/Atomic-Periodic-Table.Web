@@ -86,7 +86,7 @@ export function aiData(elements, spectrum = '') {
         if (present(t[0]) || present(t[1])) v[`${kind}_kf`] = t.map((x) => (present(x) ? String(x) : ''));
       }
       return {
-        n: el.number, s: el.symbol, name: el.name, slug: el.slug, cat: el.category.key,
+        n: el.number, s: el.symbol, name: el.name, slug: el.slug, cat: el.category.key, r: el.row, c: el.col,
         period, group, v,
         d: present(el.raw.description) ? String(el.raw.description) : '', // translated and shortened in the browser
       };

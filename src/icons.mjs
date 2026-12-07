@@ -59,6 +59,7 @@ const material = {
   dash: { viewBox: '0 -960 960 960', body: '<path d="M200-440v-80h560v80H200Z" fill="currentColor"/>' },
   // Ask Atomic: the Android app's ic_ai_mascot (an atom with a smile) and ic_send
   mascot: { viewBox: '0 0 24 24', body: '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5.2" stroke-width="1.2"/><path d="M9.6,13.2Q12,15.6 14.4,13.2"/></g><circle cx="20" cy="12" r="1.6" fill="currentColor"/><circle cx="4" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="20" r="1.6" fill="currentColor"/><circle cx="9.7" cy="10.4" r=".9" fill="currentColor"/><circle cx="14.3" cy="10.4" r=".9" fill="currentColor"/>' },
+  history: { viewBox: '0 -960 960 960', body: '<path d="M480-120q-138 0-240.5-91.5T122-440h82q14 104 92.5 172T480-200q117 0 198.5-81.5T760-480q0-117-81.5-198.5T480-760q-69 0-129 32t-101 88h110v80H120v-240h80v94q51-64 124.5-99T480-840q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-480q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-120Zm112-192L440-464v-216h80v184l128 128-56 56Z" fill="currentColor"/>' },
   send: { viewBox: '0 0 24 24', body: '<path d="M2.01,21L23,12 2.01,3 2,10l15,2 -15,2z" fill="currentColor"/>' },
 };
 
