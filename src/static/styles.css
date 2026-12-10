@@ -1732,3 +1732,8 @@ body.ai-open .ai-fab, body:has(.consent:not([hidden])) .ai-fab, body:has(.app-sh
 .ai-avatar { background: none; color: var(--md-primary); }
 .ai-avatar .icon { width: 28px; height: 28px; }
 .ai-welcome .ai-mascot { background: none; animation: ai-pop 600ms var(--ai-spring); padding: 0; width: 72px; height: 72px; color: var(--md-primary); }
+
+/* Calmer surfaces: the answers and the input are solid, with only a light blue outline on answers. */
+.ai-bot { background: var(--md-surface-container-low); border: 1.5px solid color-mix(in srgb, var(--ai-blue) 45%, transparent); }
+.ai-composer { background: var(--md-surface-container-high); }
+.ai-send { background: var(--md-primary); color: var(--md-on-primary); }
