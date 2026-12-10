@@ -158,10 +158,19 @@ const ADVANCED = [
   ['shear_modulus', _T('Which of these has the highest shear modulus?'), _T('Which of these has the lowest shear modulus?')],
 ].map(([key, high, low]) => ({ key, high, low }));
 
+// The study coach's skills (study.js) say which element a question was about (`subject`) and, in Ask Atomic's
+// scoped quizzes and reviews, ask only about the elements in SUBJECTS.
+const inSubjects = (pool, slugOf = (x) => x.slug) => {
+  if (!SUBJECTS) return pool;
+  const only = pool.filter((x) => SUBJECTS.has(slugOf(x)));
+  return only.length ? only : null;
+};
 function classification() {
-  const e = pick(DATA_ROWS);
+  const scoped = inSubjects(DATA_ROWS);
+  if (!scoped) return null;
+  const e = pick(scoped);
   const groups = [...new Set(DATA_ROWS.map((x) => x.group))];
-  return { text: T('Which group does {name} belong to?', { name: e.name }), answer: e.group, options: shuffle([e.group, ...shuffle(groups.filter((g) => g !== e.group)).slice(0, 3)]) };
+  return { subject: e.slug, text: T('Which group does {name} belong to?', { name: e.name }), answer: e.group, options: shuffle([e.group, ...shuffle(groups.filter((g) => g !== e.group)).slice(0, 3)]) };
 }
 function oddOneOut() {
   const groups = [...new Set(DATA_ROWS.map((x) => x.group))].filter((g) => DATA_ROWS.filter((x) => x.group === g).length >= 3);
@@ -171,14 +180,15 @@ function oddOneOut() {
   return { text: T('Which of these is the odd one out?'), answer: odd.name, options: shuffle([...same, odd].map((x) => x.name)) };
 }
 function position(aspect) {
-  const pool = DATA_ROWS.filter((e) => (aspect === 'period' ? e.period : e.groupNo) && (aspect !== 'valence' || e.valence));
+  const pool = inSubjects(DATA_ROWS.filter((e) => (aspect === 'period' ? e.period : e.groupNo) && (aspect !== 'valence' || e.valence)));
+  if (!pool) return null;
   const e = pick(pool);
   const answer = String(aspect === 'period' ? e.period : aspect === 'group' ? e.groupNo : e.valence);
   const range = aspect === 'period' ? [1, 7] : aspect === 'group' ? [1, 18] : [1, 8];
   const all = [];
   for (let i = range[0]; i <= range[1]; i++) if (String(i) !== answer) all.push(String(i));
   const text = { period: T('Which period is {name} in?', { name: e.name }), group: T('Which group number is {name} in?', { name: e.name }), valence: T('How many valence electrons does {name} have?', { name: e.name }) }[aspect];
-  return { text, answer, options: shuffle([answer, ...shuffle(all).slice(0, 3)]) };
+  return { subject: e.slug, text, answer, options: shuffle([answer, ...shuffle(all).slice(0, 3)]) };
 }
 const COMPOUNDS = [['H2O', { H: 2, O: 1 }], ['CO2', { C: 1, O: 2 }], ['NaCl', { Na: 1, Cl: 1 }], ['CH4', { C: 1, H: 4 }], ['NH3', { N: 1, H: 3 }], ['H2SO4', { H: 2, S: 1, O: 4 }], ['CaCO3', { Ca: 1, C: 1, O: 3 }], ['C6H12O6', { C: 6, H: 12, O: 6 }], ['KCl', { K: 1, Cl: 1 }], ['HCl', { H: 1, Cl: 1 }], ['NaOH', { Na: 1, O: 1, H: 1 }], ['Fe2O3', { Fe: 2, O: 3 }], ['MgO', { Mg: 1, O: 1 }], ['C2H5OH', { C: 2, H: 6, O: 1 }], ['HNO3', { H: 1, N: 1, O: 3 }], ['O2', { O: 2 }], ['N2', { N: 2 }], ['H2O2', { H: 2, O: 2 }], ['SO2', { S: 1, O: 2 }], ['CO', { C: 1, O: 1 }], ['NO2', { N: 1, O: 2 }], ['CaCl2', { Ca: 1, Cl: 2 }], ['MgCl2', { Mg: 1, Cl: 2 }], ['KNO3', { K: 1, N: 1, O: 3 }], ['NaHCO3', { Na: 1, H: 1, C: 1, O: 3 }], ['Al2O3', { Al: 2, O: 3 }], ['CuSO4', { Cu: 1, S: 1, O: 4 }], ['AgNO3', { Ag: 1, N: 1, O: 3 }], ['C3H8', { C: 3, H: 8 }], ['CH3COOH', { C: 2, H: 4, O: 2 }], ['Ca(OH)2', { Ca: 1, O: 2, H: 2 }], ['H3PO4', { H: 3, P: 1, O: 4 }], ['C12H22O11', { C: 12, H: 22, O: 11 }], ['NaF', { Na: 1, F: 1 }], ['ZnO', { Zn: 1, O: 1 }]];
 function molar() {
@@ -193,14 +203,16 @@ function molar() {
 }
 const isotopes = () => DATA_ROWS.flatMap((e) => (e.isotopes || []).map((i) => ({ ...i, el: e })));
 function isoNeutrons() {
-  const i = pick(isotopes().filter((x) => x.n != null));
+  const pool = inSubjects(isotopes().filter((x) => x.n != null), (x) => x.el.slug);
+  if (!pool) return null;
+  const i = pick(pool);
   const answer = String(i.n);
   const wrong = new Set();
   while (wrong.size < 3) {
     const w = String(Math.max(0, Number(i.n) + Math.round((Math.random() - 0.5) * 12)));
     if (w !== answer) wrong.add(w);
   }
-  return { text: T('How many neutrons does {name} have?', { name: i.name }), answer, options: shuffle([answer, ...wrong]) };
+  return { subject: i.el.slug, text: T('How many neutrons does {name} have?', { name: i.name }), answer, options: shuffle([answer, ...wrong]) };
 }
 const isStable = (i) => /stable/i.test(String(i.decay || ''));
 function isoStability() {

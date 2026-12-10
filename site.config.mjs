@@ -12,6 +12,8 @@ const ALL_LANGUAGES = [
 
 export default {
   name: 'Atomic - Periodic Table',
+  // Shown in Settings, and sent with a question reported from Ask Atomic.
+  version: '5.2.0w-Build.1',
   shortName: 'Atomic',
   defaultLang: 'en', // at the site root; every other language under /{code}/
   siteUrl: (process.env.SITE_URL || 'https://atomic.jlindemann.se').replace(/\/$/, ''),

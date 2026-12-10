@@ -96,7 +96,7 @@ ${page.alternateJson ? `<link rel="alternate" type="application/json" href="${es
 </script>
 ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
-<body class="${esc(page.bodyClass || '')}"${site.config.analytics?.measurementId ? ` data-ga="${esc(site.config.analytics.measurementId)}"` : ''} data-base="${esc(site.href(''))}" data-root="${esc(site.basePath)}" data-data="${esc(site.dataHref(''))}">
+<body class="${esc(page.bodyClass || '')}"${site.config.analytics?.measurementId ? ` data-ga="${esc(site.config.analytics.measurementId)}"` : ''} data-base="${esc(site.href(''))}" data-root="${esc(site.basePath)}" data-data="${esc(site.dataHref(''))}" data-version="${esc(site.config.version || '')}">
 <a class="skip" href="#content">${esc(t('Skip to content'))}</a>
 <header class="titlebar">
   <button class="nav-btn titlebar-menu" type="button" data-action="toggle-pane" aria-label="${esc(t('Open navigation'))}" aria-controls="pane">${raw(icon('menu'))}</button>

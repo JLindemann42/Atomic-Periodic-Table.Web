@@ -17,6 +17,7 @@ import {
   FAVORITE_KINDS, readFavorites, writeFavorites, mergeFavorites, favoritesDiffer, mergeXp, mergeActivity, currentStreak,
 } from './sync.js';
 import { T, BASE, translateNode } from './i18n.js';
+import { loadStudy, saveStudy, mergeStudy, studyDiffers } from './study.js';
 import { publishAccount, loadFavorites, saveAllFavorites, loadProgress, loadActivity, recordActivity, replaceActivity, loadChats, saveChats, mergeChats, chatsDiffer } from './state.js';
 
 const cfgEl = document.getElementById('atomic-config');
@@ -515,6 +516,9 @@ async function syncAccount() {
       // Ask Atomic's chat history, shared with the apps (ChatHistoryDocument.cs).
       const cloudChats = Array.isArray(fresh && fresh.chats) ? fresh.chats : [];
       const chats = mergeChats(loadChats(), cloudChats);
+      // The study coach's cards (users/{uid}.study.cards), shared with the apps.
+      const cloudStudy = (fresh && fresh.study && fresh.study.cards) || {};
+      const study = mergeStudy(loadStudy(), cloudStudy);
 
       const write = {};
       if (notes !== cloudNotes) write[FIELDS.notes] = notes;
@@ -528,6 +532,7 @@ async function syncAccount() {
       }
       if (activity.write) Object.assign(write, activity.fields);
       if (chatsDiffer(chats, cloudChats)) write.chats = chats;
+      if (studyDiffers(study, cloudStudy)) write.study = { cards: study };
       if (Object.keys(write).length) {
         write[FIELDS.lastUpdated] = fb.fs.serverTimestamp();
         await fb.fs.setDoc(fb.fs.doc(fb.db, 'users', uid), write, { merge: true });
@@ -539,6 +544,7 @@ async function syncAccount() {
       store.set(PROGRESS_KEY, { ...loadProgress(), xp: xp.xp + Math.max(0, loadProgress().xp - progress.xp), syncedXp: xp.xp });
       replaceActivity(activity.local);
       saveChats(chats, true);
+      saveStudy(study, true);
       document.dispatchEvent(new CustomEvent('atomic:chats-synced'));
       document.dispatchEvent(new CustomEvent('atomic:progress-synced'));
       current.userDoc = { ...(fresh || {}), ...activity.fields, [FIELDS.notes]: notes, ...(fav ? { [FIELDS.favoriteBar]: fav } : {}) };
@@ -583,6 +589,32 @@ document.addEventListener('atomic:favorites-local', scheduleSync);
 document.addEventListener('atomic:favorite-bar', scheduleSync);
 document.addEventListener('atomic:progress-local', scheduleSync);
 document.addEventListener('atomic:chats-local', scheduleSync);
+document.addEventListener('atomic:study-local', scheduleSync);
+
+// ---------- Ask Atomic's "Send this question" (UnansweredQuestionDocument.cs) ----------
+// The one place chat text leaves the device, and only after the visitor confirms it for that question: the
+// question, the language, why it was not answered, the website's version and "web". No account, no uid. The
+// collection is create-only; its rule needs createdAt to be the server's time.
+document.addEventListener('atomic:send-question', async (ev) => {
+  const { text, language, reason, version, done } = ev.detail || {};
+  try {
+    const f = await loadFirebase();
+    const clean = String(text || '').replace(/[\u001D-\u001F]/g, '').trim().slice(0, 500).trim();
+    if (!clean) throw new Error('empty');
+    await f.fs.addDoc(f.fs.collection(f.db, 'unanswered_questions'), {
+      text: clean,
+      language: String(language || 'en').slice(0, 8),
+      reason: String(reason || 'unknown').slice(0, 32),
+      appVersion: String(version || 'unknown'),
+      platform: 'web',
+      createdAt: f.fs.serverTimestamp(),
+    });
+    done && done(true);
+  } catch (e) {
+    console.warn('Sending the question failed', e);
+    done && done(false);
+  }
+});
 
 // ---------- Rendering ----------
 

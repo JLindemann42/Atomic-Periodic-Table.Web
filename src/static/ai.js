@@ -76,7 +76,55 @@ function init() {
   log.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-ai-ask]');
     if (chip) ask(chip.dataset.aiAsk);
+    const report = e.target.closest('[data-ai-report]');
+    if (report) confirmReport(report.dataset.aiReport, report.closest('.ai-msg'));
   });
+
+  // ---------- "Send this question" (the apps' ConfirmSendQuestionAsync) ----------
+  // Says exactly what is sent and what is not; only Send sends, closing the dialog sends nothing.
+  function confirmReport(id, node) {
+    const m = thread.find((x) => x.id === id);
+    if (!m || !m.report) return;
+    const dlg = document.createElement('dialog');
+    dlg.className = 'ai-dialog';
+    const h = document.createElement('h2');
+    h.textContent = T('Send this question?');
+    const p = document.createElement('p');
+    p.textContent = T('This sends your question to the developer so it can be answered in a future version.\n\nSent: the question as you typed it, the app’s language and version, and why it couldn’t be answered.\nNot sent: your name, account, device, or the rest of this chat.');
+    const q = document.createElement('blockquote');
+    q.textContent = `“${m.report.q}”`;
+    const row = document.createElement('div');
+    row.className = 'ai-dialog-buttons';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'btn';
+    cancel.textContent = T('Cancel');
+    const send = document.createElement('button');
+    send.type = 'button';
+    send.className = 'btn btn-accent';
+    send.textContent = T('Send');
+    row.append(cancel, send);
+    dlg.append(h, p, q, row);
+    panel.append(dlg);
+    const close = () => { dlg.close(); dlg.remove(); };
+    cancel.addEventListener('click', close);
+    dlg.addEventListener('cancel', close);
+    send.addEventListener('click', () => {
+      send.disabled = true;
+      document.dispatchEvent(new CustomEvent('atomic:send-question', { detail: {
+        text: m.report.q, language: m.report.lang, reason: m.report.reason, version: document.body.dataset.version,
+        done: (ok) => {
+          close();
+          // Once sent, the button goes, so the same question cannot be sent twice.
+          if (ok) m.report = null;
+          m.reportNote = ok ? T('Thanks — your question was sent.') : T('Couldn’t send the question. Check your connection and try again.');
+          saveThread();
+          if (node && node.isConnected) node.replaceWith(message(m));
+        },
+      } }));
+    });
+    dlg.showModal();
+  }
 
   async function ask(q) {
     if (!canSend()) {
@@ -96,6 +144,8 @@ function init() {
     try { reply = await answer(q); } catch (err) { console.error(err); reply = decline(); }
     typing.remove();
     count();
+    // A question nothing could answer can be sent to the developer (roadmap 0.7), after asking.
+    if (reply.declined) { reply.report = { q, reason: reply.declined, lang: LANG }; delete reply.declined; }
     if (reply.text) reply.text = cap(reply.text);
     if (reply.suggestions) reply.suggestions = reply.suggestions.map(cap);
     push({ role: 'bot', ...reply });
@@ -286,6 +336,15 @@ function init() {
       d.append(a);
     }
     if (m.options && m.options.length) { const o = chips(m.options); o.classList.add('ai-options'); d.append(o); }
+    if (m.report) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ai-report';
+      b.dataset.aiReport = m.id;
+      b.textContent = T('Send this question');
+      d.append(b);
+    }
+    if (m.reportNote) { const p = document.createElement('p'); p.className = 'ai-report-note'; p.textContent = m.reportNote; d.append(p); }
     if (m.suggestions && m.suggestions.length) d.append(chips(m.suggestions));
     return d;
   }
@@ -914,7 +973,7 @@ function init() {
   }
 
   function decline() {
-    return { text: T('Hmm, I couldn’t find information about that. Try asking about an element like oxygen or gold!'), suggestions: starter() };
+    return { text: T('Hmm, I couldn’t find information about that. Try asking about an element like oxygen or gold!'), suggestions: starter(), declined: 'no_match' };
   }
 
   // Stays open from page to page in this tab, as the docked panel does in the Windows app.

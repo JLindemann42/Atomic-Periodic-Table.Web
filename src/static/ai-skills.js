@@ -11,6 +11,7 @@
 import { molarMass, balance, convertUnit, UNITS, toKelvin, R } from './chem.js';
 import { quizQuestions } from './flashcards.js';
 import { loadProgress, saveProgress } from './state.js';
+import { SKILLS, record, due, parseKey } from './study.js';
 
 export function createSkills(c) {
   const { T, norm, has, words, num, LANG, BASE, DATA } = c;
@@ -72,9 +73,26 @@ export function createSkills(c) {
   // ---------- Quizzes (QuizRun.cs), from the flashcard question generators ----------
   // A run is a few multiple-choice questions; the options come back as chips. Right answers earn the flashcards' XP.
   const QUIZ_TOPICS = { mass: 'atomic_mass', density: 'density', en: 'electronegativity', melt: 'element_melting_celsius', boil: 'element_boiling_celsius', number: 'atomic_number', discoverer: 'discovered_by', year: 'discovery_year', phase: 'phase_stp', appearance: 'appearance', block: 'block', radioactive: 'radioactive', electrical: 'electrical_type', magnetic: 'magnetic_type', neutrons: 'isotope_neutrons' };
-  const QUIZ_MIX = ['element_symbols', 'element_names', 'atomic_number', 'discovered_by', 'discovery_year', 'appearance', 'element_classifications', 'periodic_period', 'periodic_group', 'atomic_mass', 'density', 'phase_stp', 'compare_pair', 'odd_one_out_series'];
+  const QUIZ_MIX = ['valence_electrons', 'isotope_neutrons', 'element_symbols', 'element_names', 'atomic_number', 'discovered_by', 'discovery_year', 'appearance', 'element_classifications', 'periodic_period', 'periodic_group', 'atomic_mass', 'density', 'phase_stp', 'compare_pair', 'odd_one_out_series'];
   const QUIZ_SCOPED = ['element_symbols', 'atomic_number', 'discovered_by', 'discovery_year', 'appearance', 'atomic_mass', 'density', 'phase_stp', 'block', 'electronegativity'];
   let run = null;
+  // "Review", "what should I study": the study coach's due cards as a run (QuizRun.AsksForReview).
+  const REVIEW = words(['review', 'revise', 'what should i study', 'study session', 'study coach', 'repetera', 'plugga', 'vad ska jag plugga', 'wiederholen', 'wiederholung', 'was soll ich lernen', 'réviser', 'révision', 'que dois je réviser', 'repasar', 'repaso', 'qué debo estudiar', 'ripassare', 'ripasso', 'cosa devo studiare', 'revisar', 'revisão', 'o que devo estudar', 'hersien', 'hersiening', 'balikan', 'pagbabalik-aral', 'दोहराना', 'दोहराव', 'دہرائی', '复习', '复习一下']);
+  const studying = () => c.getAccount().rank >= 1;
+
+  async function startReview() {
+    if (!studying()) return { text: T('The study coach is part of PRO: it remembers the quiz questions you miss and brings each one back just before you’d forget it.'), actions: [{ label: T('Get PRO'), href: `${BASE}pro/` }] };
+    const qs = [];
+    for (const key of due()) {
+      const card = parseKey(key);
+      if (!card || !SKILLS.has(card.skill)) continue;
+      const [q] = await quizQuestions([card.skill], 1, [card.slug]);
+      if (q) qs.push(q);
+    }
+    if (!qs.length) return { text: T('Nothing is due for review right now. The quiz questions you miss come back here when it’s time to practise them.'), suggestions: [T('Start a quiz')] };
+    run = { qs, i: 0, right: 0, xp: 0 };
+    return { text: `${T('Time to review: **{1} questions** you’re due to practise. Tap an answer, or say stop to end it.', { 1: num(qs.length) })}\n\n${runQuestion()}`, options: options() };
+  }
 
   const runQuestion = () => T('**Question {1} of {2}.** {3}', { 1: num(run.i + 1), 2: num(run.qs.length), 3: run.qs[run.i].text });
   const options = () => run.qs[run.i].options.map(String);
@@ -102,6 +120,8 @@ export function createSkills(c) {
     const chosen = cur.options.map(String).find((o) => norm(o) === q);
     if (!chosen) { run = null; return null; } // anything else is a new question: the run ends quietly
     let verdict;
+    // Every answer in a run reviews its card, in a quiz or a review (roadmap 2.6), for PRO.
+    if (studying() && SKILLS.has(cur.key) && cur.subject) record(cur.key, cur.subject, chosen === String(cur.answer));
     if (chosen === String(cur.answer)) {
       run.right++; run.xp += cur.xp;
       try { const p = loadProgress(); p.xp = (p.xp || 0) + cur.xp; saveProgress(p); } catch {}
@@ -538,6 +558,7 @@ export function createSkills(c) {
   async function early(raw, q, ctx) {
     // A quiz on the table: an option answers it, "stop" ends it, anything else leaves it.
     if (run) { const r = answerQuiz(raw, q); if (r) return r; }
+    if (has(q, REVIEW) && q.trim().split(' ').length <= 6) return startReview();
     if (has(q, QUIZ)) return startQuiz(q, ctx);
 
     // Calculations come before element lookups: "H2O" names hydrogen and oxygen too.

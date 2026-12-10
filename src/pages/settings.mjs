@@ -45,7 +45,7 @@ export function settingsPage(site) {
   const c = site.config;
   const t = site.t;
   const builtOn = new Date().toISOString().slice(0, 10);
-  const version = "5.2.0w-Build.1"
+  const version = c.version;
   return {
     path: 'settings/',
     title: t('Settings'),
