@@ -1768,3 +1768,9 @@ html, body { height: 100%; overflow: hidden; }
 .upsell-points .icon { color: var(--md-primary); flex: none; }
 @media (min-width: 641px) { .upsell { top: 50%; bottom: auto; transform: translateY(-50%); border-radius: var(--r-xl); max-width: 440px; animation: upsell-in 400ms var(--spring); } }
 @keyframes upsell-in { from { opacity: 0; transform: translateY(-46%) scale(.94); } }
+
+/* The pane's toggle shows where it will go: the menu_open arrow points left while the pane is open and is
+   mirrored to point right while it is collapsed (collapsed on a wide window, or narrow until opened). */
+.pane [data-action="toggle-pane"] .icon { transition: transform 300ms var(--spring); }
+:root[data-pane="compact"]:not(.pane-open) .pane [data-action="toggle-pane"] .icon { transform: scaleX(-1); }
+@media (max-width: 1007px) and (min-width: 641px) { :root:not(.pane-open) .pane [data-action="toggle-pane"] .icon { transform: scaleX(-1); } }

@@ -30,6 +30,7 @@
       var compact = root.dataset.pane !== 'compact';
       if (compact) root.dataset.pane = 'compact'; else delete root.dataset.pane;
       store.set('pane', compact ? 'compact' : 'expanded');
+      $$('.pane [data-action="toggle-pane"]').forEach(function (b) { b.setAttribute('aria-expanded', String(!compact)); });
     } else {
       setOverlay(!root.classList.contains('pane-open'));
     }

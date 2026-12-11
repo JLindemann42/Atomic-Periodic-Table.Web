@@ -55,7 +55,7 @@ ${page.alternateJson ? `<link rel="alternate" type="application/json" href="${es
         var nav = navigator.languages || [navigator.language || 'en'];
         for (var i = 0; i < nav.length; i++) {
           var c = String(nav[i]).toLowerCase().split('-')[0];
-          if (c === 'tl') c = 'fil';
+          if (c === 'tl') c = 'fil';De
           if (LANGS.indexOf(c) >= 0) { lang = c; break; }
         }
       }
