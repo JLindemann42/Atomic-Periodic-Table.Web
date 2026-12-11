@@ -258,6 +258,59 @@
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !sheet.hidden) close(); });
   })();
 
+  // ---------- PRO+, offered now and then ----------
+  // Only to visitors with no plan (Free), and only when they come to the site: a new visit (browser session), not
+  // moving between pages, and never on the very first visit. Then a 10 % chance. Once it has been closed (or
+  // "Get PRO+" followed), it stays away for at least 24 hours, and from then on the chance is 5 %, with the same
+  // 24 hours after every showing. Stored as localStorage "atomic.upsell" = { seen: first visit, shown: last time }.
+  (function upsell() {
+    var sheet = $('[data-upsell]');
+    if (!sheet) return;
+    var DAY = 86400000, KEY = 'atomic.upsell';
+    var state, fresh;
+    try {
+      fresh = !sessionStorage.getItem('atomic.visit');
+      sessionStorage.setItem('atomic.visit', '1');
+      state = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!state) { localStorage.setItem(KEY, JSON.stringify({ seen: Date.now() })); return; } // the first visit
+    } catch (e) {
+      return; // without storage none of this can be remembered, so it is never shown
+    }
+    if (!fresh) return;
+    if (/\/(pro|account)\/$/.test(location.pathname)) return; // already where it would send them
+    var now = Date.now();
+    if (state.shown && now - state.shown < DAY) return;
+    if (Math.random() >= (state.shown ? 0.05 : 0.1)) return;
+    // The plan: what account.js last stored, then what it publishes once it has checked (signed-in PRO users).
+    var rank = 0;
+    try { var acc = JSON.parse(localStorage.getItem('atomic.account') || 'null'); rank = { pro: 1, pro_plus: 2, pro_plus_ultimate: 3 }[acc && acc.plan] || 0; } catch (e) {}
+    if (rank > 0) return;
+    document.addEventListener('atomic:account', function (ev) { if (ev.detail && ev.detail.rank > 0) close(); });
+    var scrim = sheet.previousElementSibling;
+    function remember() {
+      try { state.shown = Date.now(); localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    function close() {
+      if (sheet.hidden) return;
+      sheet.hidden = true;
+      if (scrim) scrim.hidden = true;
+    }
+    setTimeout(function () {
+      // Not over another prompt, and not for someone whose plan has turned out to be PRO in the meantime.
+      if (Number(root.dataset.proRank || 0) > 0) return;
+      if ($('[data-app-sheet]:not([hidden])') || $('[data-consent]:not([hidden])')) return;
+      sheet.hidden = false;
+      if (scrim) scrim.hidden = false;
+      remember(); // counts as shown: the 24 hours run from here whatever the visitor does
+      var later = $('.app-sheet-later', sheet);
+      if (later) later.focus();
+    }, 2500);
+    $$('[data-upsell-close]').forEach(function (el) { el.addEventListener('click', function () { remember(); close(); }); });
+    var go = $('[data-upsell-go]', sheet);
+    if (go) go.addEventListener('click', remember);
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !sheet.hidden) { remember(); close(); } });
+  })();
+
   // ---------- Display modes ----------
   var table = $('.ptable');
   var MODES = { name: 'Element Name (Default)' };

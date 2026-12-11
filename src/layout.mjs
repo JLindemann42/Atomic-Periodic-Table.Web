@@ -136,6 +136,17 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
       <button class="btn btn-accent" type="button" data-consent-answer="1">${esc(t('Accept'))}</button>
     </div>
   </section>` : ''}
+  <!-- PRO+, offered now and then to visitors without a plan when they come to the site (app.js has the rules). -->
+  <div class="app-sheet-scrim" data-upsell-close hidden></div>
+  <section class="app-sheet upsell" data-upsell role="dialog" aria-modal="true" aria-labelledby="upsell-title" hidden>
+    <button class="nav-btn upsell-x" type="button" data-upsell-close aria-label="${esc(t('Close'))}" title="${esc(t('Close'))}">${icon('close')}</button>
+    <span class="tier-badge tier-pro_plus">WEB PRO+</span>
+    <h2 id="upsell-title">${esc(t('Get PRO+'))}</h2>
+    <p>${esc(t('Everything in Web PRO, plus more flashcards and early access.'))}</p>
+    <ul class="upsell-points">${TIERS.find((x) => x.id === 'pro_plus').points.map((p) => `<li>${icon('check')}<span>${esc(t(p))}</span></li>`).join('')}</ul>
+    <a class="btn btn-accent btn-block" href="${esc(site.href('pro/'))}" data-upsell-go>${esc(t('Get PRO+'))}</a>
+    <button class="btn btn-block app-sheet-later" type="button" data-upsell-close>${esc(t('Not now'))}</button>
+  </section>
   <!-- The Android app, recommended once on an Android device's first visit (app.js). -->
   <div class="app-sheet-scrim" data-app-sheet-close hidden></div>
   <section class="app-sheet" data-app-sheet role="dialog" aria-modal="true" aria-labelledby="app-sheet-title" hidden>

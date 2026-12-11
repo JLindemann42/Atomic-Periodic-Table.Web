@@ -1756,3 +1756,15 @@ body.ai-open .ai-fab, body:has(.consent:not([hidden])) .ai-fab, body:has(.app-sh
    below it), and the window itself never scrolls: only the card, the pane and Ask Atomic do. */
 .content { position: relative; }
 html, body { height: 100%; overflow: hidden; }
+
+/* The PRO+ offer (app.js): the app sheet's card, with the PRO+ points and a close button in the corner. */
+.upsell { position: fixed; }
+.upsell h2 { margin: 0; font: 800 24px/32px var(--font); }
+.upsell p { margin: 0; color: var(--text-2); }
+.upsell .tier-badge { font-size: 12px; line-height: 22px; padding: 0 10px; }
+.upsell-x { position: absolute; top: 12px; right: 12px; }
+.upsell-points { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 8px; text-align: left; justify-self: center; }
+.upsell-points li { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.upsell-points .icon { color: var(--md-primary); flex: none; }
+@media (min-width: 641px) { .upsell { top: 50%; bottom: auto; transform: translateY(-50%); border-radius: var(--r-xl); max-width: 440px; animation: upsell-in 400ms var(--spring); } }
+@keyframes upsell-in { from { opacity: 0; transform: translateY(-46%) scale(.94); } }
