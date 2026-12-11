@@ -448,7 +448,7 @@
       var x0 = t.sc.scrollLeft, y0 = t.sc.scrollTop;
       t.sc.scrollLeft = x0 + dx;
       t.sc.scrollTop = y0 + dy;
-      window.scrollBy(0, dy - (t.sc.scrollTop - y0)); // what the area itself can't scroll, the page does
+      (document.getElementById('content') || window).scrollBy(0, dy - (t.sc.scrollTop - y0)); // what the area itself can't scroll, the page does
     };
     document.addEventListener('wheel', function (ev) {
       if (!ev.ctrlKey) return; // touchpad pinches arrive as Ctrl + wheel too
@@ -504,4 +504,26 @@
     document.addEventListener('pointercancel', endDrag);
     ZOOMS.forEach(function (z) { $$(z.scroller).forEach(function (s) { s.classList.add('zoomable'); }); });
   }
+
+  // ---------- The page card scrolls by itself ----------
+  // The content card (main.content) is its own scroll area under a still title bar and pane, so its rounded corners
+  // stay where they are (styles.css). The browser restores only the window's position, so the card's is kept here
+  // for Back, Forward and reload; and the card takes the keyboard focus so arrows, Space and Page Down scroll it.
+  (function () {
+    var main = document.getElementById('content');
+    if (!main) return;
+    var key = 'atomic.scroll:' + location.pathname + location.search;
+    var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+    var saved = null;
+    try { saved = sessionStorage.getItem(key); } catch (e) {}
+    if (saved && !location.hash && (nav.type === 'back_forward' || nav.type === 'reload')) {
+      var restore = function () { main.scrollTop = Number(saved) || 0; };
+      restore();
+      window.addEventListener('load', restore); // after pictures and translations have changed the height
+    }
+    window.addEventListener('pagehide', function () { try { sessionStorage.setItem(key, String(main.scrollTop)); } catch (e) {} });
+    if (document.activeElement === document.body || !document.activeElement) {
+      try { main.focus({ preventScroll: true }); } catch (e) {}
+    }
+  })();
 })();

@@ -1746,3 +1746,11 @@ body.ai-open .ai-fab, body:has(.consent:not([hidden])) .ai-fab, body:has(.app-sh
 .ai-dialog p { margin: 0 0 12px; white-space: pre-line; color: var(--text-2); }
 .ai-dialog blockquote { margin: 0 0 20px; padding: 10px 14px; border-radius: 16px; background: var(--md-surface-container-low); font-weight: 600; overflow-wrap: anywhere; }
 .ai-dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* The page card scrolls inside itself, under a still title bar and pane, so its rounded corners stay in place
+   however far the page is scrolled (app.js keeps its position for Back and reload). */
+.shell { height: calc(100dvh - var(--titlebar-h)); min-height: 0; }
+.content {
+  height: calc(100dvh - var(--titlebar-h)); overflow: auto; overscroll-behavior-y: contain;
+  scroll-padding-top: 16px;
+}
