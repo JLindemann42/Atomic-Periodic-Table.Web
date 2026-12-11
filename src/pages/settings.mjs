@@ -108,7 +108,6 @@ export function settingsPage(site) {
         <img src="${site.asset('favicon.svg')}" width="40" height="40" alt="">
         <div class="setting-text"><h3>${c.name}</h3><p>J.LINDEMANN</p></div>
         <span class="muted small">Web · ${version} · ${t('built {date}', { date: builtOn })}</span>
-        <span class="beta-tag">Web Beta</span>
       </div>
     </div>
 

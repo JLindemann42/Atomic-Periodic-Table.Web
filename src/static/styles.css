@@ -1461,9 +1461,7 @@ a.list-row:active, button.list-row:active { transform: none; background: var(--m
 @media (max-width: 640px) { .titlebar-home { display: none; } }
 /* "Web Beta": next to the name in the top bar and the version in Settings (M3 tertiary container tag) */
 .beta-tag { flex: none; display: inline-block; padding: 0 8px; border-radius: var(--r-s); font: 800 11px/20px var(--font); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; color: var(--md-on-tertiary-container); background: var(--md-tertiary-container); }
-.titlebar-brand .beta-tag { margin-left: -4px; }
 /* Phones: a smaller tag, so the name and tag fit beside the menu and account buttons */
-@media (max-width: 640px) { .titlebar-brand .beta-tag { padding: 0 5px; font-size: 9px; line-height: 16px; border-radius: 6px; margin-left: 0; } }
 @media (max-width: 640px) {
   .titlebar { padding: 0 8px 0 4px; }
   .titlebar-brand { gap: 8px; font-size: 16px; padding: 0 2px; }

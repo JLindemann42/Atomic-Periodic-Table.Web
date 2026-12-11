@@ -103,7 +103,6 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
   <a class="titlebar-brand" href="${site.href('')}">
     <img src="${site.asset('favicon.svg')}" width="16" height="16" alt="">
     <span>${esc(site.config.name)}</span>
-    <span class="beta-tag">Web Beta</span>
   </a>
   <span class="titlebar-spacer"></span>
   <a class="titlebar-home" href="https://jlindemann.se" rel="noopener">jlindemann.se</a>
