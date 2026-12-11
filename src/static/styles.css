@@ -1752,3 +1752,7 @@ body.ai-open .ai-fab, body:has(.consent:not([hidden])) .ai-fab, body:has(.app-sh
   height: calc(100dvh - var(--titlebar-h)); overflow: auto; overscroll-behavior-y: contain;
   scroll-padding-top: 16px;
 }
+/* Everything positioned inside the card is clipped by it (the switches' hidden checkboxes in Settings stuck out
+   below it), and the window itself never scrolls: only the card, the pane and Ask Atomic do. */
+.content { position: relative; }
+html, body { height: 100%; overflow: hidden; }
