@@ -17,6 +17,8 @@ import { _t } from './i18n.mjs';
 
 export const mainNav = [
   { kind: 'item', label: _t('Periodic Table'), path: '', icon: 'home', ready: true },
+  // Learn: the guides and articles from jlindemann.se, and the flashcards, as the Android app's Learn tab.
+  { kind: 'item', label: _t('Learn'), path: 'learn/', icon: 'learn', ready: true },
   { kind: 'item', label: _t('Search'), path: 'search/', icon: 'search', ready: true, hidden: true },
   {
     kind: 'item',
@@ -42,7 +44,8 @@ export const mainNav = [
   { kind: 'item', label: _t('Dictionary'), path: 'dictionary/', icon: 'book', ready: true },
   { kind: 'item', label: _t('Calculator'), path: 'calculator/', icon: 'calculator', ready: true },
   { kind: 'item', label: _t('Unit Converter'), path: 'unit-converter/', icon: 'convert', ready: true },
-  { kind: 'item', label: _t('Flashcards'), path: 'flashcards/', icon: 'cards', ready: true },
+  // Still a tool, but it opens the Flashcards tab of Learn (flashcards/ forwards there for old links).
+  { kind: 'item', label: _t('Flashcards'), path: 'flashcards/', link: 'learn/#flashcards', icon: 'cards', ready: true },
   { kind: 'item', label: _t('Equation Balancer'), path: 'equation-balancer/', icon: 'balance', ready: true },
   { kind: 'item', label: _t('Ideal Gas Calculator'), path: 'ideal-gas/', icon: 'gas', ready: true },
 ];

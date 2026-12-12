@@ -106,6 +106,33 @@ await write(site.data('tool-data/elements.json'), JSON.stringify(toolElements(el
   await write(site.data('rates.json'), JSON.stringify({ date: rates.date, base: 'SEK', rates: rates.rates }));
   console.log(`Exchange rates: ${rates.date}${rates === null ? '' : ''}`);
 }
+// Learn's posts: the guides and articles of the homepage, saved at build time (data/learn-posts.json keeps the last
+// good copy for an offline build). Only what src/static/learn.js reads, and only posts that are a guide or an article.
+{
+  const file = join(root, 'data', 'learn-posts.json');
+  const slim = (p) => ({
+    id: p.id, date_gmt: p.date_gmt, title: { rendered: p.title?.rendered || '' }, content: { rendered: p.content?.rendered || '' },
+    jetpack_featured_media_url: p.jetpack_featured_media_url || '',
+    terms: (p._embedded?.['wp:term'] || []).flat().map((t) => ({ slug: t.slug, name: t.name, taxonomy: t.taxonomy })),
+  });
+  const isLearn = (p) => p.terms.some((t) => ['guides', 'guide', 'article'].includes(String(t.slug).toLowerCase()));
+  let posts = null;
+  try {
+    const all = [];
+    for (let page = 1, pages = 1; page <= pages && page <= 10; page++) {
+      const res = await fetch(`${config.learnPostsUrl}&page=${page}`, { signal: AbortSignal.timeout(15000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      pages = Number(res.headers.get('x-wp-totalpages')) || 1;
+      all.push(...(await res.json()).map(slim));
+    }
+    posts = all.filter(isLearn);
+    await writeFile(file, JSON.stringify(posts) + '\n');
+  } catch (e) {
+    try { posts = JSON.parse(await readFile(file, 'utf8')); } catch { posts = []; }
+  }
+  await write(site.data('learn/posts.json'), JSON.stringify(posts));
+  console.log(`Learn posts: ${posts.length}`);
+}
 await write(site.data('tool-data/flashcards.json'), JSON.stringify(flashcardData(elements)));
 await write(site.data('pro/flashcards.json'), JSON.stringify(flashcardProData(elements)));
 

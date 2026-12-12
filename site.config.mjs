@@ -14,6 +14,9 @@ export default {
   name: 'Atomic - Periodic Table',
   // Shown in Settings, and sent with a question reported from Ask Atomic.
   version: '5.3.0w-Build.2',
+  // Learn: the homepage's WordPress posts (as the Android app's LearnStore). The browser reads them live; the build
+  // also saves them, so the page opens at once and still works if the homepage cannot be reached.
+  learnPostsUrl: 'https://jlindemann.se/homepage/?rest_route=/wp/v2/posts&per_page=100&_fields=id,date_gmt,title,content,jetpack_featured_media_url,_links&_embed=wp:term',
   shortName: 'Atomic',
   defaultLang: 'en', // at the site root; every other language under /{code}/
   siteUrl: (process.env.SITE_URL || 'https://atomic.jlindemann.se').replace(/\/$/, ''),

@@ -18,6 +18,7 @@ import {
 } from './sync.js';
 import { T, BASE, translateNode } from './i18n.js';
 import { loadStudy, saveStudy, mergeStudy, studyDiffers } from './study.js';
+import { loadLearn, saveLearn, mergeLearn, learnDiffers } from './learn-progress.js';
 import { publishAccount, loadFavorites, saveAllFavorites, loadProgress, loadActivity, recordActivity, replaceActivity, loadChats, saveChats, mergeChats, chatsDiffer } from './state.js';
 
 const cfgEl = document.getElementById('atomic-config');
@@ -519,6 +520,9 @@ async function syncAccount() {
       // The study coach's cards (users/{uid}.study.cards), shared with the apps.
       const cloudStudy = (fresh && fresh.study && fresh.study.cards) || {};
       const study = mergeStudy(loadStudy(), cloudStudy);
+      // How far guides have been read (users/{uid}.learn.entries), shared with the apps.
+      const cloudLearn = (fresh && fresh.learn && fresh.learn.entries) || {};
+      const learn = mergeLearn(loadLearn(), cloudLearn);
 
       const write = {};
       if (notes !== cloudNotes) write[FIELDS.notes] = notes;
@@ -533,6 +537,7 @@ async function syncAccount() {
       if (activity.write) Object.assign(write, activity.fields);
       if (chatsDiffer(chats, cloudChats)) write.chats = chats;
       if (studyDiffers(study, cloudStudy)) write.study = { cards: study };
+      if (learnDiffers(learn, cloudLearn)) write.learn = { entries: learn };
       if (Object.keys(write).length) {
         write[FIELDS.lastUpdated] = fb.fs.serverTimestamp();
         await fb.fs.setDoc(fb.fs.doc(fb.db, 'users', uid), write, { merge: true });
@@ -545,6 +550,8 @@ async function syncAccount() {
       replaceActivity(activity.local);
       saveChats(chats, true);
       saveStudy(study, true);
+      saveLearn(learn, true);
+      document.dispatchEvent(new CustomEvent('atomic:learn-synced'));
       document.dispatchEvent(new CustomEvent('atomic:chats-synced'));
       document.dispatchEvent(new CustomEvent('atomic:progress-synced'));
       current.userDoc = { ...(fresh || {}), ...activity.fields, [FIELDS.notes]: notes, ...(fav ? { [FIELDS.favoriteBar]: fav } : {}) };
@@ -590,6 +597,7 @@ document.addEventListener('atomic:favorite-bar', scheduleSync);
 document.addEventListener('atomic:progress-local', scheduleSync);
 document.addEventListener('atomic:chats-local', scheduleSync);
 document.addEventListener('atomic:study-local', scheduleSync);
+document.addEventListener('atomic:learn-local', scheduleSync);
 
 // ---------- Ask Atomic's "Send this question" (UnansweredQuestionDocument.cs) ----------
 // The one place chat text leaves the device, and only after the visitor confirms it for that question: the

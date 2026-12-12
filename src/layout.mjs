@@ -245,7 +245,7 @@ function navItems(site, items, active) {
         </li>`;
       }
       const current = it.path === active;
-      return `<li><a class="nav-item${current ? ' selected' : ''}" href="${site.href(it.path)}" title="${esc(label)}"${current ? ' aria-current="page"' : ''}${it.account ? ' data-account-nav' : ''}${it.path === 'pro/' ? ' data-pro-nav' : ''}>
+      return `<li><a class="nav-item${current ? ' selected' : ''}" href="${site.href(it.link || it.path)}"${it.link ? ` data-nav-link="${esc(it.link)}"` : ''} title="${esc(label)}"${current ? ' aria-current="page"' : ''}${it.account ? ' data-account-nav' : ''}${it.path === 'pro/' ? ' data-pro-nav' : ''}>
         ${ic}<span class="nav-label">${esc(label)}</span>${soon}</a></li>`;
     })
     .join('');

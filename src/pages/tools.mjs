@@ -186,16 +186,10 @@ function dictionary(site) {
   };
 }
 
-function flashcards(site) {
+/** The flashcards (assets/flashcards.js): shown in the Flashcards tab of Learn (src/pages/learn.mjs). */
+export function flashcardsBody(site) {
   const t = site.t;
-  return toolPage(site, {
-    path: 'flashcards/',
-    title: _t('Flashcards'),
-    description: _t('Flashcard learning games about the elements: symbols, names, groups, properties, isotopes and more, with levels and XP.'),
-    script: 'flashcards',
-    // As the Windows app's FlashCardsPage: Statistics, Lives, Get PRO+ and Achievements on the left, the level boxes
-    // on the right, each a card of categories with a Start button; below a box, its exam, as on Android (exam_box.xml).
-    body: html`<div class="fc" data-flashcards>
+  return html`<div class="fc" data-flashcards>
       <div class="fc-home" data-fc-home>
         <div class="fc-side">
           <section class="win-card" aria-labelledby="fc-stats">
@@ -235,8 +229,22 @@ function flashcards(site) {
         </div>
       </div>
       <div class="fc-game" data-fc-game hidden></div>
-    </div>`,
-  });
+    </div>`;
+}
+
+// The flashcards live in Learn now; flashcards/ stays so old links and bookmarks still arrive there.
+function flashcards(site) {
+  const t = site.t;
+  const to = site.href('learn/') + '#flashcards';
+  return {
+    path: 'flashcards/',
+    title: t('Flashcards'),
+    heading: t('Flashcards'),
+    description: t('Flashcard learning games about the elements: symbols, names, groups, properties, isotopes and more, with levels and XP.'),
+    navKey: 'flashcards/',
+    noindex: true,
+    body: html`<p><a class="btn btn-accent" href="${to}">${t('Flashcards')}</a></p><script>location.replace(${raw(JSON.stringify(to))})</script>`,
+  };
 }
 
 export function toolPages(site) {
