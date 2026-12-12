@@ -158,14 +158,42 @@ function init() {
       else if (tag === 'BLOCKQUOTE' || tag === 'PRE') addHtml(clean(el));
       else if (tag === 'TABLE') table(el);
       else if (tag === 'IMG') image(el, null);
+      else if (tag.toLowerCase() === 'svg') drawing(el, null);
       else if (tag === 'FIGURE') {
         const t = el.querySelector('table'), imgs = el.querySelectorAll('img'), a = el.querySelector('a[href]');
-        if (t) table(t);
+        const svgs = el.querySelectorAll('svg');
+        // The guides' illustrations: an SVG drawing in a figure, with its caption under it.
+        if (svgs.length) svgs.forEach((s) => drawing(s, (el.querySelector('figcaption') || {}).textContent || null));
+        else if (t) table(t);
         else if (imgs.length) imgs.forEach((img) => image(img, (el.querySelector('figcaption') || {}).textContent || null));
         else if (a && a.textContent.trim()) addHtml(htmlOf(a));
       } else if (['SCRIPT', 'STYLE', 'IFRAME', 'HR', 'NOSCRIPT'].includes(tag)) return;
       else for (const c of el.children) visit(c);
     };
+    /**
+     * An SVG illustration, kept as an image: cleaned of anything that could run or fetch (scripts, event
+     * attributes, foreign content, outside links), and then shown through an <img>, where a browser never runs or
+     * loads anything from an SVG anyway. Its title (or aria-label) is the picture's description.
+     */
+    function drawing(svg, caption) {
+      const copy = svg.cloneNode(true);
+      copy.querySelectorAll('script, foreignObject, iframe, image, a, animate, set, animateMotion, animateTransform').forEach((n) => n.remove());
+      for (const n of [copy, ...copy.querySelectorAll('*')]) {
+        for (const at of [...n.attributes]) {
+          const name = at.name.toLowerCase(), val = at.value;
+          if (name.startsWith('on')) n.removeAttribute(at.name);
+          else if ((name === 'href' || name === 'xlink:href') && !val.startsWith('#')) n.removeAttribute(at.name);
+          else if (/url\(\s*['"]?(?!#)/i.test(val) || /javascript:/i.test(val)) n.removeAttribute(at.name);
+        }
+      }
+      copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      // Sized by its viewBox, so the picture keeps its proportions at any width.
+      const vb = (copy.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+      if (vb.length === 4 && vb.every(Number.isFinite)) { copy.setAttribute('width', vb[2]); copy.setAttribute('height', vb[3]); }
+      const label = copy.getAttribute('aria-label') || (copy.querySelector('title') || {}).textContent || caption || '';
+      const markup = new XMLSerializer().serializeToString(copy);
+      add({ type: 'svg', src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`, ratio: vb.length === 4 ? vb[3] / vb[2] : null, alt: label.trim(), caption: (caption || '').trim() || null });
+    }
     function image(img, caption) {
       const url = img.getAttribute('src') || '';
       if (/^https?:\/\//.test(url)) add({ type: 'image', url, caption: (caption || '').trim() || null, alt: img.getAttribute('alt') || '' });
@@ -508,7 +536,14 @@ function init() {
     reader.append(el('h2', 'learn-reader-title', e.title));
     reader.append(el('p', 'muted', T('{n} min read', { n: e.minutes })));
     const body = el('div', 'learn-body');
-    if (e.image && !guide) { const img = el('img', 'learn-hero'); img.src = e.image; img.alt = ''; img.onerror = () => img.remove(); body.append(img); }
+    // The post's featured image at the top of every guide and article, as its header.
+    if (e.image) {
+      const hero = el('img', 'learn-hero');
+      hero.src = /^https:\/\/i\d\.wp\.com\//.test(e.image) ? `${e.image.split('?')[0]}?w=1200&ssl=1` : e.image;
+      hero.alt = '';
+      hero.onerror = () => hero.remove();
+      reader.querySelector(':scope > .learn-overline').before(hero);
+    }
 
     // The contents: every section, numbered, each a link down to it.
     const sectionEls = [];
@@ -587,6 +622,14 @@ function init() {
   function block(b, key, pos) {
     if (b.type === 'heading') return el('h4', 'learn-subhead', b.text);
     if (b.type === 'text') { const d = el('div', 'learn-text'); d.innerHTML = b.html; return d; }
+    if (b.type === 'svg') {
+      const f = el('figure', 'learn-figure learn-drawing');
+      const img = el('img'); img.src = b.src; img.alt = b.alt || ''; img.decoding = 'async';
+      if (b.ratio) img.style.aspectRatio = `${1 / b.ratio}`;
+      f.append(img);
+      if (b.caption) f.append(el('figcaption', 'muted', b.caption));
+      return f;
+    }
     if (b.type === 'image') {
       const f = el('figure', 'learn-figure');
       const img = el('img'); img.src = b.url; img.alt = b.alt || b.caption || ''; img.loading = 'lazy'; img.onerror = () => f.remove();
