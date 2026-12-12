@@ -452,21 +452,27 @@ function init() {
     return ul;
   }
 
-  // ---------- The reader (GuideActivity): a guide one section at a time, an article in one go ----------
-  let reading = null, section = 0;
+  // ---------- The reader (GuideActivity) ----------
+  // On the web a guide is one page to scroll, divided into its sections (each Heading 2) with a list of them at the
+  // top, rather than the app's one section per screen. Where the reader is, is kept as they scroll (the section in
+  // the middle of the window), so it opens there next time and syncs with the apps; reaching the end finishes it.
+  let reading = null;
+  let watch = null; // { observer, onScroll } while a guide is open
   const quizState = {};
+  const scroller = () => document.getElementById('content') || document.scrollingElement;
+
   function openReader(e, push = true) {
     reading = e;
-    const p = progress()[e.id];
-    section = e.kind === 'guide' && p && !p.finished ? Math.min(p.section, e.sections.length - 1) : 0;
     if (push) history.pushState(null, '', `#read/${e.id}`);
     root.querySelector('[data-learn-panels]').hidden = true;
     chips.hidden = true;
     reader.hidden = false;
-    showSection(section);
+    const p = progress()[e.id];
+    renderReader(e, e.kind === 'guide' && p && !p.finished ? Math.min(p.section, e.sections.length - 1) : 0);
   }
   function closeReader(push = true) {
     if (!reading) return;
+    stopWatching();
     reading = null;
     reader.hidden = true;
     reader.textContent = '';
@@ -475,46 +481,107 @@ function init() {
     if (push) history.pushState(null, '', tab === 'all' ? location.pathname : `#${tab}`);
     render();
   }
+  function stopWatching() {
+    if (!watch) return;
+    watch.observer.disconnect();
+    scroller().removeEventListener('scroll', watch.onScroll);
+    watch = null;
+  }
 
-  function showSection(i) {
-    const e = reading;
-    section = i;
-    if (e.kind === 'guide') openAt(e.id, i);
+  function renderReader(e, start) {
+    stopWatching();
     reader.textContent = '';
-    const scroller = document.getElementById('content');
-    if (scroller) scroller.scrollTop = 0;
+    const sc = scroller();
+    const guide = e.kind === 'guide';
     const top = el('div', 'learn-reader-top');
     const back = el('button', 'btn learn-back', T('Learn'));
     back.type = 'button';
-    back.addEventListener('click', () => (history.length > 1 && location.hash.startsWith('#read/') ? history.back() : closeReader()));
+    back.addEventListener('click', () => (location.hash.startsWith('#read/') && history.length > 1 ? history.back() : closeReader()));
     top.append(back);
+    // The bar shows how far down the page the reader is, and stays in view.
+    const bar = el('span', 'learn-bar');
+    const fill = el('span');
+    bar.append(fill);
+    if (guide) top.append(bar);
     reader.append(top);
-    reader.append(el('p', 'learn-overline', [e.kind === 'guide' ? T('Guide') : T('Article'), e.subject && SUBJECT_NAMES[e.subject], e.level && LEVEL_NAMES[e.level]].filter(Boolean).join(' · ')));
+    reader.append(el('p', 'learn-overline', [guide ? T('Guide') : T('Article'), e.subject && SUBJECT_NAMES[e.subject], e.level && LEVEL_NAMES[e.level]].filter(Boolean).join(' · ')));
     reader.append(el('h2', 'learn-reader-title', e.title));
-    const parts = e.kind === 'guide' ? [e.sections[i]] : e.sections;
-    if (e.kind === 'guide') {
-      reader.append(el('p', 'muted', T('Section {n} of {total}', { n: i + 1, total: e.sections.length })));
-      const bar = el('span', 'learn-bar'); const fill = el('span'); fill.style.width = `${((i + 1) / e.sections.length) * 100}%`; bar.append(fill);
-      reader.append(bar);
-    }
+    reader.append(el('p', 'muted', T('{n} min read', { n: e.minutes })));
     const body = el('div', 'learn-body');
-    for (const s of parts) {
-      if (e.kind === 'guide' && s.title !== e.title) body.append(el('h3', 'learn-section-title', s.title));
+    if (e.image && !guide) { const img = el('img', 'learn-hero'); img.src = e.image; img.alt = ''; img.onerror = () => img.remove(); body.append(img); }
+
+    // The contents: every section, numbered, each a link down to it.
+    const sectionEls = [];
+    if (guide && e.sections.length > 1) {
+      const nav = el('nav', 'learn-toc');
+      nav.setAttribute('aria-label', T('Contents'));
+      nav.append(el('span', 'learn-overline', T('Contents')));
+      const ol = el('ol');
+      e.sections.forEach((s, i) => {
+        const li = el('li');
+        const a = el('a', null, s.title);
+        a.href = `#read/${e.id}`;
+        a.addEventListener('click', (ev) => { ev.preventDefault(); sectionEls[i].scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+        li.append(a);
+        ol.append(li);
+      });
+      nav.append(ol);
+      body.append(nav);
+    }
+
+    e.sections.forEach((s, i) => {
+      const sec = el('section', 'learn-part');
+      sec.dataset.index = i;
+      if (guide && e.sections.length > 1) {
+        sec.append(el('span', 'learn-overline', T('Section {n} of {total}', { n: i + 1, total: e.sections.length })));
+        if (s.title !== e.title || i > 0) sec.append(el('h3', 'learn-section-title', s.title));
+      }
       const checks = s.blocks.filter((b) => b.type === 'check').length, quizzes = s.blocks.filter((b) => b.type === 'quiz').length;
       let ci = 0, qi = 0;
-      s.blocks.forEach((b, bi) => body.append(block(b, `${e.id}:${i}:${bi}`, b.type === 'check' ? [++ci, checks] : b.type === 'quiz' ? [++qi, quizzes] : null)));
-    }
+      s.blocks.forEach((b, bi) => sec.append(block(b, `${e.id}:${i}:${bi}`, b.type === 'check' ? [++ci, checks] : b.type === 'quiz' ? [++qi, quizzes] : null)));
+      sectionEls.push(sec);
+      body.append(sec);
+    });
     reader.append(body);
-    if (e.image && i === 0 && e.kind === 'article') { const img = el('img', 'learn-hero'); img.src = e.image; img.alt = ''; img.onerror = () => img.remove(); body.prepend(img); }
-    const foot = el('div', 'learn-reader-foot');
-    if (e.kind === 'guide' && i > 0) { const prev = el('button', 'btn', T('Previous')); prev.type = 'button'; prev.addEventListener('click', () => showSection(i - 1)); foot.append(prev); }
-    const last = e.kind !== 'guide' || i >= e.sections.length - 1;
-    const next = el('button', 'btn btn-accent', last ? T('Finish') : T('Next: {title}', { title: e.sections[i + 1].title }));
-    next.type = 'button';
-    next.addEventListener('click', () => { if (last) { finish(e.id); closeReader(); } else showSection(i + 1); });
-    foot.append(next);
-    reader.append(foot);
+
+    const end = el('div', 'learn-reader-foot');
+    const done = el('button', 'btn btn-accent', T('Finish'));
+    done.type = 'button';
+    done.addEventListener('click', () => { if (guide) finish(e.id); closeReader(); });
+    end.append(done);
+    reader.append(end);
     reader.append(el('p', 'learn-source muted', T('From jlindemann.se')));
+
+    // Start where the reader left off, or at the top.
+    if (guide && start > 0 && sectionEls[start]) sectionEls[start].scrollIntoView({ block: 'start' });
+    else sc.scrollTop = 0;
+    if (!guide) return;
+
+    let current = start, finished = Boolean(progress()[e.id] && progress()[e.id].finished);
+    openAt(e.id, current);
+    const onScroll = () => {
+      const max = sc.scrollHeight - sc.clientHeight;
+      const top0 = reader.offsetTop;
+      const pct = max > 0 ? Math.min(1, Math.max(0, (sc.scrollTop - top0 + sc.clientHeight * 0.2) / Math.max(1, reader.offsetHeight - sc.clientHeight * 0.8))) : 1;
+      fill.style.width = `${Math.round(pct * 100)}%`;
+    };
+    // The section crossing the middle of the window is the one being read.
+    const observer = new IntersectionObserver((items) => {
+      for (const it of items) {
+        if (it.isIntersecting && it.target.dataset.index != null) {
+          const i = Number(it.target.dataset.index);
+          if (i !== current) { current = i; if (!finished) openAt(e.id, i); }
+        }
+        // Reaching the end of the last section finishes the guide.
+        if (it.isIntersecting && it.target === end && !finished) { finished = true; finish(e.id); }
+      }
+    }, { root: sc === document.scrollingElement ? null : sc, rootMargin: '-45% 0px -50% 0px' });
+    sectionEls.forEach((x) => observer.observe(x));
+    const endWatcher = new IntersectionObserver((items) => { if (items.some((it) => it.isIntersecting) && !finished) { finished = true; finish(e.id); } }, { root: sc === document.scrollingElement ? null : sc });
+    endWatcher.observe(end);
+    sc.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    watch = { observer: { disconnect: () => { observer.disconnect(); endWatcher.disconnect(); } }, onScroll };
   }
 
   function block(b, key, pos) {

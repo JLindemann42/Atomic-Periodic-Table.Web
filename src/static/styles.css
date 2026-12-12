@@ -1862,3 +1862,16 @@ html, body { height: 100%; overflow: hidden; }
 .learn-reader-foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .learn-source { font-size: 12px; margin: 0; }
 @media (max-width: 640px) { .learn-subject.wide { grid-column: auto; } .learn-reader-title { font-size: 26px; line-height: 32px; } }
+
+/* Learn reader, one scrollable page: the back button and progress stay at the top while reading; a numbered contents
+   list; each section a part of the page with its own heading. */
+.learn-reader-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 14px; padding: 10px 0; background: var(--layer); }
+.learn-reader-top .learn-bar { flex: 1; }
+.learn-toc { display: grid; gap: 8px; padding: 16px 20px; border-radius: 24px; background: var(--md-surface-container-low); }
+.learn-toc ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+.learn-toc a { color: var(--text); text-decoration: none; font-weight: 600; }
+.learn-toc a:hover { color: var(--md-primary); text-decoration: underline; }
+.learn-part { display: grid; gap: 14px; padding-top: 20px; scroll-margin-top: 64px; }
+.learn-part + .learn-part { border-top: 1px solid var(--md-outline-variant, var(--card-stroke)); }
+.learn-part > .learn-overline { margin-bottom: -10px; }
+.learn-part > .learn-section-title { margin: 0; }
