@@ -12,6 +12,10 @@ const ALL_LANGUAGES = [
 
 export default {
   name: 'Atomic - Periodic Table',
+  // A test build (`npm run release:test`, or --test / ATOMIC_TEST=1): for a testing address, never indexed. Every page
+  // says noindex, robots.txt turns all crawlers away, the server adds X-Robots-Tag to every file, there is no sitemap,
+  // and Google Analytics is off so testing does not count as visits. Zipped as atomic-site-test.zip.
+  test: process.argv.includes('--test') || process.env.ATOMIC_TEST === '1',
   // Shown in Settings, and sent with a question reported from Ask Atomic.
   version: '5.3.0w-Build.2',
   // Learn: the homepage's WordPress posts (as the Android app's LearnStore). The browser reads them live; the build
@@ -44,7 +48,7 @@ export default {
   // Google Analytics 4: the web stream's Measurement ID ("G-..."), public. Empty: no consent banner, nothing loads.
   // With an ID, visitors are asked first; Google's script loads only after they accept (Settings > Analytics).
   analytics: {
-    measurementId: process.env.GA_MEASUREMENT_ID || 'G-YE195BBSVY',
+    measurementId: process.argv.includes('--test') || process.env.ATOMIC_TEST === '1' ? '' : process.env.GA_MEASUREMENT_ID || 'G-YE195BBSVY',
   },
   // Purchase confirmation mails (api/purchase-mail.php on the web hosting). The sender must be an address on a domain
   // the hosting may send for, or receivers' mail servers may reject it.

@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
-const out = join(root, 'atomic-site.zip');
+// --test (npm run release:test): the test build, under its own name so it is never mistaken for the real one.
+const zipName = process.argv.includes('--test') ? 'atomic-site-test.zip' : 'atomic-site.zip';
+const out = join(root, zipName);
 
 async function* walk(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -91,4 +93,4 @@ end.writeUInt32LE(offset, 16);
 
 const zip = Buffer.concat([...locals, ...centrals, end]);
 await writeFile(out, zip);
-console.log(`atomic-site.zip: ${count} files, ${(zip.length / 1024 / 1024).toFixed(1)} MB`);
+console.log(`${zipName}: ${count} files, ${(zip.length / 1024 / 1024).toFixed(1)} MB`);

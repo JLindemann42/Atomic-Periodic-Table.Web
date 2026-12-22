@@ -1,5 +1,6 @@
 dist/
 atomic-site.zip
+atomic-site-test.zip
 node_modules/
 .claude/
 .DS_Store

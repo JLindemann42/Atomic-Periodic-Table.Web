@@ -188,7 +188,7 @@ await write(
 // Search engines.
 const today = new Date().toISOString().slice(0, 10);
 const indexable = all.filter((p) => !p.noindex);
-await write(
+if (!config.test) await write(
   'sitemap.xml',
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -196,7 +196,9 @@ ${indexable.map((p) => `  <url><loc>${site.abs(p.path)}</loc><lastmod>${today}</
 </urlset>
 `,
 );
-await write('robots.txt', `User-agent: *\nAllow: /\nDisallow: ${basePath}assets/pro/\nDisallow: ${basePath}account/\n\nSitemap: ${site.abs('sitemap.xml')}\n`);
+// A test build turns every crawler away (site.config.mjs `test`).
+await write('robots.txt', config.test ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nDisallow: ${basePath}assets/pro/\nDisallow: ${basePath}account/\n\nSitemap: ${site.abs('sitemap.xml')}\n`);
+if (config.test) console.log('Test build: noindex everywhere, robots.txt disallows all, no sitemap, no analytics.');
 
 // AI agents: https://llmstxt.org
 await write(
@@ -249,7 +251,7 @@ AddType text/plain .txt
 AddType application/json .json
 
 <IfModule mod_headers.c>
-  # Pages and data are checked with the server on every visit ("no-cache" still lets the browser keep them and
+${config.test ? '  # A test build: nothing here may be indexed, pages, data or pictures.\n  Header set X-Robots-Tag "noindex, nofollow"\n' : ''}  # Pages and data are checked with the server on every visit ("no-cache" still lets the browser keep them and
   # reuse its copy after a quick 304 Not Modified), so an upload is seen at once and pages never mix with an
   # older upload's files.
   <FilesMatch "\\.(html|json|xml|txt|svg|png|webmanifest)$">
