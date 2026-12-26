@@ -7,3 +7,4 @@ Thumbs.db
 
 # The mailer's SMTP login (uploaded by hand to api/data/ on the host; never committed)
 smtp.json
+atomic-site-test.zip
