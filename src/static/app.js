@@ -171,40 +171,49 @@
     });
   }
 
-  // ---------- Google Analytics, only with consent ----------
-  // With a Measurement ID (data-ga on <body>), the visitor is asked once (the consent banner); the answer is kept as
-  // localStorage "atomic.analytics" = "1" or "0", and can be changed under Settings > Analytics. Google's script is not
-  // loaded at all until the answer is yes. Advertising features and Google signals are off. Turning it off stops it
-  // and removes Google's cookies.
+  // ---------- Google Analytics and Google Ads, only with consent ----------
+  // With a Measurement ID (data-ga on <body>) and/or a Google Ads tag ID (data-ads), the visitor is asked once (the
+  // consent banner); the answer is kept as localStorage "atomic.analytics" = "1" or "0" (and "atomic.ads" for the Ads
+  // tag), and can be changed under Settings > Analytics. Google's script is not loaded at all until the answer is yes.
+  // Google signals and ad personalisation stay off: the Ads tag measures (conversions), it does not personalise ads.
+  // Someone who said yes before the Ads tag was added agreed to page counting only, so they are asked again; until
+  // they answer, only Analytics runs. Turning it off stops both and removes Google's cookies.
   (function analytics() {
     var id = document.body.dataset.ga;
-    if (!id) return;
-    var KEY = 'atomic.analytics';
-    function answer() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-    function remember(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
-    function load() {
-      window['ga-disable-' + id] = false;
-      if (window.atomicGaLoaded) return;
-      window.atomicGaLoaded = true;
+    var ads = document.body.dataset.ads;
+    if (!id && !ads) return;
+    var KEY = 'atomic.analytics', ADS_KEY = 'atomic.ads';
+    function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function remember(v) { try { localStorage.setItem(KEY, v); if (ads) localStorage.setItem(ADS_KEY, v); } catch (e) {} }
+    function load(withAds) {
+      if (id) window['ga-disable-' + id] = false;
       window.dataLayer = window.dataLayer || [];
-      window.gtag = function () { window.dataLayer.push(arguments); };
-      window.gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+      window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+      var consent = { analytics_storage: id ? 'granted' : 'denied', ad_storage: withAds ? 'granted' : 'denied', ad_user_data: withAds ? 'granted' : 'denied', ad_personalization: 'denied' };
+      if (window.atomicGaLoaded) {
+        window.gtag('consent', 'update', consent);
+        if (withAds && !window.atomicAdsConfigured) { window.atomicAdsConfigured = true; window.gtag('config', ads, { allow_ad_personalization_signals: false }); }
+        return;
+      }
+      window.atomicGaLoaded = true;
+      window.gtag('consent', 'default', consent);
       window.gtag('js', new Date());
-      window.gtag('config', id, { allow_google_signals: false, allow_ad_personalization_signals: false });
+      if (id) window.gtag('config', id, { allow_google_signals: false, allow_ad_personalization_signals: false });
+      if (withAds) { window.atomicAdsConfigured = true; window.gtag('config', ads, { allow_ad_personalization_signals: false }); }
       var s = document.createElement('script');
       s.async = true;
-      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id || ads);
       document.head.appendChild(s);
     }
     function stop() {
-      window['ga-disable-' + id] = true;
-      if (window.gtag) window.gtag('consent', 'update', { analytics_storage: 'denied' });
-      // Google's cookies: _ga and _ga_<stream>, on this host and its parent domain.
+      if (id) window['ga-disable-' + id] = true;
+      if (window.gtag) window.gtag('consent', 'update', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+      // Google's cookies: _ga and _ga_<stream> (Analytics), _gcl_* (Ads), on this host and its parent domain.
       var host = location.hostname;
       var domains = ['', host, '.' + host, '.' + host.split('.').slice(-2).join('.')];
       document.cookie.split(';').forEach(function (c) {
         var name = c.split('=')[0].trim();
-        if (!/^_ga/.test(name)) return;
+        if (!/^(_ga|_gcl)/.test(name)) return;
         domains.forEach(function (d) {
           document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' + (d ? '; domain=' + d : '');
         });
@@ -212,22 +221,24 @@
     }
     var banner = $('[data-consent]');
     function closeBanner() { if (banner) banner.hidden = true; }
-    var a = answer();
-    if (a === '1') load();
-    else if (a === null && banner) banner.hidden = false;
+    var a = read(KEY), adsAnswer = read(ADS_KEY);
+    var askAgain = ads && a === '1' && adsAnswer === null; // agreed before the Ads tag existed
+    if (a === '1') load(Boolean(ads) && adsAnswer === '1');
+    if ((a === null || askAgain) && banner) banner.hidden = false;
     $$('[data-consent-answer]').forEach(function (b) {
       b.addEventListener('click', function () {
         var v = b.dataset.consentAnswer;
         remember(v);
         closeBanner();
-        if (v === '1') load();
+        if (v === '1') load(Boolean(ads));
         else stop();
       });
     });
-    // Settings > Analytics
+    // Settings > Analytics: one switch for both.
     document.addEventListener('atomic:analytics', function (ev) {
+      try { if (ads) localStorage.setItem(ADS_KEY, ev.detail); } catch (e) {}
       closeBanner();
-      if (ev.detail === '1') load();
+      if (ev.detail === '1') load(Boolean(ads));
       else stop();
     });
   })();

@@ -42,6 +42,9 @@ export default {
   // With an ID, visitors are asked first; Google's script loads only after they accept (Settings > Analytics).
   analytics: {
     measurementId: process.env.GA_MEASUREMENT_ID || 'G-YE195BBSVY',
+    // Google Ads tag ID ("AW-..."), public. Loaded behind the same consent as Analytics, for measuring (conversions),
+    // never for personalised ads. Empty: no Ads tag.
+    googleAdsId: process.env.GOOGLE_ADS_ID || '',
   },
   // Purchase confirmation mails (api/purchase-mail.php on the web hosting). The sender must be an address on a domain
   // the hosting may send for, or receivers' mail servers may reject it.

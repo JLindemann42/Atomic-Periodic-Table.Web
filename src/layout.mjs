@@ -96,7 +96,7 @@ ${page.alternateJson ? `<link rel="alternate" type="application/json" href="${es
 </script>
 ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
-<body class="${esc(page.bodyClass || '')}"${site.config.analytics?.measurementId ? ` data-ga="${esc(site.config.analytics.measurementId)}"` : ''} data-base="${esc(site.href(''))}" data-root="${esc(site.basePath)}" data-data="${esc(site.dataHref(''))}" data-version="${esc(site.config.version || '')}">
+<body class="${esc(page.bodyClass || '')}"${site.config.analytics?.measurementId ? ` data-ga="${esc(site.config.analytics.measurementId)}"` : ''}${site.config.analytics?.googleAdsId ? ` data-ads="${esc(site.config.analytics.googleAdsId)}"` : ''} data-base="${esc(site.href(''))}" data-root="${esc(site.basePath)}" data-data="${esc(site.dataHref(''))}" data-version="${esc(site.config.version || '')}">
 <a class="skip" href="#content">${esc(t('Skip to content'))}</a>
 <header class="titlebar">
   <button class="nav-btn titlebar-menu" type="button" data-action="toggle-pane" aria-label="${esc(t('Open navigation'))}" aria-controls="pane">${raw(icon('menu'))}</button>
@@ -125,11 +125,13 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
     <ul class="nav-list nav-footer" role="list">${navItems(site, footerNav, active)}</ul>
   </nav>
   <div class="pane-scrim" data-action="close-pane" hidden></div>
-  ${site.config.analytics?.measurementId ? `<!-- Analytics consent (app.js): until the visitor answers; Google's script loads only after Accept. -->
+  ${site.config.analytics?.measurementId || site.config.analytics?.googleAdsId ? `<!-- Analytics consent (app.js): until the visitor answers; Google's script loads only after Accept. -->
   <section class="consent" data-consent role="region" aria-labelledby="consent-title" hidden>
     <div class="consent-text">
       <h2 id="consent-title">${esc(t('Allow analytics?'))}</h2>
-      <p>${esc(t('With your permission, Atomic uses Google Analytics to count which pages are used, so the website can be improved. Nothing is sent unless you allow it, and you can change your choice in Settings.'))}</p>
+      <p>${esc(site.config.analytics?.googleAdsId
+        ? t('With your permission, Atomic uses Google Analytics and Google Ads to count which pages are used and to measure how well its ads work, so the website can be improved. Your data is not used for personalised ads. Nothing is sent unless you allow it, and you can change your choice in Settings.')
+        : t('With your permission, Atomic uses Google Analytics to count which pages are used, so the website can be improved. Nothing is sent unless you allow it, and you can change your choice in Settings.'))}</p>
     </div>
     <div class="consent-buttons">
       <button class="btn" type="button" data-consent-answer="0">${esc(t('Decline'))}</button>
