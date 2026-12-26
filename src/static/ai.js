@@ -9,6 +9,7 @@
 import { T, trName, trValue, LANG, BASE, DATA, num } from './i18n.js';
 import { getAccount, onAccount, loadChats, saveChats } from './state.js';
 import { createSkills } from './ai-skills.js';
+import { createGuides, plainFormula } from './ai-guides.js';
 import { cardSvg } from './ai-cards.js';
 
 const panel = document.querySelector('[data-ai-panel]');
@@ -618,6 +619,8 @@ function init() {
 
   // ---------- Answering ----------
   async function answer(raw) {
+    // "Fe₂O₃" and "→" as the formulas and equations are typed elsewhere: Fe2O3, ->.
+    raw = plainFormula(raw);
     const q = norm(raw);
     const els = findElements(q, raw);
     let field = findField(q);
@@ -959,8 +962,13 @@ function init() {
   let skillSet = null;
   const skills = () => (skillSet ||= createSkills({
     T, norm, has, words, num, LANG, BASE, DATA, trValue, state, getAccount,
+    // What the guides ask, and maths, before the element logic reads "In DNA" as indium (ai-guides.js).
+    guideFirst: async (raw) => guides().maths(raw) || (await guides().guideAnswer(raw)),
     data: () => data, byNumber, elName, capName, cap, link, show, fieldName, numeric, rank, single, proValues, favourite, heatChart,
   }));
+
+  let guideSet = null;
+  const guides = () => (guideSet ||= createGuides({ T, BASE, DATA, num }));
 
   function capabilities() {
     return {

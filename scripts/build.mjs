@@ -132,6 +132,52 @@ await write(site.data('tool-data/elements.json'), JSON.stringify(toolElements(el
   }
   await write(site.data('learn/posts.json'), JSON.stringify(posts));
   console.log(`Learn posts: ${posts.length}`);
+
+  // Ask Atomic's answers to what the guides ask (assets/ai-guides.js): the questions each guide suggests under its
+  // "Ask Atomic" heading, answered in data/guide-answers.json, and its "Check yourself" questions with the right
+  // option from the answer key. A suggested question with no answer there is listed, so a new guide gets one.
+  const answers = JSON.parse(await readFile(join(root, 'data', 'guide-answers.json'), 'utf8'));
+  const key = (s) => String(s).toLowerCase().replace(/[’‘]/g, "'").replace(/[“”"]/g, '').replace(/\s+/g, ' ').trim();
+  const curated = new Map(Object.entries(answers).filter(([k]) => !k.startsWith('_')).map(([k, v]) => [key(k), v]));
+  const decode = (s) => String(s).replace(/<[^>]+>/g, '').replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(Number(d)))
+    .replace(/&(amp|lt|gt|quot|nbsp|hellip|rsquo|lsquo|ldquo|rdquo|ndash|mdash|minus);/g, (m, n) => ({ amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ', hellip: '…', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—', minus: '−' })[n])
+    .replace(/\s+/g, ' ').trim();
+  const out = [];
+  const missing = [];
+  for (const post of posts) {
+    const isGuide = post.terms.some((t) => ['guides', 'guide'].includes(String(t.slug).toLowerCase()));
+    if (!isGuide) continue;
+    const title = decode(post.title.rendered);
+    const blocks = [...post.content.rendered.matchAll(/<(p|ul|ol|details|h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => ({ tag: m[1].toLowerCase(), html: m[2] }));
+    let section = '';
+    blocks.forEach((b, i) => {
+      if (/^h\d$/.test(b.tag)) { section = decode(b.html).toLowerCase(); return; }
+      if (section === 'ask atomic' && b.tag === 'ul') {
+        for (const li of b.html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)) {
+          const q = decode(li[1]).replace(/^[“"]|[”"]$/g, '').trim();
+          const a = curated.get(key(q));
+          if (a === undefined) missing.push(`${q} (${title})`);
+          else if (a !== '@engine') out.push({ kind: 'ask', q, a, id: post.id, title });
+        }
+      }
+      // A question: a paragraph numbered "1." followed by options lettered A), B)..., answered in the next Details.
+      if (b.tag === 'ul' && i > 0 && blocks[i - 1].tag === 'p') {
+        const opts = [...b.html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => decode(m[1]));
+        if (opts.length < 2 || !opts.every((o, j) => o.startsWith(`${String.fromCharCode(65 + j)})`) || o.startsWith(`${String.fromCharCode(65 + j)}.`))) return;
+        const head = decode(blocks[i - 1].html);
+        const n = Number((head.match(/^(\d+)[.)]/) || [])[1]);
+        const details = blocks.slice(i + 1).find((x) => x.tag === 'details' || /^h\d$/.test(x.tag));
+        if (!n || !details || details.tag !== 'details') return;
+        const pick = [...decode(details.html).matchAll(/(\d+)\s*[.):]\s*([A-Z])\b/g)].find((m) => Number(m[1]) === n);
+        const right = pick && opts[pick[2].charCodeAt(0) - 65];
+        if (right) out.push({ kind: 'quiz', q: head.replace(/^\d+[.)]\s*/, ''), a: right.replace(/^[A-Z][.)]\s*/, ''), id: post.id, title });
+      }
+    });
+  }
+  await write(site.data('learn/answers.json'), JSON.stringify(out));
+  console.log(`Ask Atomic, guide answers: ${out.filter((x) => x.kind === 'ask').length} suggested, ${out.filter((x) => x.kind === 'quiz').length} quiz questions`);
+  if (missing.length) console.warn(`Ask Atomic has no answer yet in data/guide-answers.json to ${missing.length} question(s) a guide suggests:\n  ${[...new Set(missing)].join('\n  ')}`);
 }
 await write(site.data('tool-data/flashcards.json'), JSON.stringify(flashcardData(elements)));
 await write(site.data('pro/flashcards.json'), JSON.stringify(flashcardProData(elements)));

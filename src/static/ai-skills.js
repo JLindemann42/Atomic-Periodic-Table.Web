@@ -558,6 +558,9 @@ export function createSkills(c) {
   async function early(raw, q, ctx) {
     // A quiz on the table: an option answers it, "stop" ends it, anything else leaves it.
     if (run) { const r = answerQuiz(raw, q); if (r) return r; }
+    // A question a guide asks, or maths: answered as the guide does, even in the middle of a quiz.
+    const g = c.guideFirst && (await c.guideFirst(raw));
+    if (g) return g;
     if (has(q, REVIEW) && q.trim().split(' ').length <= 6) return startReview();
     if (has(q, QUIZ)) return startQuiz(q, ctx);
 
