@@ -198,7 +198,7 @@ ${indexable.map((p) => `  <url><loc>${site.abs(p.path)}</loc><lastmod>${today}</
 );
 // A test build turns every crawler away (site.config.mjs `test`).
 await write('robots.txt', config.test ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nDisallow: ${basePath}assets/pro/\nDisallow: ${basePath}account/\n\nSitemap: ${site.abs('sitemap.xml')}\n`);
-if (config.test) console.log('Test build: noindex everywhere, robots.txt disallows all, no sitemap, no analytics.');
+if (config.test) console.log('Test build: noindex everywhere, robots.txt disallows all, no sitemap; Analytics and the Ads tag as on the live site.');
 
 // AI agents: https://llmstxt.org
 await write(
