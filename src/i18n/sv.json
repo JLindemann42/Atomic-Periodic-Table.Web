@@ -597,6 +597,8 @@
   "Isotopes of {1}": "Isotoper av {1}",
   "{1} known isotopes, {2} of them stable.": "{1} kända isotoper, varav {2} är stabila.",
   "How many neutrons does {name} have?": "Hur många neutroner har {name}?",
+  "**{1}** is stable: it does not decay, so it has no half-life.": "**{1}** är stabil: den sönderfaller inte och har därför ingen halveringstid.",
+  "The half-life of **{1}** is **{2}** ({3}).": "Halveringstiden för **{1}** är **{2}** ({3}).",
   "{1}-{2}": "{1}-{2}",
   "• **Protons:** {1}\n• **Neutrons:** {2}\n• **Mass number:** {3}": "• **Protoner:** {1}\n• **Neutroner:** {2}\n• **Masstal:** {3}",
   "Neutrons = mass number − atomic number = {1} − {2} = **{3}**.": "Neutroner = masstal − atomnummer = {1} − {2} = **{3}**.",

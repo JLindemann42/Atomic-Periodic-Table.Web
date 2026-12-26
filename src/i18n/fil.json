@@ -597,6 +597,8 @@
   "Isotopes of {1}": "Mga isotope ng {1}",
   "{1} known isotopes, {2} of them stable.": "{1} kilalang isotope, {2} ang stable.",
   "How many neutrons does {name} have?": "Ilang neutron mayroon ang {name}?",
+  "**{1}** is stable: it does not decay, so it has no half-life.": "Matatag ang **{1}**: hindi ito nabubulok, kaya wala itong half-life.",
+  "The half-life of **{1}** is **{2}** ({3}).": "Ang half-life ng **{1}** ay **{2}** ({3}).",
   "{1}-{2}": "{1}-{2}",
   "• **Protons:** {1}\n• **Neutrons:** {2}\n• **Mass number:** {3}": "• **Mga proton:** {1}\n• **Mga neutron:** {2}\n• **Mass number:** {3}",
   "Neutrons = mass number − atomic number = {1} − {2} = **{3}**.": "Neutron = mass number − atomic number = {1} − {2} = **{3}**.",

@@ -597,6 +597,8 @@
   "Isotopes of {1}": "Isotope van {1}",
   "{1} known isotopes, {2} of them stable.": "{1} bekende isotope, {2} daarvan stabiel.",
   "How many neutrons does {name} have?": "Hoeveel neutrone het {name}?",
+  "**{1}** is stable: it does not decay, so it has no half-life.": "**{1}** is stabiel: dit verval nie en het dus geen halfleeftyd nie.",
+  "The half-life of **{1}** is **{2}** ({3}).": "Die halfleeftyd van **{1}** is **{2}** ({3}).",
   "{1}-{2}": "{1}-{2}",
   "• **Protons:** {1}\n• **Neutrons:** {2}\n• **Mass number:** {3}": "• **Protone:** {1}\n• **Neutrone:** {2}\n• **Massagetal:** {3}",
   "Neutrons = mass number − atomic number = {1} − {2} = **{3}**.": "Neutrone = massagetal − atoomgetal = {1} − {2} = **{3}**.",

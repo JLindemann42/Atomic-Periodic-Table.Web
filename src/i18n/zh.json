@@ -597,6 +597,8 @@
   "Isotopes of {1}": "{1} 的同位素",
   "{1} known isotopes, {2} of them stable.": "已知 {1} 种同位素，其中 {2} 种稳定。",
   "How many neutrons does {name} have?": "{name} 有多少个中子？",
+  "**{1}** is stable: it does not decay, so it has no half-life.": "**{1}** 是稳定的：它不衰变，因此没有半衰期。",
+  "The half-life of **{1}** is **{2}** ({3}).": "**{1}** 的半衰期是 **{2}**（{3}）。",
   "{1}-{2}": "{1}-{2}",
   "• **Protons:** {1}\n• **Neutrons:** {2}\n• **Mass number:** {3}": "• **质子：** {1}\n• **中子：** {2}\n• **质量数：** {3}",
   "Neutrons = mass number − atomic number = {1} − {2} = **{3}**.": "中子数 = 质量数 − 原子序数 = {1} − {2} = **{3}**。",

@@ -305,7 +305,9 @@ export function createSkills(c) {
   const noteShared = (n, k) => (shared[n] ||= new Set()).add(k);
 
   // ---------- Isotopes and nuclides ----------
-  const NUCLIDE = /(?:^|\s)([\p{L}]{1,14})[\s-]?(\d{1,3})(?=\s|$)/gu;
+  // Followed by a space, the end or punctuation: "How many neutrons are in carbon-14?".
+  const HALF_LIFE = words(['half-life', 'half life', 'halflife', 'halveringstid', 'halbwertszeit', 'semivida', 'vida media', 'periodo de semidesintegracion', 'demi-vie', 'emivita', 'tempo di dimezzamento', 'meia-vida', 'halfleeftyd', 'halfwaardetyd', 'kalahating-buhay', 'अर्धायु', 'نصف عمر', '半衰期']);
+  const NUCLIDE = /(?:^|\s)([\p{L}]{1,14})[\s-]?(\d{1,3})(?=\s|$|[?.,!;:)])/gu;
   function nuclides(q, raw) {
     const out = [];
     const tryName = (word, a) => {
@@ -328,10 +330,16 @@ export function createSkills(c) {
     return { text: `**${T('Isotopes of {1}', { 1: c.capName(el) })}**\n${T('{1} known isotopes, {2} of them stable.', { 1: num(list.length), 2: num(st.length) })}\n${rows.join('\n')}`, actions: [c.link(el)], suggestions: [T('How many neutrons does {name} have?', { name: `${el.s}-${shown[0].a}` })] };
   }
 
-  async function nuclide({ el, a }) {
+  async function nuclide({ el, a }, q = '') {
     const list = await isotopesOf(el);
     const iso = list.find((i) => i.a === a);
     const n = a - el.n;
+    // "What is the half-life of carbon-14?": the half-life first, then the rest.
+    if (iso && has(q, HALF_LIFE)) {
+      const head = stable(iso) ? T('**{1}** is stable: it does not decay, so it has no half-life.', { 1: `${el.s}-${a}` }) : T('The half-life of **{1}** is **{2}** ({3}).', { 1: `${el.s}-${a}`, 2: clean(iso.half).replace(/\b(Years?|Days?|Hours?|Minutes?|Seconds?)\b/g, (w) => w.toLowerCase()), 3: clean(iso.decay).replace(/\bB-/g, 'β⁻').replace(/\bB\+/g, 'β⁺').replace(/^A$/, 'α') });
+      c.state.focus = el.n;
+      return { text: head, actions: [c.link(el)] };
+    }
     let text = `**${T('{1}-{2}', { 1: c.capName(el), 2: num(a) })}**\n${T('• **Protons:** {1}\n• **Neutrons:** {2}\n• **Mass number:** {3}', { 1: num(el.n), 2: num(n), 3: num(a) })}\n${T('Neutrons = mass number − atomic number = {1} − {2} = **{3}**.', { 1: num(a), 2: num(el.n), 3: num(n) })}`;
     if (iso) text += '\n' + (stable(iso) ? T('• **{1}** — stable', { 1: iso.name }) : T('• **{1}** — {2}, half-life {3}', { 1: iso.name, 2: clean(iso.decay), 3: clean(iso.half) }));
     else if (list.length) text += '\n' + T('not listed in the isotope table');
@@ -364,10 +372,10 @@ export function createSkills(c) {
     let field = ctx.field && ctx.field.num ? ctx.field : null;
     const toC = (v, u) => { u = (u || '').replace(/[°\s]/g, '').toLowerCase(); return u === 'k' || u === 'kelvin' ? v - 273.15 : u === 'f' || u === 'fahrenheit' ? ((v - 32) * 5) / 9 : v; };
     const val = (m) => (field && field.temp ? toC(Number(m[1].replace(',', '.')), m[2]) : Number(m[1].replace(',', '.')));
-    let m;
+    let m, ranged = false;
     const qn = fold(ctx.raw);
-    if (field && (m = qn.match(new RegExp(`${ABOVE}\\s*${NUMBER}`)))) { const lim = val(m); conds.push((e) => c.numeric(e.v[field.k]) > lim); }
-    if (field && (m = qn.match(new RegExp(`${BELOW}\\s*${NUMBER}`)))) { const lim = val(m); conds.push((e) => c.numeric(e.v[field.k]) < lim); }
+    if (field && (m = qn.match(new RegExp(`${ABOVE}\\s*${NUMBER}`)))) { const lim = val(m); conds.push((e) => c.numeric(e.v[field.k]) > lim); ranged = true; }
+    if (field && (m = qn.match(new RegExp(`${BELOW}\\s*${NUMBER}`)))) { const lim = val(m); conds.push((e) => c.numeric(e.v[field.k]) < lim); ranged = true; }
     for (const [phase, list] of Object.entries(PHASES)) if (has(q, list)) conds.push((e) => (e.v.phase || '').toLowerCase() === phase.toLowerCase());
     if (has(q, RADIOACTIVE)) conds.push((e) => /yes/i.test(e.v.radioactive || ''));
     if (ctx.cat) conds.push((e) => e.cat === ctx.cat.key);
@@ -377,6 +385,8 @@ export function createSkills(c) {
     const comparing = conds.length && (qn.match(new RegExp(ABOVE)) || qn.match(new RegExp(BELOW)));
     if (!conds.length) return null;
     if (!(counting || listing || agg || comparing || (conds.length >= 2))) return null;
+    // "Which noble gas has the lowest boiling point?": a ranking (assets/ai.js superlative), even though "gas" reads as a phase too.
+    if ((ctx.high || ctx.low) && field && !counting && !agg && !ranged) return null;
     if (ctx.els.length) return null;
     const list = data().elements.filter((e) => conds.every((f) => f(e)));
     if (agg && field) {
@@ -585,7 +595,7 @@ export function createSkills(c) {
       if (fm) return { text: fm.text, actions: fm.actions };
     }
     if (nucl.length >= 2) return compareNuclides(nucl[0], nucl[1]);
-    if (nucl.length === 1 && !has(q, ISO)) return nuclide(nucl[0]);
+    if (nucl.length === 1 && (!has(q, ISO) || has(q, HALF_LIFE))) return nuclide(nucl[0], q);
     return null;
   }
 

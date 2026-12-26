@@ -597,6 +597,8 @@
   "Isotopes of {1}": "Isótopos de {1}",
   "{1} known isotopes, {2} of them stable.": "{1} isótopos conhecidos, {2} deles estáveis.",
   "How many neutrons does {name} have?": "Quantos nêutrons tem {name}?",
+  "**{1}** is stable: it does not decay, so it has no half-life.": "**{1}** é estável: não decai, por isso não tem meia-vida.",
+  "The half-life of **{1}** is **{2}** ({3}).": "A meia-vida de **{1}** é **{2}** ({3}).",
   "{1}-{2}": "{1}-{2}",
   "• **Protons:** {1}\n• **Neutrons:** {2}\n• **Mass number:** {3}": "• **Prótons:** {1}\n• **Nêutrons:** {2}\n• **Número de massa:** {3}",
   "Neutrons = mass number − atomic number = {1} − {2} = **{3}**.": "Nêutrons = número de massa − número atômico = {1} − {2} = **{3}**.",
