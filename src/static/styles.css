@@ -1932,3 +1932,11 @@ button.learn-prow:hover { border-radius: 10px; background: var(--md-surface-cont
 .learn-tile.learn-thumb img { object-fit: contain; }
 @media (max-width: 480px) { .learn-tile.learn-thumb { width: 80px; } }
 .learn-guide-tabs { margin: 0; }
+
+/* Learn, centred: the heading, the tabs and what they show share one column in the middle of the page card, as wide
+   as the lists read well, as wide as a guide's text while one is open, and wider on Flashcards for its two columns. */
+.page-learn .page-header, .page-learn .learn { width: 100%; max-width: 980px; margin-inline: auto; }
+.page-learn .learn-panel, .page-learn .learn-reader { max-width: none; }
+.page-learn:has(#learn-panel-flashcards:not([hidden])) :is(.page-header, .learn) { max-width: 1824px; }
+/* After Flashcards: a guide opened from there is read in the narrow column too. */
+.page-learn:has(.learn-reader:not([hidden])) :is(.page-header, .learn) { max-width: 760px; }
