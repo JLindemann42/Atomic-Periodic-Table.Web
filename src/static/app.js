@@ -190,7 +190,13 @@
       window.gtag = function () { window.dataLayer.push(arguments); };
       window.gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
       window.gtag('js', new Date());
-      window.gtag('config', id, { allow_google_signals: false, allow_ad_personalization_signals: false });
+      // The website says it is the web app: the user property app_platform = "web", so in the property it shares with
+      // the Android and Windows apps it can be told apart from Windows, whose stream is a web one too. Register
+      // app_platform as a custom dimension (user scope) to see it in reports. (The very first page view is sent by
+      // the Google tag's own settings before this config and does not carry it; the visitor's later events do, and a
+      // user property then holds for that visitor.)
+      window.gtag('set', 'user_properties', { app_platform: 'web' });
+      window.gtag('config', id, { allow_google_signals: false, allow_ad_personalization_signals: false, user_properties: { app_platform: 'web' } });
       var s = document.createElement('script');
       s.async = true;
       s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
