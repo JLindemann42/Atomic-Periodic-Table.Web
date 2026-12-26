@@ -1882,3 +1882,47 @@ html, body { height: 100%; overflow: hidden; }
 .learn-drawing { padding: 16px; border-radius: 24px; background: #fff; }
 .learn-drawing img { display: block; width: 100%; height: auto; max-width: 720px; margin: 0 auto; border-radius: 0; }
 .learn-drawing figcaption { color: #57606a; text-align: center; font-size: 13px; }
+
+/* ---------- Learn: Today, the guides' breakdown and the flashcards' overview (LearnFragment, FlashcardFragment) ---------- */
+.learn-today { display: grid; gap: 10px; padding: 18px 20px; border-radius: 28px; background: var(--md-surface-container-high); }
+.learn-today-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 8px; border: 0; border-radius: 20px; background: var(--md-surface-container-low); color: var(--text); font: inherit; text-align: left; }
+button.learn-today-row { cursor: pointer; transition: border-radius 300ms var(--spring), transform 300ms var(--spring); }
+button.learn-today-row:hover { border-radius: 12px; } button.learn-today-row:active { transform: scale(.98); }
+.learn-today-row .learn-bar { margin-top: 6px; max-width: 260px; }
+.learn-today-review { padding-right: 12px; }
+.learn-today-icon { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
+.learn-chevron { flex: none; display: grid; color: var(--text-2); }
+.learn-progress { display: grid; gap: 12px; }
+.learn-progress-top { display: flex; align-items: center; gap: 18px; }
+.learn-breakdown { display: grid; gap: 6px; }
+.learn-breakdown[hidden] { display: none; }
+.learn-breakdown .learn-overline { margin-top: 8px; }
+.learn-prow { display: grid; gap: 6px; width: 100%; padding: 10px 12px; border: 0; border-radius: 16px; background: var(--md-surface-container-low); color: var(--text); font: inherit; text-align: left; }
+button.learn-prow { cursor: pointer; transition: border-radius 300ms var(--spring), background-color 150ms linear; }
+button.learn-prow:hover { border-radius: 10px; background: var(--md-surface-container-highest, var(--subtle-hover)); }
+.learn-prow-head { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
+.learn-breakdown-toggle { justify-self: start; }
+
+.fc-overview { display: grid; gap: 14px; padding: 18px; border-radius: 28px; background: var(--md-primary); color: var(--md-on-primary); --ov-track: color-mix(in srgb, var(--md-on-primary) 22%, transparent); --ov-tile: color-mix(in srgb, var(--md-on-primary) 14%, transparent); }
+.fc-ov-top { display: flex; align-items: center; gap: 16px; }
+.fc-ov-ring { flex: none; display: grid; place-content: center; justify-items: center; width: 84px; height: 84px; border-radius: 50%; background: radial-gradient(closest-side, var(--md-primary) 86%, transparent 88%), conic-gradient(var(--md-on-primary) calc(var(--p, 0) * 1%), var(--ov-track) 0); }
+.fc-ov-ring span { font: 700 11px/14px var(--font); letter-spacing: .06em; text-transform: uppercase; }
+.fc-ov-ring strong { font: 800 28px/1 var(--font-display, var(--font)); }
+.fc-ov-text { display: grid; gap: 8px; flex: 1; min-width: 0; }
+.fc-ov-next-level { font: 700 16px/22px var(--font); }
+.fc-ov-bar { height: 8px; border-radius: 4px; background: var(--ov-track); overflow: hidden; }
+.fc-ov-bar > span { display: block; height: 100%; border-radius: 4px; background: var(--md-on-primary); transition: width 400ms var(--ease); }
+.fc-ov-of { justify-self: start; padding: 2px 10px; border-radius: 999px; background: var(--ov-tile); font-size: 12px; }
+.fc-ov-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fc-ov-stats > div { display: grid; gap: 2px; padding: 12px 8px; border-radius: 18px; background: var(--ov-tile); text-align: center; }
+.fc-ov-stats strong { font: 800 20px/26px var(--font-display, var(--font)); overflow-wrap: anywhere; }
+.fc-ov-stats span { font-size: 12px; opacity: .85; }
+.fc-ov-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.fc-ov-tile { display: grid; gap: 2px; padding: 14px 16px; border: 0; border-radius: 20px; background: var(--md-on-primary); color: var(--md-primary); font: inherit; text-align: left; cursor: pointer; transition: border-radius 300ms var(--spring), transform 300ms var(--spring); }
+.fc-ov-tile:hover { border-radius: 12px; } .fc-ov-tile:active { transform: scale(.97); }
+.fc-ov-next span { font-size: 12px; font-weight: 600; opacity: .8; }
+.fc-ov-next strong { font: 800 17px/22px var(--font); }
+.fc-ov-shuffle { justify-items: center; align-content: center; min-width: 96px; background: var(--ov-tile); color: var(--md-on-primary); font-size: 13px; font-weight: 700; }
+.fc-ov-all { grid-column: 1 / -1; justify-self: stretch; background: var(--md-on-primary); color: var(--md-primary); border: 0; font-weight: 700; }
+.fc-ov-all:hover { background: color-mix(in srgb, var(--md-on-primary) 88%, var(--md-primary)); }
+@media (prefers-reduced-motion: reduce) { .fc-ov-tile, .fc-ov-bar > span { transition: none; } }

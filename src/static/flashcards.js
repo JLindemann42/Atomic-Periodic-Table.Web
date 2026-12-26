@@ -5,8 +5,8 @@
 // PRO: PRO+ games and unlimited lives need PRO+ (Web PRO+ or PRO+ Ultimate); Web PRO gets 60 lives, free 30.
 // Exams are PRO+ games too, as in the catalog. Progress (XP, games) is kept on this device and merged with the
 // account's xp by account.js for PRO users, as the apps sync progress.
-import { hasAnyPro, hasProPlus, onAccount, loadProgress, saveProgress, recordActivity, recordPlay } from './state.js';
-import { xpForLevel, levelForXp } from './sync.js';
+import { hasAnyPro, hasProPlus, onAccount, loadProgress, saveProgress, recordActivity, recordPlay, loadActivity, loadPlayed, recordPlayed } from './state.js';
+import { xpForLevel, levelForXp, currentStreak } from './sync.js';
 import { T, DATA, trName, trValue } from './i18n.js';
 
 // Words in the element data shown as answers, translated with the language pack (names separately).
@@ -338,20 +338,97 @@ function renderStats() {
   const p = refill(before);
   if (p.lives !== before.lives || p.lastRefill !== before.lastRefill) saveProgress(p);
   const level = levelForXp(p.xp);
-  const start = xpForLevel(level);
-  const next = xpForLevel(level + 1);
-  $('[data-fc-level]').textContent = level;
-  $('[data-fc-xp]').textContent = p.xp;
-  $('[data-fc-games]').textContent = p.games;
-  $('[data-fc-level-text]').textContent = `${p.xp - start}/${next - start}`;
-  $('[data-fc-level-progress]').style.width = `${Math.min(100, ((p.xp - start) / (next - start)) * 100)}%`;
   const max = maxLives();
   $('[data-fc-lives]').textContent = max === Infinity ? '∞' : p.lives;
   $('[data-fc-ring]').style.setProperty('--p', max === Infinity ? 100 : (p.lives / max) * 100);
   const at = nextRefillAt(p);
   $('[data-fc-refill]').textContent = max === Infinity ? T('Unlimited') : !at ? T('Full!') : T('Next +5 in {time}', { time: new Date(Math.max(0, at - Date.now())).toISOString().slice(14, 19) });
   $('[data-fc-proplus]').hidden = hasProPlus();
+  document.querySelectorAll('[data-fc-overview-card]').forEach(fillOverview);
   return { p, level };
+}
+
+// ---------- The overview (Android's stats box on Practice, and the flashcard card on Learn's All tab) ----------
+// Level in a ring of the XP towards the next one, the XP still to go, and Total XP, Games and the streak highlighted;
+// under them the suggested next game, a shuffled one and, on Learn, a way to all the games.
+
+/** The games a level opens, PRO+ ones only with PRO+, in the catalog's order (FlashcardCatalog.unlockedCategories). */
+export const unlockedGames = (level, plus = hasProPlus()) => BOXES.filter((b) => level >= b.first).flatMap((b) => b.cats).filter((c) => !c.pro || plus);
+/** FlashcardCatalog.nextGame: the first unlocked game not played yet, or once all have been, the one played longest ago. */
+export function nextGame(level, played = loadPlayed()) {
+  const games = unlockedGames(level);
+  return games.find((c) => !(c.key in played)) || [...games].sort((a, b) => played[a.key] - played[b.key])[0];
+}
+export function playerStats() {
+  const p = loadProgress();
+  const level = levelForXp(p.xp);
+  const start = xpForLevel(level);
+  const a = loadActivity();
+  return { level, xp: p.xp, inLevel: p.xp - start, required: xpForLevel(level + 1) - start, games: p.games, streak: currentStreak(a.streak, a.lastPlay) };
+}
+
+const SHUFFLE_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>';
+
+/** @param allGames on Learn's All tab: what "All games" does */
+export function overviewCard({ allGames } = {}) {
+  const card = node('section', 'fc-overview');
+  card.dataset.fcOverviewCard = '';
+  card.setAttribute('aria-label', T('Flashcards'));
+  card.innerHTML = `<div class="fc-ov-top">
+      <div class="fc-ov-ring" data-ov-ring><span>${T('Level')}</span><strong data-ov-level></strong></div>
+      <div class="fc-ov-text"><strong class="fc-ov-next-level" data-ov-to-next></strong><div class="fc-ov-bar"><span data-ov-bar></span></div><span class="fc-ov-of" data-ov-of></span></div>
+    </div>
+    <div class="fc-ov-stats">
+      <div><strong data-ov-xp></strong><span>${T('Total XP')}</span></div>
+      <div><strong data-ov-games></strong><span>${T('Games')}</span></div>
+      <div><strong data-ov-streak></strong><span>${T('Day streak')}</span></div>
+    </div>
+    <div class="fc-ov-actions">
+      <button class="fc-ov-tile fc-ov-next" type="button" data-ov-next><span data-ov-next-label></span><strong data-ov-next-name></strong></button>
+      <button class="fc-ov-tile fc-ov-shuffle" type="button" data-ov-shuffle>${SHUFFLE_ICON}<span>${T('Shuffle')}</span></button>
+    </div>`;
+  card.querySelector('[data-ov-next]').addEventListener('click', () => { const g = nextGame(playerStats().level); playGame(g.key, T(g.label)); });
+  card.querySelector('[data-ov-shuffle]').addEventListener('click', (e) => {
+    e.currentTarget.querySelector('svg').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    const games = unlockedGames(playerStats().level);
+    const g = pick(games);
+    playGame(g.key, T(g.label));
+  });
+  if (allGames) {
+    const all = node('button', 'btn fc-ov-all', T('All games'));
+    all.type = 'button';
+    all.addEventListener('click', allGames);
+    card.querySelector('.fc-ov-actions').append(all);
+  }
+  fillOverview(card);
+  return card;
+}
+
+function fillOverview(card) {
+  const s = playerStats();
+  const set = (k, v) => { const n = card.querySelector(`[data-ov-${k}]`); if (n.textContent !== String(v)) n.textContent = v; };
+  const share = s.required > 0 ? Math.min(100, (s.inLevel / s.required) * 100) : 100;
+  set('level', s.level);
+  card.querySelector('[data-ov-ring]').style.setProperty('--p', share);
+  card.querySelector('[data-ov-bar]').style.width = `${share}%`;
+  set('to-next', s.level >= 100 ? T('Highest level reached') : T('{n} XP to level {level}', { n: s.required - s.inLevel, level: s.level + 1 }));
+  set('of', T('{n} / {total} XP', { n: s.inLevel, total: s.required }));
+  set('xp', s.xp);
+  set('games', s.games);
+  set('streak', s.streak === 1 ? T('1 day') : T('{n} days', { n: s.streak }));
+  const played = loadPlayed();
+  const next = nextGame(s.level, played);
+  set('next-label', next.key in played ? T('Play again') : T('Next game'));
+  set('next-name', T(next.label));
+}
+
+/** Start a game from anywhere on the page: Learn shows the Flashcards tab, where the game is played. */
+export async function playGame(key, label) {
+  document.dispatchEvent(new CustomEvent('atomic:flashcards-show'));
+  // A game already on: that is where the tab now is.
+  if (!$('[data-fc-game]').hidden) return;
+  await ready;
+  startGame(key, label);
 }
 
 const SPRITE = () => ($('svg use[href*="icons.svg"]')?.getAttribute('href') || '').replace(/#.*$/, '');
@@ -533,6 +610,8 @@ function startGame(key, label) {
     p.games += 1;
     p.lastQuizXp = xp;
     saveProgress(p);
+    // As LearningGamesActivity: a game with any answers counts as played, for Learn's next game.
+    if (results.length) recordPlayed(key);
     // As LearningGamesPage.FinishWithResults: the day counts for the streak, and the game for the achievements.
     recordPlay();
     recordActivity('gamePlayed');
@@ -581,7 +660,10 @@ async function loadData() {
   }
 }
 
+let ready = Promise.resolve();
 if (rootEl) {
+  const slot = $('[data-fc-overview-slot]');
+  if (slot) slot.replaceWith(overviewCard());
   const diff = $('[data-fc-difficulty]');
   try {
     diff.value = localStorage.getItem('atomic.difficulty') || 'easy';
@@ -591,7 +673,7 @@ if (rootEl) {
       localStorage.setItem('atomic.difficulty', diff.value);
     } catch {}
   });
-  loadData().then(renderCategories);
+  ready = loadData().then(renderCategories);
   onAccount(async () => {
     await loadData();
     if (!$('[data-fc-home]').hidden) renderCategories();

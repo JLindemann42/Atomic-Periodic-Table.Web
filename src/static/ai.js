@@ -45,6 +45,8 @@ function init() {
     fab.focus();
   }
   fab.addEventListener('click', () => (panel.hidden ? open() : close()));
+  // Another part of the page asks something (Learn's Review, as MainActivity.startStudyReview).
+  document.addEventListener('atomic:ai-ask', (e) => { if (!e.detail || !e.detail.text) return; open(false); ask(e.detail.text); });
   panel.querySelector('[data-ai-close]').addEventListener('click', close);
   panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   panel.querySelector('[data-ai-new]').addEventListener('click', () => {

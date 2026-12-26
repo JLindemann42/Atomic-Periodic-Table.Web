@@ -192,15 +192,7 @@ export function flashcardsBody(site) {
   return html`<div class="fc" data-flashcards>
       <div class="fc-home" data-fc-home>
         <div class="fc-side">
-          <section class="win-card" aria-labelledby="fc-stats">
-            ${cardTitle('info', t('Statistics'), 'fc-stats')}
-            <div class="fc-level-bar"><div class="progress"><span data-fc-level-progress></span></div><span class="muted" data-fc-level-text>0/90</span></div>
-            <div class="fc-stats">
-              <div><strong data-fc-level>1</strong><span>${t('Level')}</span></div>
-              <div><strong data-fc-xp>0</strong><span>${t('Total XP')}</span></div>
-              <div><strong data-fc-games>0</strong><span>${t('Quiz Completed')}</span></div>
-            </div>
-          </section>
+          <div data-fc-overview-slot></div>
           <section class="win-card" aria-labelledby="fc-lives">
             ${cardTitle('heart', t('Lives'), 'fc-lives')}
             <div class="fc-lives">

@@ -95,6 +95,28 @@ export function saveProgress(p) {
   document.dispatchEvent(new CustomEvent('atomic:progress-local'));
 }
 
+// ---------- Learning Games played (PlayedGames.kt) ----------
+// When each game was last played, epoch ms by category key, shared with the apps as users/{uid}.gamesPlayed. Learn
+// suggests the next game from it: the first one not played yet, or the one played longest ago.
+
+const PLAYED_KEY = 'atomic.playedGames';
+export const loadPlayed = () => read(PLAYED_KEY, {});
+export const replacePlayed = (m) => write(PLAYED_KEY, m);
+export function recordPlayed(key, now = Date.now()) {
+  write(PLAYED_KEY, { ...loadPlayed(), [key]: now });
+  document.dispatchEvent(new CustomEvent('atomic:progress-local'));
+}
+/** Each game's later play, whichever side it comes from; anything that is not a time is dropped. */
+export function mergePlayed(a, b) {
+  const out = {};
+  for (const k of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) {
+    const v = Math.max(Number((a || {})[k]) || 0, Number((b || {})[k]) || 0);
+    if (v > 0) out[k] = v;
+  }
+  return out;
+}
+export const playedDiffers = (merged, cloud) => Object.keys(merged).some((k) => Number((cloud || {})[k]) !== merged[k]);
+
 // ---------- Ask Atomic's chat history ----------
 // [{ id, title, timestamp, language, messages: [{ id, text, isFromUser, timestamp, extras? }] }], newest first, the
 // shape of users/{uid}.chats (ChatHistoryDocument.cs), so the apps and the website share one history. account.js

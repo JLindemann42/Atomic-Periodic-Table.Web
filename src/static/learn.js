@@ -11,6 +11,9 @@
 // themselves ("Guide 4 of 20"), which keeps a batch published together in its intended order.
 import { T, LANG, BASE } from './i18n.js';
 import { loadLearn, openAt, finish } from './learn-progress.js';
+import { overviewCard } from './flashcards.js';
+import { hasAnyPro } from './state.js';
+import { due } from './study.js';
 
 const root = document.querySelector('[data-learn]');
 if (root) init();
@@ -334,43 +337,81 @@ function init() {
     return box;
   }
 
+  // The All tab, as LearnFragment's section_all: Today (the guide to go on with, and the study coach's cards due),
+  // how far the guides are read with a breakdown to open, the flashcards' overview, then subjects, topics and the
+  // newest articles.
   function renderAll(panel) {
-    const cont = inProgress();
-    if (cont) panel.append(continueCard(cont));
     const g = guides();
+    const today = todayCard();
+    if (today) panel.append(today);
     if (g.length) panel.append(progressCard(g));
+    panel.append(overviewCard({ allGames: () => selectTab('flashcards') }));
     if (g.length) {
-      const s = el('section', 'learn-section');
-      const head = el('div', 'learn-head');
-      head.append(el('h2', 'learn-h', T('Subjects')));
-      const all = el('button', 'btn learn-more', T('View all'));
-      all.type = 'button';
-      all.addEventListener('click', () => selectTab('guides'));
-      head.append(all);
-      s.append(head, subjectGrid());
-      panel.append(s);
+      // Introduction has done its job once its guides are read, and leaves the grid here (it stays under Guides).
+      const intro = g.filter((x) => x.subject === 'introduction');
+      const all = progress();
+      const introDone = intro.length > 0 && intro.every((x) => isFinished(x, all));
+      panel.append(headed(T('Subjects'), T('View all'), () => selectTab('guides'), subjectGrid(introDone ? SUBJECTS.slice(1) : SUBJECTS)));
     }
     const topics = [...new Set(g.map((x) => x.topic).filter(Boolean))].slice(0, 6);
     if (topics.length) {
-      const s = el('section', 'learn-section');
-      s.append(el('h2', 'learn-h', T('Topics')));
       const row = el('div', 'learn-topics');
       topics.forEach((t, i) => { const b = el('button', `learn-topic tone-${i % 4}`); b.type = 'button'; b.append(el('span', 'learn-tile', t.slice(0, 2)), el('span', null, t)); b.addEventListener('click', () => { page = { kind: 'topic', key: t }; selectTab('guides'); }); row.append(b); });
-      s.append(row);
-      panel.append(s);
+      panel.append(headed(T('Topics'), T('See all'), () => selectTab('guides'), row));
     }
     const a = articles();
-    if (a.length) {
-      const s = el('section', 'learn-section');
-      s.append(el('h2', 'learn-h', T('New articles')), list(a.slice(0, 3)));
-      panel.append(s);
-    }
-    const fc = el('button', 'learn-practice');
-    fc.type = 'button';
-    fc.append(el('strong', null, T('Flashcards')), el('span', 'muted', T('Learning games about the elements, with levels and XP')));
-    fc.addEventListener('click', () => selectTab('flashcards'));
-    panel.append(fc);
+    if (a.length) panel.append(headed(T('New articles'), T('See all'), () => selectTab('articles'), list(a.slice(0, 3))));
   }
+
+  /** A section with its heading and, at the end of the heading's line, a link-like button. */
+  function headed(title, more, onMore, body) {
+    const s = el('section', 'learn-section');
+    const head = el('div', 'learn-head');
+    head.append(el('h2', 'learn-h', title));
+    const b = el('button', 'btn learn-more', more);
+    b.type = 'button';
+    b.addEventListener('click', onMore);
+    head.append(b);
+    s.append(head, body);
+    return s;
+  }
+
+  /** Today: the guide in progress (or the first one not finished yet), and with PRO, the review cards due. */
+  function todayCard() {
+    const all = progress();
+    const going = inProgress();
+    const e = going || guides().filter((x) => !isFinished(x, all)).sort(oldestFirst)[0] || null;
+    const dueCards = hasAnyPro() ? due(Date.now(), Infinity).length : 0;
+    if (!e && !dueCards) return null;
+    const card = el('section', 'learn-today');
+    card.append(el('h2', 'learn-overline', T('Today')));
+    if (e) {
+      const row = el('button', 'learn-today-row');
+      row.type = 'button';
+      const text = el('span', 'learn-row-text');
+      text.append(el('strong', null, e.title), el('span', 'muted', going ? T('Continue reading · section {n} of {total}', { n: (all[e.id] ? all[e.id].section : 0) + 1, total: e.sections.length }) : T('Start reading · {n} min', { n: e.minutes })));
+      const bar = el('span', 'learn-bar'); const fill = el('span'); fill.style.width = `${percent(e, all)}%`; bar.append(fill);
+      text.append(bar);
+      row.append(el('span', `learn-tile tone-${Math.max(0, SUBJECTS.indexOf(e.subject)) % 4}`, e.tile), text, chevron());
+      row.addEventListener('click', () => openReader(e));
+      card.append(row);
+    }
+    if (dueCards) {
+      const row = el('div', 'learn-today-row learn-today-review');
+      const text = el('span', 'learn-row-text');
+      text.append(el('strong', null, dueCards === 1 ? T('1 card due') : T('{n} cards due', { n: dueCards })), el('span', 'muted', T('From your flashcard answers')));
+      const go = el('button', 'btn btn-accent', T('Review'));
+      go.type = 'button';
+      // As MainActivity.startStudyReview: Ask Atomic opens and asks for the review.
+      go.addEventListener('click', () => document.dispatchEvent(new CustomEvent('atomic:ai-ask', { detail: { text: T('Review') } })));
+      const ic = el('span', 'learn-today-icon');
+      ic.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 6v3l4-4-4-4v3a8 8 0 0 0-6.76 12.26l1.46-1.46A5.9 5.9 0 0 1 6 12a6 6 0 0 1 6-6zm6.76 1.74L17.3 9.2c.44.84.7 1.79.7 2.8a6 6 0 0 1-6 6v-3l-4 4 4 4v-3a8 8 0 0 0 6.76-12.26z"/></svg>';
+      row.append(ic, text, go);
+      card.append(row);
+    }
+    return card;
+  }
+  const chevron = () => { const s = el('span', 'learn-chevron'); s.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>'; return s; };
 
   function continueCard(e) {
     const all = progress();
@@ -393,13 +434,53 @@ function init() {
     txt.append(el('strong', null, T('Your guides')), el('span', null, T('{n} of {total} guides finished', { n: s.finished, total: s.total })));
     const left = s.total - s.finished;
     txt.append(el('span', 'muted', left === 0 ? T('Every guide finished. Well done!') : s.percent === 0 ? T('Start your first guide to get going.') : T('{n} guides left', { n: left })));
-    card.append(ring, txt);
+    const top = el('div', 'learn-progress-top');
+    top.append(ring, txt);
+    card.append(top);
+
+    // The breakdown (Show breakdown / Hide breakdown): finished guides by subject, each leading to its page, and by
+    // level when the guides have levels at all.
+    const all = progress();
+    const row = (name, part, onClick) => {
+      const r = el(onClick ? 'button' : 'div', 'learn-prow');
+      if (onClick) { r.type = 'button'; r.addEventListener('click', onClick); }
+      const head = el('span', 'learn-prow-head');
+      head.append(el('span', null, name), el('span', 'muted', T('{n} of {total}', { n: part.finished, total: part.total })));
+      const bar = el('span', 'learn-bar'); const fill = el('span'); fill.style.width = `${part.percent}%`; bar.append(fill);
+      r.append(head, bar);
+      return r;
+    };
+    const box = el('div', 'learn-breakdown');
+    box.id = 'learn-breakdown';
+    box.hidden = !breakdownOpen;
+    const subjects = SUBJECTS.map((key) => [key, summary(list.filter((x) => x.subject === key), all)]).filter(([, p]) => p.total);
+    box.append(el('h3', 'learn-overline', T('By subject')));
+    for (const [key, p] of subjects) box.append(row(SUBJECT_NAMES[key], p, () => { page = { kind: 'subject', key }; selectTab('guides'); }));
+    const levels = [...LEVELS, null].map((lv) => [lv, summary(list.filter((x) => x.level === lv), all)]).filter(([, p]) => p.total);
+    if (levels.some(([lv]) => lv)) {
+      box.append(el('h3', 'learn-overline', T('By level')));
+      for (const [lv, p] of levels) box.append(row(LEVEL_NAMES[lv || ''], p));
+    }
+    const toggle = el('button', 'btn learn-more learn-breakdown-toggle', breakdownOpen ? T('Hide breakdown') : T('Show breakdown'));
+    toggle.type = 'button';
+    toggle.setAttribute('aria-expanded', String(breakdownOpen));
+    toggle.setAttribute('aria-controls', box.id);
+    toggle.addEventListener('click', () => {
+      breakdownOpen = !breakdownOpen;
+      try { sessionStorage.setItem('atomic.learn.breakdown', breakdownOpen ? '1' : '0'); } catch {}
+      box.hidden = !breakdownOpen;
+      toggle.textContent = breakdownOpen ? T('Hide breakdown') : T('Show breakdown');
+      toggle.setAttribute('aria-expanded', String(breakdownOpen));
+    });
+    card.append(box, toggle);
     return card;
   }
+  let breakdownOpen = (() => { try { return sessionStorage.getItem('atomic.learn.breakdown') === '1'; } catch { return false; } })();
 
-  function subjectGrid() {
+  function subjectGrid(keys = SUBJECTS) {
     const grid = el('div', 'learn-subjects');
-    SUBJECTS.forEach((key, i) => {
+    keys.forEach((key) => {
+      const i = SUBJECTS.indexOf(key);
       const n = guides().filter((g) => g.subject === key).length;
       const b = el('button', `learn-subject tone-${i % 4}${i === 0 ? ' wide' : ''}`);
       b.type = 'button';
@@ -713,6 +794,8 @@ function init() {
 
   window.addEventListener('popstate', route);
   document.addEventListener('atomic:learn-synced', () => { if (!reading) render(); });
+  // A game started from the All tab (next game, shuffle) is played on the Flashcards tab.
+  document.addEventListener('atomic:flashcards-show', () => { closeReader(false); page = null; if (tab !== 'flashcards') selectTab('flashcards'); scroller().scrollTop = 0; });
   route();
   load();
 }

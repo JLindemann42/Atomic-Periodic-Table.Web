@@ -19,7 +19,7 @@ import {
 import { T, BASE, translateNode } from './i18n.js';
 import { loadStudy, saveStudy, mergeStudy, studyDiffers } from './study.js';
 import { loadLearn, saveLearn, mergeLearn, learnDiffers } from './learn-progress.js';
-import { publishAccount, loadFavorites, saveAllFavorites, loadProgress, loadActivity, recordActivity, replaceActivity, loadChats, saveChats, mergeChats, chatsDiffer } from './state.js';
+import { publishAccount, loadFavorites, saveAllFavorites, loadProgress, loadActivity, recordActivity, replaceActivity, loadChats, saveChats, mergeChats, chatsDiffer, loadPlayed, replacePlayed, mergePlayed, playedDiffers } from './state.js';
 
 const cfgEl = document.getElementById('atomic-config');
 const cfg = cfgEl ? JSON.parse(cfgEl.textContent) : {};
@@ -523,6 +523,9 @@ async function syncAccount() {
       // How far guides have been read (users/{uid}.learn.entries), shared with the apps.
       const cloudLearn = (fresh && fresh.learn && fresh.learn.entries) || {};
       const learn = mergeLearn(loadLearn(), cloudLearn);
+      // When each Learning Game was last played (users/{uid}.gamesPlayed), shared with the apps.
+      const cloudPlayed = fresh && fresh.gamesPlayed && typeof fresh.gamesPlayed === 'object' ? fresh.gamesPlayed : {};
+      const played = mergePlayed(loadPlayed(), cloudPlayed);
 
       const write = {};
       if (notes !== cloudNotes) write[FIELDS.notes] = notes;
@@ -538,6 +541,7 @@ async function syncAccount() {
       if (chatsDiffer(chats, cloudChats)) write.chats = chats;
       if (studyDiffers(study, cloudStudy)) write.study = { cards: study };
       if (learnDiffers(learn, cloudLearn)) write.learn = { entries: learn };
+      if (playedDiffers(played, cloudPlayed)) write.gamesPlayed = played;
       if (Object.keys(write).length) {
         write[FIELDS.lastUpdated] = fb.fs.serverTimestamp();
         await fb.fs.setDoc(fb.fs.doc(fb.db, 'users', uid), write, { merge: true });
@@ -551,6 +555,7 @@ async function syncAccount() {
       saveChats(chats, true);
       saveStudy(study, true);
       saveLearn(learn, true);
+      replacePlayed(mergePlayed(loadPlayed(), played));
       document.dispatchEvent(new CustomEvent('atomic:learn-synced'));
       document.dispatchEvent(new CustomEvent('atomic:chats-synced'));
       document.dispatchEvent(new CustomEvent('atomic:progress-synced'));
