@@ -1926,3 +1926,8 @@ button.learn-prow:hover { border-radius: 10px; background: var(--md-surface-cont
 .fc-ov-all { grid-column: 1 / -1; justify-self: stretch; background: var(--md-on-primary); color: var(--md-primary); border: 0; font-weight: 700; }
 .fc-ov-all:hover { background: color-mix(in srgb, var(--md-on-primary) 88%, var(--md-primary)); }
 @media (prefers-reduced-motion: reduce) { .fc-ov-tile, .fc-ov-bar > span { transition: none; } }
+
+/* Learn lists: a guide's or article's header image whole, in a 4:3 thumbnail instead of a square that cut it off. */
+.learn-tile.learn-thumb { width: 96px; height: auto; aspect-ratio: 4 / 3; border-radius: 14px; }
+.learn-tile.learn-thumb img { object-fit: contain; }
+@media (max-width: 480px) { .learn-tile.learn-thumb { width: 80px; } }

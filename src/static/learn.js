@@ -544,7 +544,8 @@ function init() {
       const b = el('button', 'learn-row');
       b.type = 'button';
       const tile = el('span', `learn-tile tone-${SUBJECTS.indexOf(e.subject) % 4 < 0 ? 0 : SUBJECTS.indexOf(e.subject) % 4}`);
-      if (e.image) { const img = el('img'); img.src = /^https:\/\/i\d\.wp\.com\//.test(e.image) ? `${e.image.split('?')[0]}?w=160&ssl=1` : e.image; img.alt = ''; img.loading = 'lazy'; img.onerror = () => { img.remove(); tile.textContent = e.tile; }; tile.append(img); }
+      // The header image whole, in a 4:3 thumbnail (the shape the homepage's featured images have), never cropped.
+      if (e.image) { tile.classList.add('learn-thumb'); const img = el('img'); img.src = /^https:\/\/i\d\.wp\.com\//.test(e.image) ? `${e.image.split('?')[0]}?w=240&ssl=1` : e.image; img.alt = ''; img.loading = 'lazy'; img.onerror = () => { img.remove(); tile.classList.remove('learn-thumb'); tile.textContent = e.tile; }; tile.append(img); }
       else tile.textContent = e.tile;
       const text = el('span', 'learn-row-text');
       text.append(el('strong', null, e.title));
