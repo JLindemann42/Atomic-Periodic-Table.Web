@@ -498,10 +498,35 @@ function init() {
     const s = el('section', 'learn-section');
     s.append(el('h2', 'learn-h', T('Subjects')), subjectGrid());
     panel.append(s);
+    // Every guide, a tab per subject rather than one long list; in each, easiest level first and in reading order.
     const all = el('section', 'learn-section');
-    all.append(el('h2', 'learn-h', T('Guides')), list(guides()));
+    all.append(el('h2', 'learn-h', T('Guides')));
+    const have = SUBJECTS.filter((key) => guides().some((g) => g.subject === key));
+    if (!have.includes(guideTab)) guideTab = have[0];
+    const bar = el('div', 'learn-chips learn-guide-tabs');
+    bar.setAttribute('role', 'tablist');
+    bar.setAttribute('aria-label', T('Guides'));
+    const box = el('div', 'learn-guide-list');
+    box.setAttribute('role', 'tabpanel');
+    const show = () => {
+      for (const b of bar.children) b.setAttribute('aria-selected', String(b.dataset.subject === guideTab));
+      box.replaceChildren(list(byLevel(guides().filter((g) => g.subject === guideTab)).flatMap((x) => x.guides)));
+      try { sessionStorage.setItem('atomic.learn.guideTab', guideTab); } catch {}
+    };
+    for (const key of have) {
+      const n = guides().filter((g) => g.subject === key).length;
+      const b = el('button', 'learn-chip', `${SUBJECT_NAMES[key]} · ${n}`);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.dataset.subject = key;
+      b.addEventListener('click', () => { guideTab = key; show(); });
+      bar.append(b);
+    }
+    all.append(bar, box);
+    show();
     panel.append(all);
   }
+  let guideTab = (() => { try { return sessionStorage.getItem('atomic.learn.guideTab'); } catch { return null; } })();
 
   function renderPage(panel) {
     const list_ = page.kind === 'subject' ? guides().filter((g) => g.subject === page.key) : guides().filter((g) => g.topic === page.key);

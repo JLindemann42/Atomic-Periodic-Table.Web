@@ -1878,7 +1878,7 @@ html, body { height: 100%; overflow: hidden; }
 
 /* Learn: the post's featured image as the reader's header, and the guides' SVG illustrations. The drawings are made
    for a light page, so they keep a light card in dark mode too. */
-.learn-hero { display: block; width: 100%; max-height: 380px; object-fit: cover; border-radius: 28px; background: var(--md-surface-container-high); }
+.learn-hero { display: block; width: auto; max-width: 100%; height: auto; max-height: 560px; margin-inline: auto; border-radius: 28px; background: var(--md-surface-container-high); }
 .learn-drawing { padding: 16px; border-radius: 24px; background: #fff; }
 .learn-drawing img { display: block; width: 100%; height: auto; max-width: 720px; margin: 0 auto; border-radius: 0; }
 .learn-drawing figcaption { color: #57606a; text-align: center; font-size: 13px; }
@@ -1931,3 +1931,4 @@ button.learn-prow:hover { border-radius: 10px; background: var(--md-surface-cont
 .learn-tile.learn-thumb { width: 96px; height: auto; aspect-ratio: 4 / 3; border-radius: 14px; }
 .learn-tile.learn-thumb img { object-fit: contain; }
 @media (max-width: 480px) { .learn-tile.learn-thumb { width: 80px; } }
+.learn-guide-tabs { margin: 0; }
