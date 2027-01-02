@@ -9,6 +9,7 @@ const IMG_ONERROR_INLINE =
   "if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.remove()}";
 import { present } from '../data.mjs';
 import { icon } from '../icons.mjs';
+import { SIZE, START, wireframe } from '../static/crystal.js';
 import { FAVORITE_PROPERTIES, DEFAULT_FAVORITES } from '../favorites.mjs';
 import { _t } from '../i18n.mjs';
 
@@ -39,11 +40,13 @@ function favoriteBar(site, el) {
 
 // Labels inside a value (Debye temperature): low_temperature_limit, room_temperature.
 const DATA_LABELS = { low_temperature_limit: _t('low temperature limit'), room_temperature: _t('room temperature') };
-const objText = (o, t = (x) => x) =>
+/** "a: 3.6 Å, c: 5.9 Å", without the parts that have no value; undefined when none has. */
+export const objText = (o, t = (x) => x) =>
   o && typeof o === 'object'
     ? Object.entries(o)
+        .filter(([, v]) => present(v))
         .map(([k, v]) => `${DATA_LABELS[k] ? t(DATA_LABELS[k]) : k.replace(/_/g, ' ')}: ${v}`)
-        .join(', ')
+        .join(', ') || undefined
     : o;
 
 function temps(e, kind) {
@@ -70,7 +73,8 @@ function sections(el, site) {
   const p = el.pro;
   const model = present(e.element_model) ? wikimediaImage(e.element_model, 500) : null;
   const shells = present(e.element_shells_electrons) ? String(e.element_shells_electrons).replace(/\s*[A-Z]0\b/g, '') : undefined;
-  const states = (v, sign) => (present(v) ? String(v).trim().split(/[\s,]+/) : []).map((n) => (n === '0' ? '0' : sign + n));
+  // Every state is one digit, so each digit is one: germanium's are written "4 3 2 10".
+  const states = (v, sign) => (present(v) ? String(v).match(/\d/g) || [] : []).map((n) => (n === '0' ? '0' : sign + n));
   const ox = [...new Set([...states(e.oxidation_state_pos, '+'), ...states(e.oxidation_state_neg, '−')])].join(', ');
   return [
     {
@@ -202,8 +206,8 @@ function sections(el, site) {
         [t("In Earth's Crust"), unit(e.earth_crust, 'mg/kg (ppm)')],
         [t("In Earth's Soil"), unit(e.earth_soils, 'mg/kg (ppm)')],
         [t('In Urban Soil'), unit(e.urban_soils, 'mg/kg (ppm)')],
-        [t('In Crustal Rocks'), unit(e.crustal_rocks, 'μg/l')],
-        [t('In Sea Water'), unit(e.sea_water, 'mg/kg (ppm)')],
+        [t('In Crustal Rocks'), unit(e.crustal_rocks, 'mg/kg (ppm)')],
+        [t('In Sea Water'), unit(e.sea_water, 'μg/l')],
         [t('In Sun'), unit(e.sun, t('atoms per 10^6 atoms of silicon'))],
         [t('In Solar System'), unit(e.solar_system, t('atoms per 10^6 atoms of silicon'))],
         [t('In Meteorites'), e.meteorites],
@@ -219,6 +223,9 @@ function sections(el, site) {
         [t('Debye Temperature'), objText(e.debye_temperature, t)],
         P(t('Space Group'), 'space_group', present(p.space_group_name) ? `${p.space_group_name}${present(p.space_group_number) ? ` (${t('No.')} ${p.space_group_number})` : ''}` : undefined),
       ],
+      extra: el.crystal
+        ? html`<div class="crystal" data-crystal="${el.crystal}" role="img" aria-label="${t('Crystal Structure')}"><svg viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true"><path d="${wireframe(el.crystal, START.yaw, START.pitch)}"/></svg></div>`
+        : undefined,
     },
     {
       id: 'hazard',
@@ -382,6 +389,7 @@ export function elementPage(site, el, elements) {
       ${next ? html`<a class="btn" rel="next" href="${site.href(`elements/${next.slug}/`)}">${next.number}. <span>${next.name}</span> →</a>` : ''}
     </nav>
     <script type="module" src="${site.asset('compare.js')}?v=${site.assetVersion}"></script>
+    <script type="module" src="${site.asset('crystal.js')}?v=${site.assetVersion}"></script>
   </article>`;
 
   const jsonLd = {

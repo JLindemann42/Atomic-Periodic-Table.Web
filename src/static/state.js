@@ -1,7 +1,7 @@
 // Shared state between account.js (sign-in, plans, sync) and the tools: the current plan, saved favorites and
 // flashcard progress. Everything here is local to this device; account.js merges it with the account.
 
-import { emptyActivity, recordInto, recordPlayInto } from './sync.js';
+import { emptyActivity, recordInto, recordPlayInto, xpBonusPercent } from './sync.js';
 
 const read = (k, d) => {
   try {
@@ -95,6 +95,11 @@ export function saveProgress(p) {
   document.dispatchEvent(new CustomEvent('atomic:progress-local'));
 }
 
+/** The XP bonus unlocked so far, in percent (XpManager.getXpBonusMultiplier). */
+export const xpBonus = () => xpBonusPercent(loadProgress().xp, hasProPlus());
+/** What a game's XP comes to with a bonus of `percent` (XpManager.addGameXp). */
+export const withBonus = (amount, percent = xpBonus()) => Math.round((amount * (100 + percent)) / 100);
+
 // ---------- Learning Games played (PlayedGames.kt) ----------
 // When each game was last played, epoch ms by category key, shared with the apps as users/{uid}.gamesPlayed. Learn
 // suggests the next game from it: the first one not played yet, or the one played longest ago.
@@ -116,6 +121,22 @@ export function mergePlayed(a, b) {
   return out;
 }
 export const playedDiffers = (merged, cloud) => Object.keys(merged).some((k) => Number((cloud || {})[k]) !== merged[k]);
+
+// ---------- Exam scores (ExamManager.kt) ----------
+// The best share of right answers per exam, in percent, shared with the apps as users/{uid}.examScores.
+
+const EXAM_KEY = 'atomic.examScores';
+export const loadExams = () => read(EXAM_KEY, {});
+export const replaceExams = (m) => write(EXAM_KEY, m);
+/** Only an improvement is stored, so a bad retake cannot undo a pass (ExamManager.recordResult). */
+export function recordExam(key, correct, total) {
+  if (!total) return;
+  const scores = loadExams();
+  const percent = Math.floor((correct * 100) / total);
+  if (percent <= (scores[key] ?? -1)) return;
+  write(EXAM_KEY, { ...scores, [key]: percent });
+  document.dispatchEvent(new CustomEvent('atomic:progress-local'));
+}
 
 // ---------- Ask Atomic's chat history ----------
 // [{ id, title, timestamp, language, messages: [{ id, text, isFromUser, timestamp, extras? }] }], newest first, the

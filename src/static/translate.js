@@ -91,7 +91,7 @@
         }
         if (node.nodeType !== 1) return;
         var tag = node.nodeName;
-        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'CODE') return;
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CODE') return;
         if (node.hasAttribute('lang') && node.getAttribute('lang') === 'en') skip = true;
         if (node.hasAttribute('data-i18n')) skip = false;
         var s = node.dataset && node.dataset.slug ? node.dataset.slug : slug;
@@ -104,6 +104,7 @@
             }
           }
         }
+        if (tag === 'TEXTAREA') return; // its text is the visitor's own; its hint is translated above
         for (var c = node.firstChild; c; c = c.nextSibling) walk(c, skip, s); // an element's own texts (its description) within its article
       })(root, false, slug);
     }

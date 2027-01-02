@@ -12,6 +12,7 @@
     "serve": "node scripts/serve.mjs",
     "dev": "node scripts/build.mjs && node scripts/serve.mjs",
     "release": "node scripts/build.mjs && node scripts/package.mjs",
+    "test": "node --test tests/",
     "release:test": "node scripts/build.mjs --test && node scripts/package.mjs --test"
   },
   "license": "MIT"

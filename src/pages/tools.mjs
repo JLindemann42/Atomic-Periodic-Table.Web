@@ -1,11 +1,10 @@
-// The Tools pages, ported from the Windows app with its layout: a tool card beside a "Favorites:" card (Calculator,
-// Unit Converter, Equation Balancer, Ideal Gas), the Dictionary's card grid, and Flashcards with its Statistics,
-// Lives and PRO+ cards beside the level boxes. The pages are static shells that assets/tools.js and
-// assets/flashcards.js bring to life; the Dictionary is fully static.
+// The Tools pages. The four calculators share one layout with the Android, iOS and Windows apps, "result first": a panel in
+// the accent's colour with what is typed and its answer, then what the answer is made of and the saved ones.
+// The Dictionary is a card grid, and Flashcards has its Statistics, Lives and PRO+ cards beside the level boxes. The pages
+// are static shells that assets/tools.js and assets/flashcards.js bring to life; the Dictionary is fully static.
 //
-// PRO, as in Windows: saving favorites needs any PRO plan (SettingsStore.HasAnyPro); without it the Favorites card
-// shows "Requires PRO-Version". Flashcards: PRO+ games and unlimited lives need PRO+ (Web PRO+ or PRO+ Ultimate),
-// Web PRO gets 60 lives, free 30.
+// PRO: saving favorites needs any PRO plan, and the Favorites card says so without it. Flashcards: PRO+ games and
+// unlimited lives need PRO+ (Web PRO+ or PRO+ Ultimate), Web PRO gets 60 lives, free 30.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,24 +12,38 @@ import { html, raw } from '../format.mjs';
 import { icon } from '../icons.mjs';
 import { _t } from '../i18n.mjs';
 import { cardTitle } from './account.mjs';
+import { formulaText } from '../static/formula.js';
 
 const dataDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'tables');
 const load = (name) => JSON.parse(readFileSync(join(dataDir, `${name}.json`), 'utf8'));
 
-const STAR = raw(icon('star') + icon('starFilled', 'icon icon-filled')); // regular, filled once saved
-const saveBtn = (site) => html`<button class="nav-btn save-btn" type="button" data-action="save-favorite" aria-label="${site.t('Save to favorites')}" title="${site.t('Save to favorites')}">${STAR}</button>`;
+const STAR = raw(icon('star') + icon('starFilled', 'icon icon-filled')); // regular, filled while it is saved
+const saveBtn = (site) => html`<button class="nav-btn save-btn" type="button" data-action="save-favorite" aria-pressed="false" aria-label="${site.t('Add to Favorites')}" title="${site.t('Add to Favorites')}">${STAR}</button>`;
 
-/** The Favorites card with the Windows "Requires PRO-Version" overlay. */
-function favoritesCard(site, kind, emptyText) {
+/** The saved ones, which assets/tools.js fills in: chips under the panel, or rows with more about each. */
+const saved = (site, kind, cls) => html`<ul class="${cls}" role="list" aria-label="${site.t('Favorites')}" data-saved="${kind}" hidden></ul>`;
+
+/** In place of the saved ones while there are none, or no PRO. */
+function favoritesNote(site) {
   const t = site.t;
-  return html`<section class="card tool-card fav-card" data-fav-card="${kind}" aria-labelledby="fav-${kind}">
-    <h2 id="fav-${kind}" class="tool-title">${t('Favorites')}:</h2>
-    <p class="muted fav-empty" data-fav-empty>${t(emptyText)}</p>
-    <ul class="fav-list" role="list" data-fav-list></ul>
-    <div class="pro-overlay" data-pro-overlay>
-      <div><h3>${t('Requires PRO-Version')}</h3><a class="btn btn-accent" href="${site.href('pro/')}">${t('Get PRO Version')}</a></div>
-    </div>
-  </section>`;
+  return html`<section class="ct-section" data-saved-note hidden>
+      <h2 class="ct-heading">${t('Favorites')}</h2>
+      <div class="ct-card ct-note">
+        <p data-saved-none>${t('Currently no favorites')}</p>
+        <p data-saved-pro>${t('In order to access and save to the favorites you need to get the PRO-Version')}</p>
+        <a class="btn btn-accent" data-saved-pro href="${site.href('pro/')}">${t('Get PRO Version')}</a>
+      </div>
+    </section>`;
+}
+
+/** What is typed, in the white field at the top of the panel. */
+function formulaField(site, { id, label, placeholder, attribute }) {
+  const t = site.t;
+  return html`<div class="ct-field">
+          <label class="visually-hidden" for="${id}">${t(label)}</label>
+          <input id="${id}" placeholder="${placeholder}" autocomplete="off" autocapitalize="off" spellcheck="false" ${raw(attribute)}>
+          <button class="nav-btn" type="button" data-action="clear-field" aria-label="${t('Clear')}" title="${t('Clear')}" hidden>${raw(icon('close'))}</button>
+        </div>`;
 }
 
 function toolPage(site, { path, title, description, body, script = 'tools' }) {
@@ -51,22 +64,29 @@ function calculator(site) {
     path: 'calculator/',
     title: _t('Calculator'),
     description: _t('Molar mass calculator: type a chemical formula to get its molar mass and the mass share of each element.'),
-    body: html`<div class="tool-grid" data-tool="calculator">
-      <section class="card tool-card" aria-labelledby="calc-title">
-        <h2 id="calc-title" class="tool-title">${t('Calculator')}:</h2>
-        <div class="tool-input-row">
-          <label class="visually-hidden" for="calc-input">${t('Compound')}</label>
-          <input id="calc-input" class="text-input tool-input" placeholder="${t('Enter compound...')}" autocomplete="off" spellcheck="false" data-calc-input>
-          ${saveBtn(site)}
-        </div>
-        <p class="formula-preview" data-calc-formula aria-hidden="true"></p>
-        <p class="tool-result" data-calc-result>0.0 (g/mol)</p>
-        <ul class="calc-elements" role="list" data-calc-elements></ul>
-      </section>
-      ${favoritesCard(site, 'compounds', _t('Contains a calculator to calculate molar mass for different compounds as well as saving favorites'))}
+    body: html`<div class="ct" data-tool="calculator">
+      <div class="ct-main">
+        <section class="ct-hero">
+          ${formulaField(site, { id: 'calc-input', label: 'Compound', placeholder: 'C6H12O6', attribute: 'data-calc-input' })}
+          <div class="ct-caption"><h2>${t('Molar Mass')}</h2><span data-calc-formula translate="no"></span>${saveBtn(site)}</div>
+          <p class="ct-result" aria-live="polite" translate="no"><span data-calc-result>—</span> <small>g/mol</small></p>
+        </section>
+      </div>
+      <div class="ct-side">
+        <section class="ct-section" data-calc-share hidden>
+          <h2 class="ct-heading">${t('Share of the mass')}</h2>
+          <div class="ct-bar" aria-hidden="true" translate="no" data-calc-bar></div>
+          <ul class="ct-card ct-rows" role="list" data-calc-elements></ul>
+        </section>
+        <section class="ct-section" data-saved-section hidden><h2 class="ct-heading">${t('Favorites')}</h2>${saved(site, 'compounds', 'ct-card ct-rows')}</section>
+        ${favoritesNote(site)}
+      </div>
     </div>`,
   });
 }
+
+const PILL = raw('<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m5 6.5 3-3 3 3m0 3-3 3-3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+const unitPill = (label, attribute) => html`<span class="ct-pill"><select aria-label="${label}" ${raw(attribute)}></select>${PILL}</span>`;
 
 function unitConverter(site) {
   const t = site.t;
@@ -74,23 +94,30 @@ function unitConverter(site) {
     path: 'unit-converter/',
     title: _t('Unit Converter'),
     description: _t('Convert between units of length, mass, volume, area, velocity, energy, temperature, pressure and more.'),
-    body: html`<div class="tool-grid" data-tool="unit-converter">
-      <section class="card tool-card" aria-labelledby="uc-title">
-        <div class="tool-head"><h2 id="uc-title" class="tool-title">${t('Unit Converter')}</h2>
-          ${saveBtn(site)}</div>
-        <label class="field-label" for="uc-category">${t('Category')}</label>
-        <select id="uc-category" class="select-input" data-uc-category></select>
-        <div class="uc-row">
-          <input class="text-input tool-input" inputmode="decimal" placeholder="${t('Enter value')}" aria-label="${t('Value')}" data-uc-input>
-          <select class="select-input" aria-label="${t('From unit')}" data-uc-from></select>
-        </div>
-        <div class="uc-row">
-          <input class="text-input tool-input" readonly aria-label="${t('Result')}" data-uc-output>
-          <select class="select-input" aria-label="${t('To unit')}" data-uc-to></select>
-        </div>
-        <div class="formula-card"><strong>${t('Formula')}:</strong> <span data-uc-formula></span></div>
-      </section>
-      ${favoritesCard(site, 'unitConversions', _t('Convert between units and save favorites for later use'))}
+    body: html`<div class="ct" data-tool="unit-converter">
+      <div class="ct-wide ct-choices" role="radiogroup" aria-label="${t('Category')}" data-uc-categories></div>
+      <div class="ct-main">
+        <section class="ct-pair">
+          <div class="ct-from">
+            ${unitPill(t('From unit'), 'data-uc-from')}
+            <input class="ct-number" inputmode="decimal" autocomplete="off" aria-label="${t('Value')}" value="1" data-uc-input>
+          </div>
+          <button class="ct-swap" type="button" aria-label="${t('Swap the units')}" title="${t('Swap the units')}" data-uc-swap>${raw(icon('swap'))}</button>
+          <div class="ct-to">
+            ${unitPill(t('To unit'), 'data-uc-to')}
+            <output class="ct-number" aria-label="${t('Result')}" translate="no" data-uc-output></output>
+          </div>
+        </section>
+        <div class="ct-formula"><p data-uc-formula translate="no"></p>${saveBtn(site)}</div>
+        ${saved(site, 'unitConversions', 'ct-chips')}
+      </div>
+      <div class="ct-side">
+        <section class="ct-section">
+          <h2 class="ct-heading">${t('In every unit')}</h2>
+          <ul class="ct-card ct-rows" role="list" data-uc-every></ul>
+        </section>
+        ${favoritesNote(site)}
+      </div>
     </div>`,
   });
 }
@@ -103,49 +130,59 @@ function equationBalancer(site) {
     path: 'equation-balancer/',
     title: _t('Equation Balancer'),
     description: _t('Balance chemical equations with whole-number coefficients and check the atoms on each side.'),
-    body: html`<div class="tool-grid" data-tool="equation-balancer">
-      <section class="card tool-card" aria-labelledby="eb-title">
-        <h2 id="eb-title" class="tool-title">${t('Balance an equation')}</h2>
-        <div class="tool-input-row">
-          <label class="visually-hidden" for="eb-input">${t('Equation')}</label>
-          <input id="eb-input" class="text-input tool-input" placeholder="Fe + O2 -> Fe2O3" autocomplete="off" spellcheck="false" data-eb-input>
-          ${saveBtn(site)}
-        </div>
-        <div class="eb-result">${raw(icon('check', 'icon'))}<p data-eb-result>${t('Type an equation with an arrow, for example Fe + O2 -> Fe2O3.')}</p></div>
-        <div class="eb-tally" data-eb-tally hidden><h3>${t('Atom check')}</h3><ul role="list" data-eb-tally-list></ul></div>
-        <h3 class="eb-sub">${t('Examples')}</h3>
-        <div class="eb-examples">${BALANCER_EXAMPLES.map((e) => html`<button class="btn chip-btn" type="button" data-eb-example="${e}">${e}</button>`)}</div>
-        <p class="muted small">${t('Arrows can be written ->, =>, = or →. State symbols such as (s), (l), (g) and (aq) are ignored.')}</p>
-      </section>
-      ${favoritesCard(site, 'equations', _t('Balance different chemical reactions and save favorites for later use'))}
+    body: html`<div class="ct" data-tool="equation-balancer">
+      <div class="ct-main">
+        <section class="ct-hero">
+          ${formulaField(site, { id: 'eb-input', label: 'Equation', placeholder: 'Fe + O2 -> Fe2O3', attribute: 'data-eb-input' })}
+          <div class="ct-caption"><h2>${t('Balanced equation')}</h2>${saveBtn(site)}</div>
+          <p class="ct-equation" aria-live="polite" data-eb-result>${t('Type an equation with an arrow, for example Fe + O2 -> Fe2O3.')}</p>
+        </section>
+        <section class="ct-section">
+          <h2 class="ct-heading">${t('Examples')}</h2>
+          <div class="ct-chips">${BALANCER_EXAMPLES.map((e) => html`<button class="ct-chip" type="button" data-eb-example="${e}">${formulaText(e)}</button>`)}</div>
+          <p class="muted small">${t('Arrows can be written ->, =>, = or →. State symbols such as (s), (l), (g) and (aq) are ignored.')}</p>
+        </section>
+      </div>
+      <div class="ct-side">
+        <section class="ct-section" data-eb-tally hidden>
+          <h2 class="ct-heading">${t('Atom check')}</h2>
+          <ul class="ct-card ct-rows" role="list" data-eb-tally-list></ul>
+        </section>
+        <section class="ct-section" data-saved-section hidden><h2 class="ct-heading">${t('Favorites')}</h2>${saved(site, 'equations', 'ct-card ct-rows')}</section>
+        ${favoritesNote(site)}
+      </div>
     </div>`,
   });
 }
 
 function idealGas(site) {
   const t = site.t;
-  const row = (key, label, unitKey) => html`<div class="gas-row" data-gas-row="${key}">
-      <label class="field-label" for="gas-${key}">${t(label)}:</label>
-      <div class="uc-row"><input id="gas-${key}" class="text-input tool-input" inputmode="decimal" data-gas-input="${key}">
-      ${unitKey ? html`<select class="select-input" aria-label="${t('{name} unit', { name: t(label) })}" data-gas-unit="${key}"></select>` : html`<span class="unit-fixed">mol</span>`}</div>
-    </div>`;
+  const quantities = [['pressure', 'P', t('Pressure')], ['volume', 'V', t('Volume')], ['moles', 'n', t('Moles')], ['temperature', 'T', t('Temperature')]];
+  const unit = (key, name) => (key === 'moles' ? html`<span class="ct-pill ct-fixed" translate="no">mol</span>` : unitPill(t('{name} unit', { name }), `data-gas-unit="${key}"`));
   return toolPage(site, {
     path: 'ideal-gas/',
     title: _t('Ideal Gas Calculator'),
     description: _t('Ideal gas law calculator (PV = nRT): solve for pressure, volume, amount or temperature in common units.'),
-    body: html`<div class="tool-grid" data-tool="ideal-gas">
-      <section class="card tool-card" aria-labelledby="gas-title">
-        <h2 id="gas-title" class="tool-title">${t('Ideal Gas Law Calculator (PV=nRT)')}:</h2>
-        <label class="field-label" for="gas-solve">${t('Calculate')}:</label>
-        <select id="gas-solve" class="select-input" data-gas-solve>
-          <option value="pressure">${t('Pressure (P)')}</option><option value="volume">${t('Volume (V)')}</option>
-          <option value="moles">${t('Moles (n)')}</option><option value="temperature">${t('Temperature (T)')}</option>
-        </select>
-        ${row('pressure', 'Pressure (P)', true)}${row('volume', 'Volume (V)', true)}${row('moles', 'Moles (n)', false)}${row('temperature', 'Temperature (T)', true)}
-        <div class="gas-result"><p class="tool-result" data-gas-result>---</p>
-          ${saveBtn(site)}</div>
-      </section>
-      ${favoritesCard(site, 'idealGas', _t('Calculate ideal gas properties using the ideal gas law equation PV=nRT. Choose which variable to calculate and enter the other three values.'))}
+    body: html`<div class="ct" data-tool="ideal-gas">
+      <div class="ct-main">
+        <div class="ct-section">
+          <h2 class="ct-heading" id="gas-solve">${t('Calculate')}</h2>
+          <div class="ct-segments" role="radiogroup" aria-labelledby="gas-solve">${quantities.map(([key, symbol, name]) => html`<label><input class="visually-hidden" type="radio" name="gas-solve" value="${key}"${raw(key === 'pressure' ? ' checked' : '')}><span><b translate="no">${symbol}</b><small>${name}</small></span></label>`)}</div>
+        </div>
+        <section class="ct-hero">
+          <div class="ct-caption">${quantities.map(([key, , name]) => html`<h2 data-gas-name="${key}" hidden>${name}</h2>`)}${saveBtn(site)}</div>
+          <div class="ct-answer"><output class="ct-result" aria-live="polite" translate="no" data-gas-result>—</output><span data-gas-answer-unit></span></div>
+        </section>
+        ${quantities.map(([key, , name]) => html`<div class="ct-card ct-value" data-gas-row="${key}">
+          <label for="gas-${key}">${name}</label>
+          <input id="gas-${key}" class="ct-number" inputmode="decimal" autocomplete="off" placeholder="0" data-gas-input="${key}">
+          <span data-gas-unit-slot="${key}">${unit(key, name)}</span>
+        </div>`)}
+      </div>
+      <div class="ct-side">
+        <section class="ct-section" data-saved-section hidden><h2 class="ct-heading">${t('Favorites')}</h2>${saved(site, 'idealGas', 'ct-card ct-rows')}</section>
+        ${favoritesNote(site)}
+      </div>
     </div>`,
   });
 }

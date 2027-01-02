@@ -1,6 +1,7 @@
 // Loads element data from Atomic-Shared-Data (elements_{lang}.json) and shapes it for the pages.
 import { readFile } from 'node:fs/promises';
 import { _t } from './i18n.mjs';
+import { latticeOf } from './static/crystal.js';
 
 export async function loadRaw(source) {
   if (/^https?:\/\//.test(source)) {
@@ -41,7 +42,7 @@ export function present(v) {
   if (v === undefined || v === null) return false;
   if (typeof v === 'object') return Object.keys(v).length > 0;
   const s = String(v).trim();
-  return s !== '' && !/^-{2,}/.test(s) && s !== '-';
+  return s !== '' && !/^-{2,}/.test(s) && s !== '-' && s !== 'null'; // darmstadtium's lattice constants are the text "null"
 }
 
 /** Grid position, matching PeriodicTablePage.xaml (row 8/9 hold the f-block, starting in column 4). */
@@ -126,6 +127,7 @@ export function normalize(raw, enRaw = raw, t = (s) => s) {
       ionizationEnergies: ionizationEnergies(e),
       raw: withoutPro(e), // PRO fields never reach a static page
       pro: onlyPro(e), // served to PRO users only, see build.mjs
+      crystal: latticeOf((enRaw[slug] || e).crystal_structure), // the wireframe goes by the English name
       code: e.element_code, // the key element notes are stored under in users/{uid}.notes, on every platform
 
     };

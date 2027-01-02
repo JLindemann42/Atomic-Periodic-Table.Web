@@ -15,8 +15,11 @@ export function learnPage(site) {
     navKey: 'learn/',
     bodyClass: 'page-learn',
     body: html`<div class="learn" data-learn data-posts="${site.dataHref('learn/posts.json')}" data-posts-live="${site.config.learnPostsUrl}">
+      <div class="learn-toolbar">
       <div class="learn-chips" role="tablist" aria-label="${t('Learn')}">
         ${raw(tabs.map(([id, label], i) => `<button class="learn-chip" type="button" role="tab" id="learn-tab-${id}" aria-controls="learn-panel-${id}" aria-selected="${i === 0}" data-learn-tab="${id}">${t(label)}</button>`).join(''))}
+      </div>
+      <div class="learn-search"><input class="text-input" type="search" placeholder="${t('Search guides and articles')}" aria-label="${t('Search guides and articles')}" data-learn-search></div>
       </div>
       <div class="learn-panels" data-learn-panels>
         <section class="learn-panel" id="learn-panel-all" role="tabpanel" aria-labelledby="learn-tab-all" data-learn-panel="all"><p class="muted">${t('Loading…')}</p></section>

@@ -10,10 +10,11 @@
 // a series reads in the order it was published; posts published at the same time go by the number they give
 // themselves ("Guide 4 of 20"), which keeps a batch published together in its intended order.
 import { T, LANG, BASE } from './i18n.js';
-import { loadLearn, openAt, finish } from './learn-progress.js';
+import { loadLearn, openAt, finish, resumeAt, currentSubject, currentLevel, journey, bandOrder, BAND_SIZE } from './learn-progress.js';
 import { overviewCard } from './flashcards.js';
 import { hasAnyPro } from './state.js';
 import { due } from './study.js';
+import { USUAL, panelOf } from './learn-art.js';
 
 const root = document.querySelector('[data-learn]');
 if (root) init();
@@ -22,7 +23,8 @@ function init() {
   const panels = Object.fromEntries([...root.querySelectorAll('[data-learn-panel]')].map((p) => [p.dataset.learnPanel, p]));
   const tabs = [...root.querySelectorAll('[data-learn-tab]')];
   const reader = root.querySelector('[data-learn-reader]');
-  const chips = root.querySelector('.learn-chips');
+  const toolbar = root.querySelector('.learn-toolbar');
+  const search = root.querySelector('[data-learn-search]');
   let entries = [];
   let state = 'loading';
   let page = null; // a subject or topic page over the Guides tab: { kind: 'subject' | 'topic', key }
@@ -30,9 +32,9 @@ function init() {
 
   // ---------- Posts ----------
   const GUIDE_TERM = 'guides', GUIDE_TAG = 'guide', ARTICLE_TERM = 'article';
-  const SUBJECTS = ['introduction', 'chemistry', 'physics', 'mathematics', 'biology'];
+  const SUBJECTS = ['introduction', 'chemistry', 'physics', 'mathematics', 'biology', 'water'];
   const LEVELS = ['beginner', 'intermediate', 'advanced'];
-  const SUBJECT_NAMES = { introduction: T('Introduction'), chemistry: T('Chemistry'), physics: T('Physics'), mathematics: T('Mathematics'), biology: T('Biology') };
+  const SUBJECT_NAMES = { introduction: T('Introduction'), chemistry: T('Chemistry'), physics: T('Physics'), mathematics: T('Mathematics'), biology: T('Biology'), water: T('Water') };
   const LEVEL_NAMES = { beginner: T('Beginner'), intermediate: T('Intermediate'), advanced: T('Advanced'), '': T('More guides') };
   const decode = (s) => { const t = document.createElement('textarea'); t.innerHTML = String(s || ''); return t.value; };
 
@@ -97,6 +99,7 @@ function init() {
   const htmlOf = (el) => { const d = document.createElement('div'); d.append(el.cloneNode(true)); return clean(d); };
   const textOnly = (html) => { const d = document.createElement('div'); d.innerHTML = html; return (d.textContent || '').trim(); };
 
+  const ASK_HEADING = 'ask atomic';
   const ANSWER_KEY = /(\d+)\s*[.):]\s*([A-Z])\b/g;
   const QUESTION_NUMBER = /^(\d+)[.)]\s*/;
   const OPTION_LETTER = /^([A-Z])[.)]\s+/;
@@ -106,6 +109,7 @@ function init() {
     let sectionTitle = title;
     let blocks = [];
     let question = null;
+    let lastHeading = '';
     const quizzes = new Map();
     const used = new Set();
     const flushQuestion = () => { if (question) blocks.push({ type: 'text', html: escHtml(`Q: ${question}`) }); question = null; };
@@ -143,6 +147,7 @@ function init() {
       if (/^H[1-6]$/.test(tag)) {
         const text = el.textContent.trim();
         if (!text) return;
+        lastHeading = text;
         if (isGuide && tag === 'H2') { close(); sectionTitle = text; } else add({ type: 'heading', text });
       } else if (tag === 'P') {
         el.querySelectorAll('img').forEach((img) => image(img, null));
@@ -156,7 +161,7 @@ function init() {
           }
         }
         addHtml(htmlOf(el).replace(/^<p>|<\/p>$/g, ''));
-      } else if (tag === 'UL') addHtml(htmlOf(el));
+      } else if (tag === 'UL') { if (!(isGuide && lastHeading.toLowerCase() === ASK_HEADING && askList(el))) addHtml(htmlOf(el)); }
       else if (tag === 'OL') addHtml(htmlOf(el));
       else if (tag === 'BLOCKQUOTE' || tag === 'PRE') addHtml(clean(el));
       else if (tag === 'TABLE') table(el);
@@ -197,6 +202,12 @@ function init() {
       const markup = new XMLSerializer().serializeToString(copy);
       add({ type: 'svg', src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`, ratio: vb.length === 4 ? vb[3] / vb[2] : null, alt: label.trim(), caption: (caption || '').trim() || null });
     }
+    /** The questions a guide suggests under its "Ask Atomic" heading, written in quotes: here each is a tap away. */
+    function askList(ul) {
+      const questions = [...ul.children].filter((li) => li.tagName === 'LI').map((li) => li.textContent.trim().replace(/^[“"]|[”"]$/g, '').trim()).filter(Boolean);
+      if (questions.length) add({ type: 'ask', questions });
+      return questions.length > 0;
+    }
     function image(img, caption) {
       const url = img.getAttribute('src') || '';
       if (/^https?:\/\//.test(url)) add({ type: 'image', url, caption: (caption || '').trim() || null, alt: img.getAttribute('alt') || '' });
@@ -235,6 +246,8 @@ function init() {
   function byLevel(list) {
     return [...LEVELS, null].map((level) => ({ level, guides: list.filter((g) => g.level === level).sort(oldestFirst) })).filter((g) => g.guides.length);
   }
+
+  const ofSubject = (key) => guides().filter((g) => g.subject === key);
 
   // ---------- Progress ----------
   const progress = () => loadLearn();
@@ -282,8 +295,16 @@ function init() {
     for (const [k, p] of Object.entries(panels)) p.hidden = k !== tab;
     if (push) history.replaceState(null, '', tab === 'all' ? location.pathname : `#${tab}`);
     if (tab !== 'guides') page = null;
+    search.parentElement.hidden = tab === 'flashcards';
     render();
   }
+  /** Another tab, or a subject's or topic's page over Guides, from its top. */
+  function go(id, to = null) {
+    page = to;
+    selectTab(id);
+    scroller().scrollTo(0, 0);
+  }
+  search.addEventListener('input', () => { query = search.value.trim(); render(); });
   tabs.forEach((t) => t.addEventListener('click', () => { closeReader(false); page = null; selectTab(t.dataset.learnTab); }));
   function route() {
     const h = decodeURIComponent(location.hash.slice(1));
@@ -308,24 +329,12 @@ function init() {
       panel.append(p);
       return;
     }
-    if (tab !== 'all' || !page) panel.append(searchBox());
     if (query) { panel.append(results()); return; }
     if (tab === 'all') renderAll(panel);
     else if (tab === 'guides') page ? renderPage(panel) : renderGuides(panel);
     else renderArticles(panel);
   }
 
-  function searchBox() {
-    const wrap = el('div', 'learn-search');
-    const input = el('input', 'text-input');
-    input.type = 'search';
-    input.placeholder = T('Search guides and articles');
-    input.setAttribute('aria-label', T('Search guides and articles'));
-    input.value = query;
-    input.addEventListener('input', () => { query = input.value.trim(); const pos = input.selectionStart; render(); const again = panels[tab].querySelector('.learn-search input'); if (again) { again.focus(); again.setSelectionRange(pos, pos); } });
-    wrap.append(input);
-    return wrap;
-  }
   function results() {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const scope = tab === 'guides' ? guides() : tab === 'articles' ? articles() : entries;
@@ -337,50 +346,134 @@ function init() {
     return box;
   }
 
-  // The All tab, as LearnFragment's section_all: Today (the guide to go on with, and the study coach's cards due),
-  // how far the guides are read with a breakdown to open, the flashcards' overview, then subjects, topics and the
-  // newest articles.
+  // The All tab: what LearnFragment's section_all has, laid out for the width of a window as the homepage's
+  // "Learn and news" page is: a band with the subject to go on with and four more, Today and the progress beside the flashcards, a shelf
+  // of covers from the subject being read, the topics, and the newest articles in a panel of their own.
   function renderAll(panel) {
     const g = guides();
+    if (g.length) panel.append(band(true));
+    const side = el('div', 'learn-dash-side');
     const today = todayCard();
-    if (today) panel.append(today);
-    if (g.length) panel.append(progressCard(g));
-    panel.append(overviewCard({ allGames: () => selectTab('flashcards') }));
-    if (g.length) {
-      // Introduction has done its job once its guides are read, and leaves the grid here (it stays under Guides).
-      const intro = g.filter((x) => x.subject === 'introduction');
-      const all = progress();
-      const introDone = intro.length > 0 && intro.every((x) => isFinished(x, all));
-      panel.append(headed(T('Subjects'), T('View all'), () => selectTab('guides'), subjectGrid(introDone ? SUBJECTS.slice(1) : SUBJECTS)));
+    if (today) side.append(today);
+    if (g.length) side.append(progressCard(g));
+    const dash = el('div', 'learn-dash');
+    if (side.children.length) dash.append(side);
+    dash.append(overviewCard({ allGames: () => go('flashcards') }));
+    panel.append(dash);
+    const all = progress();
+    // One subject at a time: the next one takes its place once it is read. The others are a tile away in the band.
+    const key = currentSubject(g, SUBJECTS, all);
+    if (key) {
+      // In reading order, what is not read yet first, so the shelf always starts with what to read next.
+      const order = byLevel(ofSubject(key)).flatMap((x) => x.guides);
+      const next = [...order.filter((x) => !isFinished(x, all)), ...order.filter((x) => isFinished(x, all))];
+      const row = covers(next.slice(0, SHELF));
+      row.classList.add('learn-shelf');
+      panel.append(headed(SUBJECT_NAMES[key], T('See all'), () => go('guides', { kind: 'subject', key }), row, readOf(order)));
     }
-    const topics = [...new Set(g.map((x) => x.topic).filter(Boolean))].slice(0, 6);
+    const topics = [...new Set(g.map((x) => x.topic).filter(Boolean))].slice(0, 12);
     if (topics.length) {
       const row = el('div', 'learn-topics');
-      topics.forEach((t, i) => { const b = el('button', `learn-topic tone-${i % 4}`); b.type = 'button'; b.append(el('span', 'learn-tile', t.slice(0, 2)), el('span', null, t)); b.addEventListener('click', () => { page = { kind: 'topic', key: t }; selectTab('guides'); }); row.append(b); });
-      panel.append(headed(T('Topics'), T('See all'), () => selectTab('guides'), row));
+      topics.forEach((t, i) => { const b = el('button', `learn-topic tone-${i % 4}`); b.type = 'button'; b.append(el('span', 'learn-tile', t.slice(0, 2)), el('span', null, t)); b.addEventListener('click', () => go('guides', { kind: 'topic', key: t })); row.append(b); });
+      panel.append(headed(T('Topics'), T('See all'), () => go('guides'), row));
     }
     const a = articles();
-    if (a.length) panel.append(headed(T('New articles'), T('See all'), () => selectTab('articles'), list(a.slice(0, 3))));
+    if (a.length) {
+      const news = headed(T('New articles'), T('See all'), () => go('articles'), newsList(a.slice(0, 5)));
+      news.classList.add('learn-news');
+      panel.append(news);
+    }
   }
+  /** The covers a shelf holds: a row on the widest page; a narrower one hides those that do not fit (styles.css). */
+  const SHELF = 5;
 
-  /** A section with its heading and, at the end of the heading's line, a link-like button. */
-  function headed(title, more, onMore, body) {
+  /** The band's headline on All, which moves on as guides are read. */
+  const HEADLINES = {
+    new: T('Short guides that start with the first element and build up from there.'),
+    started: T('Good start. Every guide builds on the last one.'),
+    quarter: T("You've got the basics. Time to go deeper."),
+    half: T('Halfway there. You know more than most.'),
+    most: T('The finish line is in sight.'),
+    all: T("You've read every guide. Pick any one to refresh your memory."),
+  };
+
+  /**
+   * The band of subjects. On Guides every guide, then a tile per subject, the one open marked. On All (`headline`) the
+   * subject to go on with, twice as wide, and four more; the rest, and every guide, once they are asked for.
+   */
+  function band(headline) {
+    const s = el('section', 'learn-band');
+    s.setAttribute('aria-label', T('Subjects'));
+    const g = guides();
+    const all = progress();
+    if (headline) s.append(el('p', 'learn-band-title', HEADLINES[journey(summary(g, all).finished, g.length)]));
+    const every = !headline || subjectsOpen;
+    const grid = el('div', `learn-subjects${every ? ' learn-subjects-every' : ''}`);
+    grid.id = `learn-subjects-${headline ? 'all' : 'guides'}`;
+    const tile = (name, list_, current, to, label = null) => {
+      const b = el('button', 'learn-subject');
+      b.type = 'button';
+      b.disabled = !list_.length;
+      if (current) b.setAttribute('aria-current', 'true');
+      const n = list_.length;
+      if (label) b.append(el('span', 'learn-overline', label));
+      b.append(el('strong', null, name), el('span', null, n === 1 ? T('1 guide') : T('{n} guides', { n })));
+      const p = summary(list_, all).percent;
+      if (p) { const bar = el('span', 'learn-bar'); const fill = el('span'); fill.style.width = `${p}%`; bar.append(fill); b.append(bar); }
+      // The page is drawn anew: the tile pressed keeps the focus.
+      b.addEventListener('click', () => { go('guides', to); const again = panels.guides.querySelector('.learn-subject[aria-current]'); if (again) again.focus({ preventScroll: true }); });
+      grid.append(b);
+    };
+    const everything = () => tile(T('Everything'), g, tab === 'guides' && !page, null);
+    const subject = (key, label) => tile(SUBJECT_NAMES[key], g.filter((x) => x.subject === key), Boolean(page && page.kind === 'subject' && page.key === key), { kind: 'subject', key }, label);
+    s.append(grid);
+    if (!headline) {
+      everything();
+      for (const key of SUBJECTS) subject(key);
+      return s;
+    }
+    // There is nothing to go on with once every guide is read.
+    const current = currentSubject(g, SUBJECTS, all);
+    const label = current && (ofSubject(current).some((x) => all[x.id]) ? T('Continue learning') : T('Up next'));
+    bandOrder(g, SUBJECTS, current).slice(0, every ? undefined : BAND_SIZE).forEach((key, i) => subject(key, i ? null : label));
+    if (every) everything();
+    const toggle = el('button', 'btn learn-more learn-subjects-toggle', every ? T('Show fewer') : T('Show all subjects'));
+    toggle.type = 'button';
+    toggle.setAttribute('aria-expanded', String(every));
+    toggle.setAttribute('aria-controls', grid.id);
+    toggle.addEventListener('click', () => {
+      subjectsOpen = !subjectsOpen;
+      try { sessionStorage.setItem('atomic.learn.subjects', subjectsOpen ? '1' : '0'); } catch {}
+      const again = band(true);
+      s.replaceWith(again);
+      again.querySelector('.learn-subjects-toggle').focus({ preventScroll: true });
+    });
+    s.append(toggle);
+    return s;
+  }
+  let subjectsOpen = (() => { try { return sessionStorage.getItem('atomic.learn.subjects') === '1'; } catch { return false; } })();
+
+  /** "3 of 14 read". */
+  const readOf = (list_) => el('span', 'muted', T('{n} of {total} read', { n: summary(list_).finished, total: list_.length }));
+
+  /** A section with its heading and, at the end of the heading's line, a link-like button, after `note` if there is one. */
+  function headed(title, more, onMore, body, note = null) {
     const s = el('section', 'learn-section');
     const head = el('div', 'learn-head');
     head.append(el('h2', 'learn-h', title));
     const b = el('button', 'btn learn-more', more);
     b.type = 'button';
     b.addEventListener('click', onMore);
-    head.append(b);
+    if (note) { const end = el('div', 'learn-head-end'); end.append(note, b); head.append(end); } else head.append(b);
     s.append(head, body);
     return s;
   }
 
-  /** Today: the guide in progress (or the first one not finished yet), and with PRO, the review cards due. */
+  /** Today: the guide in progress (or the next one of the subject All shows), and with PRO, the review cards due. */
   function todayCard() {
     const all = progress();
     const going = inProgress();
-    const e = going || guides().filter((x) => !isFinished(x, all)).sort(oldestFirst)[0] || null;
+    const e = going || byLevel(ofSubject(currentSubject(guides(), SUBJECTS, all))).flatMap((x) => x.guides).find((x) => !isFinished(x, all)) || null;
     const dueCards = hasAnyPro() ? due(Date.now(), Infinity).length : 0;
     if (!e && !dueCards) return null;
     const card = el('section', 'learn-today');
@@ -455,7 +548,7 @@ function init() {
     box.hidden = !breakdownOpen;
     const subjects = SUBJECTS.map((key) => [key, summary(list.filter((x) => x.subject === key), all)]).filter(([, p]) => p.total);
     box.append(el('h3', 'learn-overline', T('By subject')));
-    for (const [key, p] of subjects) box.append(row(SUBJECT_NAMES[key], p, () => { page = { kind: 'subject', key }; selectTab('guides'); }));
+    for (const [key, p] of subjects) box.append(row(SUBJECT_NAMES[key], p, () => go('guides', { kind: 'subject', key })));
     const levels = [...LEVELS, null].map((lv) => [lv, summary(list.filter((x) => x.level === lv), all)]).filter(([, p]) => p.total);
     if (levels.some(([lv]) => lv)) {
       box.append(el('h3', 'learn-overline', T('By level')));
@@ -477,87 +570,154 @@ function init() {
   }
   let breakdownOpen = (() => { try { return sessionStorage.getItem('atomic.learn.breakdown') === '1'; } catch { return false; } })();
 
-  function subjectGrid(keys = SUBJECTS) {
-    const grid = el('div', 'learn-subjects');
-    keys.forEach((key) => {
-      const i = SUBJECTS.indexOf(key);
-      const n = guides().filter((g) => g.subject === key).length;
-      const b = el('button', `learn-subject tone-${i % 4}${i === 0 ? ' wide' : ''}`);
-      b.type = 'button';
-      b.disabled = !n;
-      b.append(el('strong', null, SUBJECT_NAMES[key]), el('span', null, n === 1 ? T('1 guide') : T('{n} guides', { n })));
-      b.addEventListener('click', () => { page = { kind: 'subject', key }; selectTab('guides'); });
-      grid.append(b);
-    });
-    return grid;
-  }
-
+  /** The band, then a row of each subject's guides, from the level to go on with; See all has the rest. */
   function renderGuides(panel) {
+    panel.append(band(false));
     const cont = inProgress();
     if (cont) panel.append(continueCard(cont));
-    const s = el('section', 'learn-section');
-    s.append(el('h2', 'learn-h', T('Subjects')), subjectGrid());
-    panel.append(s);
-    // Every guide, a tab per subject rather than one long list; in each, easiest level first and in reading order.
-    const all = el('section', 'learn-section');
-    all.append(el('h2', 'learn-h', T('Guides')));
-    const have = SUBJECTS.filter((key) => guides().some((g) => g.subject === key));
-    if (!have.includes(guideTab)) guideTab = have[0];
-    const bar = el('div', 'learn-chips learn-guide-tabs');
-    bar.setAttribute('role', 'tablist');
-    bar.setAttribute('aria-label', T('Guides'));
-    const box = el('div', 'learn-guide-list');
-    box.setAttribute('role', 'tabpanel');
-    const show = () => {
-      for (const b of bar.children) b.setAttribute('aria-selected', String(b.dataset.subject === guideTab));
-      box.replaceChildren(list(byLevel(guides().filter((g) => g.subject === guideTab)).flatMap((x) => x.guides)));
-      try { sessionStorage.setItem('atomic.learn.guideTab', guideTab); } catch {}
-    };
-    for (const key of have) {
-      const n = guides().filter((g) => g.subject === key).length;
-      const b = el('button', 'learn-chip', `${SUBJECT_NAMES[key]} · ${n}`);
-      b.type = 'button';
-      b.setAttribute('role', 'tab');
-      b.dataset.subject = key;
-      b.addEventListener('click', () => { guideTab = key; show(); });
-      bar.append(b);
+    const all = progress();
+    for (const key of SUBJECTS) {
+      const inSubject = ofSubject(key);
+      if (!inSubject.length) continue;
+      const groups = byLevel(inSubject);
+      const current = currentLevel(groups, (g) => isFinished(g, all));
+      const row = covers(current.guides.slice(0, SHELF));
+      row.classList.add('learn-shelf');
+      const s = headed(SUBJECT_NAMES[key], T('See all'), () => go('guides', { kind: 'subject', key }), row, readOf(inSubject));
+      s.querySelector('.learn-more').setAttribute('aria-label', `${T('See all')}, ${SUBJECT_NAMES[key]}`);
+      if (current.level || groups.length > 1) {
+        const h = el('div', 'learn-head');
+        h.append(el('h3', 'learn-level', LEVEL_NAMES[current.level || '']));
+        // A single level has read as many as its subject, which says so already.
+        if (groups.length > 1) h.append(readOf(current.guides));
+        row.before(h);
+      }
+      panel.append(s);
     }
-    all.append(bar, box);
-    show();
-    panel.append(all);
   }
-  let guideTab = (() => { try { return sessionStorage.getItem('atomic.learn.guideTab'); } catch { return null; } })();
+
+  /** Guides by level, each under its name and how many of them are read. */
+  function levels(groups) {
+    return groups.map((g) => {
+      const s = el('section', 'learn-section');
+      if (g.level || groups.length > 1) {
+        const h = el('div', 'learn-head');
+        h.append(el('h3', 'learn-level', LEVEL_NAMES[g.level || '']), readOf(g.guides));
+        s.append(h);
+      }
+      s.append(covers(g.guides));
+      return s;
+    });
+  }
 
   function renderPage(panel) {
-    const list_ = page.kind === 'subject' ? guides().filter((g) => g.subject === page.key) : guides().filter((g) => g.topic === page.key);
+    const list_ = page.kind === 'subject' ? ofSubject(page.key) : guides().filter((g) => g.topic === page.key);
     const head = el('div', 'learn-page-head');
     const back = el('button', 'nav-btn');
     back.type = 'button';
     back.setAttribute('aria-label', T('Back'));
     back.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z" fill="currentColor"/></svg>';
-    back.addEventListener('click', () => { page = null; render(); });
+    back.addEventListener('click', () => go('guides'));
     const titles = el('div');
     titles.append(el('h2', 'learn-h', page.kind === 'subject' ? SUBJECT_NAMES[page.key] : page.key), el('span', 'muted', list_.length === 1 ? T('1 guide') : T('{n} guides', { n: list_.length })));
     head.append(back, titles);
-    panel.append(head);
-    const groups = byLevel(list_);
-    const all = progress();
-    for (const g of groups) {
-      const s = el('section', 'learn-section');
-      if (g.level || groups.length > 1) {
-        const h = el('div', 'learn-head');
-        h.append(el('h3', 'learn-level', LEVEL_NAMES[g.level || '']), el('span', 'muted', T('{n} of {total} read', { n: g.guides.filter((x) => isFinished(x, all)).length, total: g.guides.length })));
-        s.append(h);
-      }
-      s.append(list(g.guides));
-      panel.append(s);
-    }
+    panel.append(band(false), head, ...levels(byLevel(list_)));
   }
 
   function renderArticles(panel) {
     const s = el('section', 'learn-section');
-    s.append(el('h2', 'learn-h', T('Articles')), list(articles()));
+    s.append(el('h2', 'learn-h', T('Articles')), covers(articles()));
     panel.append(s);
+  }
+
+  /** The day an article was published, as the apps show it; a guide's age says nothing about it. */
+  const publishedOn = (e) => (e.published ? new Date(e.published).toLocaleDateString(LANG, { dateStyle: 'medium' }) : null);
+
+  /** "Guide · Beginner · 4 min read"; an article has its day instead. */
+  const metaOf = (e) => [e.kind === 'guide' ? T('Guide') : publishedOn(e) || T('Article'), e.level ? LEVEL_NAMES[e.level] : null, T('{n} min read', { n: e.minutes })].filter(Boolean).join(' · ');
+  const toneOf = (e) => `tone-${Math.max(0, SUBJECTS.indexOf(e.subject)) % 4}`;
+  /** The header image at the width it is shown at; the homepage's image service makes the size. */
+  const sized = (url, w) => (/^https:\/\/i\d\.wp\.com\//.test(url) ? `${url.split('?')[0]}?w=${w}&ssl=1` : url);
+
+  /** An article's featured image, whole. */
+  function picture(e) {
+    const img = el('img', 'learn-hero-art');
+    img.src = sized(e.image, 1200);
+    img.alt = '';
+    img.onerror = () => img.remove();
+    return img;
+  }
+
+  /** A guide's illustration: the panel cut out of its cover, whose title the header has as text. */
+  function illustration(e) {
+    const frame = el('span', 'learn-hero-art');
+    const img = el('img');
+    const cut = (box, shape) => {
+      frame.style.aspectRatio = String((box.w / box.h) * shape);
+      img.style.cssText = `width:${100 / box.w}%;left:${(-100 * box.x) / box.w}%;top:${(-100 * box.y) / box.h}%`;
+    };
+    cut(USUAL, 4 / 3);
+    img.alt = '';
+    img.crossOrigin = 'anonymous'; // to read its pixels
+    img.onload = () => {
+      const { naturalWidth: w, naturalHeight: h } = img;
+      let box = USUAL;
+      try {
+        const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
+        const g = canvas.getContext('2d', { willReadFrequently: true });
+        g.drawImage(img, 0, 0);
+        box = panelOf(g.getImageData(0, 0, w, h).data, w, h);
+      } catch { /* a browser that keeps the pixels to itself: the usual place */ }
+      cut(box, w / h);
+      frame.classList.add('loaded');
+    };
+    // An image service that does not let its pixels be read still shows the image.
+    img.onerror = () => { if (img.crossOrigin === null) frame.remove(); else { img.removeAttribute('crossorigin'); img.src = sized(e.image, 1200); } };
+    img.src = sized(e.image, 1200);
+    frame.append(img);
+    return frame;
+  }
+
+  /** Guides or articles as covers: the header image large and whole, and under it the title and what it is. */
+  function covers(items) {
+    const ul = el('ul', 'learn-covers');
+    ul.setAttribute('role', 'list');
+    const all = progress();
+    for (const e of items) {
+      const li = el('li');
+      const b = el('button', 'learn-cover');
+      b.type = 'button';
+      const pic = el('span', `learn-cover-pic ${e.kind === 'guide' ? toneOf(e) : 'learn-cover-article'}`);
+      // Without a header image (as the articles are), or when it does not load, the title is the cover.
+      const plain = () => pic.prepend(el('span', 'learn-cover-title', e.title));
+      if (e.image) { const img = el('img'); img.src = sized(e.image, 640); img.alt = ''; img.loading = 'lazy'; img.onerror = () => { img.remove(); plain(); }; pic.append(img); } else plain();
+      const p = percent(e, all);
+      if (p === 100) pic.append(el('span', 'learn-done', '✓'));
+      const text = el('span', 'learn-cover-text');
+      text.append(el('strong', null, e.title), el('span', 'muted', metaOf(e)));
+      if (p > 0 && p < 100) { const bar = el('span', 'learn-bar'); const fill = el('span'); fill.style.width = `${p}%`; bar.append(fill); text.append(bar); }
+      b.append(pic, text);
+      b.addEventListener('click', () => openReader(e));
+      li.append(b);
+      ul.append(li);
+    }
+    return ul;
+  }
+
+  /** The newest articles as the homepage lists its news: the day, then the title. */
+  function newsList(items) {
+    const ul = el('ul', 'learn-news-list');
+    ul.setAttribute('role', 'list');
+    for (const e of items) {
+      const li = el('li');
+      const b = el('button', 'learn-news-row');
+      b.type = 'button';
+      b.append(el('span', 'learn-news-day', publishedOn(e) || T('Article')), el('strong', null, e.title), el('span', 'learn-news-min', T('{n} min read', { n: e.minutes })));
+      b.addEventListener('click', () => openReader(e));
+      li.append(b);
+      ul.append(li);
+    }
+    return ul;
   }
 
   function list(items) {
@@ -568,14 +728,13 @@ function init() {
       const li = el('li');
       const b = el('button', 'learn-row');
       b.type = 'button';
-      const tile = el('span', `learn-tile tone-${SUBJECTS.indexOf(e.subject) % 4 < 0 ? 0 : SUBJECTS.indexOf(e.subject) % 4}`);
+      const tile = el('span', `learn-tile ${toneOf(e)}`);
       // The header image whole, in a 4:3 thumbnail (the shape the homepage's featured images have), never cropped.
-      if (e.image) { tile.classList.add('learn-thumb'); const img = el('img'); img.src = /^https:\/\/i\d\.wp\.com\//.test(e.image) ? `${e.image.split('?')[0]}?w=240&ssl=1` : e.image; img.alt = ''; img.loading = 'lazy'; img.onerror = () => { img.remove(); tile.classList.remove('learn-thumb'); tile.textContent = e.tile; }; tile.append(img); }
+      if (e.image) { tile.classList.add('learn-thumb'); const img = el('img'); img.src = sized(e.image, 240); img.alt = ''; img.loading = 'lazy'; img.onerror = () => { img.remove(); tile.classList.remove('learn-thumb'); tile.textContent = e.tile; }; tile.append(img); }
       else tile.textContent = e.tile;
       const text = el('span', 'learn-row-text');
       text.append(el('strong', null, e.title));
-      const meta = [e.kind === 'guide' ? T('Guide') : T('Article'), e.level ? LEVEL_NAMES[e.level] : null, T('{n} min read', { n: e.minutes })].filter(Boolean).join(' · ');
-      text.append(el('span', 'muted', meta));
+      text.append(el('span', 'muted', metaOf(e)));
       b.append(tile, text);
       const p = percent(e, all);
       if (p === 100) b.append(el('span', 'learn-done', '✓'));
@@ -588,11 +747,12 @@ function init() {
   }
 
   // ---------- The reader (GuideActivity) ----------
-  // On the web a guide is one page to scroll, divided into its sections (each Heading 2) with a list of them at the
-  // top, rather than the app's one section per screen. Where the reader is, is kept as they scroll (the section in
-  // the middle of the window), so it opens there next time and syncs with the apps; reaching the end finishes it.
+  // On the web a guide is one page to scroll, divided into its sections (each Heading 2), rather than the app's one
+  // section per screen. The list of them is where the Windows app has it: behind a button beside the progress, and on
+  // a wide page down its side too. Where the reader is, is kept as they scroll (the section at the top of the window),
+  // so it opens there next time and syncs with the apps; reaching the end finishes it.
   let reading = null;
-  let watch = null; // { observer, onScroll } while a guide is open
+  let watch = null; // { onScroll, follow, stop } while a guide is open
   const quizState = {};
   const scroller = () => document.getElementById('content') || document.scrollingElement;
 
@@ -600,10 +760,9 @@ function init() {
     reading = e;
     if (push) history.pushState(null, '', `#read/${e.id}`);
     root.querySelector('[data-learn-panels]').hidden = true;
-    chips.hidden = true;
+    toolbar.hidden = true;
     reader.hidden = false;
-    const p = progress()[e.id];
-    renderReader(e, e.kind === 'guide' && p && !p.finished ? Math.min(p.section, e.sections.length - 1) : 0);
+    renderReader(e, e.kind === 'guide' ? resumeAt(progress()[e.id], e.sections.length) : 0);
   }
   function closeReader(push = true) {
     if (!reading) return;
@@ -611,16 +770,36 @@ function init() {
     reading = null;
     reader.hidden = true;
     reader.textContent = '';
-    chips.hidden = false;
+    toolbar.hidden = false;
     root.querySelector('[data-learn-panels]').hidden = false;
     if (push) history.pushState(null, '', tab === 'all' ? location.pathname : `#${tab}`);
     render();
   }
   function stopWatching() {
     if (!watch) return;
-    watch.observer.disconnect();
-    scroller().removeEventListener('scroll', watch.onScroll);
+    watch.stop();
     watch = null;
+  }
+
+  /** The guide's sections, numbered, each a link down to it; mark(i) shows which one is being read. */
+  function contentsList(e, pick) {
+    const nav = el('nav', 'learn-toc');
+    nav.setAttribute('aria-label', T('Contents'));
+    nav.append(el('strong', 'learn-toc-title', T('Contents')));
+    const ol = el('ol');
+    ol.setAttribute('role', 'list');
+    const links = e.sections.map((s, i) => {
+      const a = el('a');
+      a.href = `#read/${e.id}`;
+      a.append(el('span', 'learn-toc-number', String(i + 1)), el('span', null, s.title));
+      a.addEventListener('click', (ev) => { ev.preventDefault(); pick(i); });
+      const li = el('li');
+      li.append(a);
+      ol.append(li);
+      return a;
+    });
+    nav.append(ol);
+    return { nav, mark: (n) => links.forEach((a, i) => (i === n ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current'))) };
   }
 
   function renderReader(e, start) {
@@ -638,37 +817,49 @@ function init() {
     const fill = el('span');
     bar.append(fill);
     if (guide) top.append(bar);
-    reader.append(top);
-    reader.append(el('p', 'learn-overline', [guide ? T('Guide') : T('Article'), e.subject && SUBJECT_NAMES[e.subject], e.level && LEVEL_NAMES[e.level]].filter(Boolean).join(' · ')));
-    reader.append(el('h2', 'learn-reader-title', e.title));
-    reader.append(el('p', 'muted', T('{n} min read', { n: e.minutes })));
+    // The page: the guide, and beside it, where there is room, its contents.
+    const read = el('div', 'learn-read');
+    const main = el('div', 'learn-read-main');
+    main.append(top);
+    read.append(main);
+    reader.append(read);
+    // The header, as on the homepage: a band across the page in the subject's colour, with the title and the picture.
+    const head = el('header', `learn-hero ${guide ? `learn-hero-${e.subject}` : 'learn-hero-article'}`);
+    const words = el('div', 'learn-hero-text');
+    words.append(el('p', 'learn-overline', [guide ? T('Guide') : T('Article'), e.subject && SUBJECT_NAMES[e.subject], e.level && LEVEL_NAMES[e.level]].filter(Boolean).join(' · ')));
+    words.append(el('h2', 'learn-reader-title', e.title));
+    words.append(el('p', 'learn-hero-meta', [guide ? null : publishedOn(e), T('{n} min read', { n: e.minutes })].filter(Boolean).join(' · ')));
     const body = el('div', 'learn-body');
-    // The post's featured image at the top of every guide and article, as its header.
-    if (e.image) {
-      const hero = el('img', 'learn-hero');
-      hero.src = /^https:\/\/i\d\.wp\.com\//.test(e.image) ? `${e.image.split('?')[0]}?w=1200&ssl=1` : e.image;
-      hero.alt = '';
-      hero.onerror = () => hero.remove();
-      reader.querySelector(':scope > .learn-overline').before(hero);
-    }
+    head.append(words);
+    if (e.image) head.append(guide ? illustration(e) : picture(e));
+    main.append(head);
 
-    // The contents: every section, numbered, each a link down to it.
     const sectionEls = [];
+    let lists = []; // the contents, in the menu and at the side
+    let held = null; // the section gone to by the contents, until the reader scrolls themself
     if (guide && e.sections.length > 1) {
-      const nav = el('nav', 'learn-toc');
-      nav.setAttribute('aria-label', T('Contents'));
-      nav.append(el('span', 'learn-overline', T('Contents')));
-      const ol = el('ol');
-      e.sections.forEach((s, i) => {
-        const li = el('li');
-        const a = el('a', null, s.title);
-        a.href = `#read/${e.id}`;
-        a.addEventListener('click', (ev) => { ev.preventDefault(); sectionEls[i].scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-        li.append(a);
-        ol.append(li);
-      });
-      nav.append(ol);
-      body.append(nav);
+      const go = (i) => { held = i; sectionEls[i].scrollIntoView({ behavior: 'smooth', block: 'start' }); if (watch) watch.onScroll(); };
+      const drop = el('div', 'dropdown learn-contents');
+      const button = el('button', 'btn');
+      button.type = 'button';
+      button.dataset.action = 'toggle-menu'; // opened and closed by app.js, as every menu
+      button.setAttribute('aria-controls', 'learn-contents');
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-label', T('Contents'));
+      const sprite = (document.querySelector('svg use[href*="icons.svg"]')?.getAttribute('href') || '').replace(/#.*$/, '');
+      button.innerHTML = `<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><use href="${sprite}#contents"/></svg>`;
+      button.append(el('span', null, T('Contents')));
+      const menu = el('div', 'menu');
+      menu.id = 'learn-contents';
+      menu.hidden = true;
+      const inMenu = contentsList(e, (i) => { menu.hidden = true; button.setAttribute('aria-expanded', 'false'); button.focus({ preventScroll: true }); go(i); });
+      menu.append(inMenu.nav);
+      drop.append(button, menu);
+      top.append(drop);
+      const atSide = contentsList(e, go);
+      atSide.nav.classList.add('learn-toc-side');
+      read.append(atSide.nav);
+      lists = [inMenu, atSide];
     }
 
     e.sections.forEach((s, i) => {
@@ -684,46 +875,53 @@ function init() {
       sectionEls.push(sec);
       body.append(sec);
     });
-    reader.append(body);
+    main.append(body);
 
     const end = el('div', 'learn-reader-foot');
     const done = el('button', 'btn btn-accent', T('Finish'));
     done.type = 'button';
     done.addEventListener('click', () => { if (guide) finish(e.id); closeReader(); });
     end.append(done);
-    reader.append(end);
-    reader.append(el('p', 'learn-source muted', T('From jlindemann.se')));
+    main.append(end);
+    main.append(el('p', 'learn-source muted', T('From jlindemann.se')));
 
     // Start where the reader left off, or at the top.
-    if (guide && start > 0 && sectionEls[start]) sectionEls[start].scrollIntoView({ block: 'start' });
+    if (guide && start > 0 && sectionEls[start]) { held = start; sectionEls[start].scrollIntoView({ block: 'start' }); }
     else sc.scrollTop = 0;
     if (!guide) return;
 
-    let current = start, finished = Boolean(progress()[e.id] && progress()[e.id].finished);
-    openAt(e.id, current);
+    let current = start, finished = isFinished(e);
+    // Whether the place is the reader's own by now. Until they move, the page follows what a sync brings (resumeAt).
+    let own = false;
+    const claim = () => { if (own) return; own = true; openAt(e.id, finished ? 0 : current); };
+    lists.forEach((l) => l.mark(current));
     const onScroll = () => {
       const max = sc.scrollHeight - sc.clientHeight;
       const top0 = reader.offsetTop;
       const pct = max > 0 ? Math.min(1, Math.max(0, (sc.scrollTop - top0 + sc.clientHeight * 0.2) / Math.max(1, reader.offsetHeight - sc.clientHeight * 0.8))) : 1;
       fill.style.width = `${Math.round(pct * 100)}%`;
+      // The section being read is the last one whose start has come up under the bar.
+      const line = (sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top) + 100;
+      const reading = held ?? Math.max(0, sectionEls.findLastIndex((x) => x.getBoundingClientRect().top <= line));
+      if (reading === current) return;
+      current = reading;
+      lists.forEach((l) => l.mark(current));
+      own = true;
+      if (!finished) openAt(e.id, current);
     };
-    // The section crossing the middle of the window is the one being read.
-    const observer = new IntersectionObserver((items) => {
-      for (const it of items) {
-        if (it.isIntersecting && it.target.dataset.index != null) {
-          const i = Number(it.target.dataset.index);
-          if (i !== current) { current = i; if (!finished) openAt(e.id, i); }
-        }
-        // Reaching the end of the last section finishes the guide.
-        if (it.isIntersecting && it.target === end && !finished) { finished = true; finish(e.id); }
-      }
-    }, { root: sc === document.scrollingElement ? null : sc, rootMargin: '-45% 0px -50% 0px' });
-    sectionEls.forEach((x) => observer.observe(x));
-    const endWatcher = new IntersectionObserver((items) => { if (items.some((it) => it.isIntersecting) && !finished) { finished = true; finish(e.id); } }, { root: sc === document.scrollingElement ? null : sc });
+    // Reaching the end finishes the guide.
+    const endWatcher = new IntersectionObserver((items) => { if (items.some((it) => it.isIntersecting) && !finished) { finished = own = true; finish(e.id); } }, { root: sc === document.scrollingElement ? null : sc });
     endWatcher.observe(end);
-    sc.addEventListener('scroll', onScroll, { passive: true });
+    const until = new AbortController();
+    const listen = { passive: true, signal: until.signal };
+    sc.addEventListener('scroll', onScroll, listen);
+    for (const move of ['wheel', 'touchmove', 'pointerdown', 'keydown']) sc.addEventListener(move, () => { held = null; claim(); }, listen);
     onScroll();
-    watch = { observer: { disconnect: () => { observer.disconnect(); endWatcher.disconnect(); } }, onScroll };
+    const follow = () => {
+      const now = progress()[e.id];
+      if (!own && (resumeAt(now, e.sections.length) !== current || Boolean(now && now.finished) !== finished)) openReader(e, false);
+    };
+    watch = { onScroll, follow, stop: () => { until.abort(); endWatcher.disconnect(); } };
   }
 
   function block(b, key, pos) {
@@ -767,6 +965,17 @@ function init() {
       card.append(row);
       if (b.note) card.append(el('p', 'muted', b.note));
       return card;
+    }
+    if (b.type === 'ask') {
+      const box = el('div', 'learn-ask');
+      for (const question of b.questions) {
+        const ask = el('button', 'btn', question);
+        ask.type = 'button';
+        ask.setAttribute('aria-label', T('Ask Atomic: {question}', { question }));
+        ask.addEventListener('click', () => document.dispatchEvent(new CustomEvent('atomic:ai-ask', { detail: { text: question } })));
+        box.append(ask);
+      }
+      return box;
     }
     if (b.type === 'check') {
       const card = el('div', 'learn-check');
@@ -819,7 +1028,7 @@ function init() {
   }
 
   window.addEventListener('popstate', route);
-  document.addEventListener('atomic:learn-synced', () => { if (!reading) render(); });
+  document.addEventListener('atomic:learn-synced', () => { if (!reading) render(); else if (watch) watch.follow(); });
   // A game started from the All tab (next game, shuffle) is played on the Flashcards tab.
   document.addEventListener('atomic:flashcards-show', () => { closeReader(false); page = null; if (tab !== 'flashcards') selectTab('flashcards'); scroller().scrollTop = 0; });
   route();

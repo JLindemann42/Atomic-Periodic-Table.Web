@@ -51,15 +51,16 @@ if (input && list) {
       const v = (r) => (Number.isFinite(parseFloat(r.dataset.en)) ? parseFloat(r.dataset.en) : Infinity);
       ordered.sort((a, b) => v(a) - v(b) || a.dataset.number - b.dataset.number);
     } else ordered.sort((a, b) => a.dataset.number - b.dataset.number);
-    let shown = 0;
+    let found = ordered.filter((r) => !q || norm(shownName(r)).includes(q) || r.dataset.symbol.toLowerCase() === q || r.dataset.number === q);
+    // English names count only when nothing else matches, as in the apps.
+    if (!found.length) found = ordered.filter((r) => norm(r.dataset.name).includes(q));
+    const hits = new Set(found);
     for (const row of ordered) {
-      const hit = !q || norm(shownName(row)).includes(q) || row.dataset.symbol.toLowerCase() === q || row.dataset.number === q;
-      row.hidden = !hit;
-      if (hit) shown++;
+      row.hidden = !hits.has(row);
       tint(row);
       list.appendChild(row);
     }
-    empty.hidden = shown > 0;
+    empty.hidden = found.length > 0;
     label.textContent = SORT_LABEL[sort];
     $$('[data-sort]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.sort === sort)));
   }

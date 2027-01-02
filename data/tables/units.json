@@ -1,0 +1,332 @@
+[
+  {
+    "category": "Length",
+    "units": [
+      {
+        "name": "Meter",
+        "factor": 1
+      },
+      {
+        "name": "Kilometer",
+        "factor": 1000
+      },
+      {
+        "name": "Centimeter",
+        "factor": 0.01
+      },
+      {
+        "name": "Millimeter",
+        "factor": 0.001
+      },
+      {
+        "name": "Inch",
+        "factor": 0.0254
+      },
+      {
+        "name": "Foot",
+        "factor": 0.3048
+      },
+      {
+        "name": "Yard",
+        "factor": 0.9144
+      },
+      {
+        "name": "Mile",
+        "factor": 1609.344
+      }
+    ]
+  },
+  {
+    "category": "Mass",
+    "units": [
+      {
+        "name": "Kilogram",
+        "factor": 1
+      },
+      {
+        "name": "Gram",
+        "factor": 0.001
+      },
+      {
+        "name": "Milligram",
+        "factor": 0.000001
+      },
+      {
+        "name": "Pound",
+        "factor": 0.45359237
+      },
+      {
+        "name": "Ounce",
+        "factor": 0.0283495231
+      }
+    ]
+  },
+  {
+    "category": "Volume",
+    "units": [
+      {
+        "name": "Liter",
+        "factor": 1
+      },
+      {
+        "name": "Milliliter",
+        "factor": 0.001
+      },
+      {
+        "name": "Cubic meter",
+        "factor": 1000
+      },
+      {
+        "name": "Gallon",
+        "factor": 3.78541
+      },
+      {
+        "name": "Pint",
+        "factor": 0.473176
+      }
+    ]
+  },
+  {
+    "category": "Area",
+    "units": [
+      {
+        "name": "Square meter",
+        "factor": 1
+      },
+      {
+        "name": "Square kilometer",
+        "factor": 1000000
+      },
+      {
+        "name": "Square centimeter",
+        "factor": 0.0001
+      },
+      {
+        "name": "Square mile",
+        "factor": 2589988.11
+      },
+      {
+        "name": "Acre",
+        "factor": 4046.85642
+      }
+    ]
+  },
+  {
+    "category": "Velocity",
+    "units": [
+      {
+        "name": "Meter/second",
+        "factor": 1
+      },
+      {
+        "name": "Kilometer/hour",
+        "factor": 0.277778
+      },
+      {
+        "name": "Mile/hour",
+        "factor": 0.44704
+      },
+      {
+        "name": "Foot/second",
+        "factor": 0.3048
+      }
+    ]
+  },
+  {
+    "category": "Energy",
+    "units": [
+      {
+        "name": "Joule",
+        "factor": 1
+      },
+      {
+        "name": "Kilojoule",
+        "factor": 1000
+      },
+      {
+        "name": "Calorie",
+        "factor": 4.184
+      },
+      {
+        "name": "Kilocalorie",
+        "factor": 4184
+      },
+      {
+        "name": "Watt hour",
+        "factor": 3600
+      }
+    ]
+  },
+  {
+    "category": "Frequency",
+    "units": [
+      {
+        "name": "Hertz",
+        "factor": 1
+      },
+      {
+        "name": "Kilohertz",
+        "factor": 1000
+      },
+      {
+        "name": "Megahertz",
+        "factor": 1000000
+      },
+      {
+        "name": "Gigahertz",
+        "factor": 1000000000
+      }
+    ]
+  },
+  {
+    "category": "Temperature",
+    "units": [
+      {
+        "name": "Celsius",
+        "factor": 0
+      },
+      {
+        "name": "Fahrenheit",
+        "factor": 0
+      },
+      {
+        "name": "Kelvin",
+        "factor": 0
+      }
+    ]
+  },
+  {
+    "category": "Time",
+    "units": [
+      {
+        "name": "Second",
+        "factor": 1
+      },
+      {
+        "name": "Millisecond",
+        "factor": 0.001
+      },
+      {
+        "name": "Minute",
+        "factor": 60
+      },
+      {
+        "name": "Hour",
+        "factor": 3600
+      },
+      {
+        "name": "Day",
+        "factor": 86400
+      }
+    ]
+  },
+  {
+    "category": "Force",
+    "units": [
+      {
+        "name": "Newton",
+        "factor": 1
+      },
+      {
+        "name": "Kilonewton",
+        "factor": 1000
+      },
+      {
+        "name": "Dyne",
+        "factor": 0.00001
+      },
+      {
+        "name": "Pound-force",
+        "factor": 4.4482216
+      },
+      {
+        "name": "Kilogram-force",
+        "factor": 9.80665
+      }
+    ]
+  },
+  {
+    "category": "Power",
+    "units": [
+      {
+        "name": "Watt",
+        "factor": 1
+      },
+      {
+        "name": "Kilowatt",
+        "factor": 1000
+      },
+      {
+        "name": "Megawatt",
+        "factor": 1000000
+      },
+      {
+        "name": "Horsepower",
+        "factor": 745.699872
+      }
+    ]
+  },
+  {
+    "category": "Voltage",
+    "units": [
+      {
+        "name": "Volt",
+        "factor": 1
+      },
+      {
+        "name": "Millivolt",
+        "factor": 0.001
+      },
+      {
+        "name": "Kilovolt",
+        "factor": 1000
+      }
+    ]
+  },
+  {
+    "category": "Resistance",
+    "units": [
+      {
+        "name": "Ohm",
+        "factor": 1
+      },
+      {
+        "name": "Milliohm",
+        "factor": 0.001
+      },
+      {
+        "name": "Kiloohm",
+        "factor": 1000
+      },
+      {
+        "name": "Megaohm",
+        "factor": 1000000
+      }
+    ]
+  },
+  {
+    "category": "Pressure",
+    "units": [
+      {
+        "name": "Pascal",
+        "factor": 1
+      },
+      {
+        "name": "Kilopascal",
+        "factor": 1000
+      },
+      {
+        "name": "Bar",
+        "factor": 100000
+      },
+      {
+        "name": "Atmosphere",
+        "factor": 101325
+      },
+      {
+        "name": "PSI",
+        "factor": 6894.757
+      }
+    ]
+  }
+]

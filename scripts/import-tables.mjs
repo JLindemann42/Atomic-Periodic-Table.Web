@@ -143,6 +143,20 @@ const tables = {
   tables.solubility = { anions, columns };
 }
 
+// Two more that only Ask Atomic reads (its DatasetIndex): ions and the unit catalog.
+tables.ions = await model('IonModel.g.cs', 'Ion');
+{
+  const src = (await readFile(join(models, 'UnitCatalog.cs'), 'utf8')).replace(/(\d)_(?=\d)/g, '$1');
+  const body = src.slice(src.indexOf('Categories ='));
+  const units = [];
+  for (const m of body.matchAll(/\[(?:"([^"]+)"|(Temperature))\]\s*=\s*\[([\s\S]*?)\]\s*,/g)) {
+    const category = m[1] ?? 'Temperature';
+    const list = [...m[3].matchAll(/new\("([^"]+)",\s*(-?[\d.]+(?:[eE][-+]?\d+)?)\)/g)].map((u) => ({ name: u[1], factor: Number(u[2]) }));
+    units.push({ category, units: list });
+  }
+  tables.units = units;
+}
+
 for (const [name, data] of Object.entries(tables)) {
   await writeFile(join(out, `${name}.json`), JSON.stringify(data, null, 2) + '\n');
   console.log(`${name}: ${Array.isArray(data) ? data.length + ' rows' : data.columns.length + ' columns'}`);

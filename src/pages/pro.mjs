@@ -4,7 +4,7 @@
 // checkoutUrl in src/tiers.mjs. account.js marks the signed-in user's current plan.
 import { html, raw } from '../format.mjs';
 import { TIERS, FEATURES, tierById } from '../tiers.mjs';
-import { GOOGLE_G } from './account.mjs';
+import { signInButtons } from './account.mjs';
 
 function action(site, tier, big = false) {
   const t = site.t;
@@ -82,17 +82,17 @@ export function proPage(site) {
       <dialog class="dialog" data-signin-dialog aria-labelledby="signin-title">
         <form method="dialog" class="dialog-body">
           <h2 id="signin-title">${t('Sign in to buy')}</h2>
-          <p>${t('Your purchase is saved to your Google account, so it unlocks the website wherever you sign in. Sign in first, then you continue to the payment.')}</p>
+          <p>${t('Your purchase is saved to your account, so it unlocks the website wherever you sign in. Sign in first, then you continue to the payment.')}</p>
+          ${signInButtons(t, 'sign-in-checkout')}
           <p class="form-error" data-auth-error hidden></p>
           <div class="dialog-buttons">
             <button class="btn" type="submit" value="cancel">${t('Cancel')}</button>
-            <button class="btn btn-accent google-btn" type="button" data-action="sign-in-checkout">${raw(GOOGLE_G)}<span>${t('Sign in with Google')}</span></button>
           </div>
         </form>
       </dialog>
 
       <p class="account-hint" data-account-hint>
-        <a href="${site.href('account/')}">${t('Sign in with your Google account to see your plan.')}</a>
+        <a href="${site.href('account/')}">${t('Sign in to see your plan.')}</a>
       </p>
 
       <section class="pro-compare" aria-labelledby="h-compare">
@@ -109,7 +109,7 @@ export function proPage(site) {
 
       <section class="pro-already" aria-labelledby="h-already">
         <h2 id="h-already">${t('Already bought PRO in the Android or Windows app?')}</h2>
-        <p>${t('Each version belongs to the platform it was bought on, like PRO on Android and PRO on Windows. Sign in with the same Google account as in the app, and your user page shows which PRO version you have on each platform. PRO+ Ultimate is the one purchase that unlocks PRO+ everywhere, the website included.')}
+        <p>${t('Each version belongs to the platform it was bought on, like PRO on Android and PRO on Windows. Sign in the same way as in the app, and your user page shows which PRO version you have on each platform. PRO+ Ultimate is the one purchase that unlocks PRO+ everywhere, the website included.')}
         <a href="${site.href('account/')}">${t('User Page')}</a></p>
       </section>
     </div>`,

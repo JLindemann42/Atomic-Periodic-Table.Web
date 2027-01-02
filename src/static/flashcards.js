@@ -5,9 +5,11 @@
 // PRO: PRO+ games and unlimited lives need PRO+ (Web PRO+ or PRO+ Ultimate); Web PRO gets 60 lives, free 30.
 // Exams are PRO+ games too, as in the catalog. Progress (XP, games) is kept on this device and merged with the
 // account's xp by account.js for PRO users, as the apps sync progress.
-import { hasAnyPro, hasProPlus, onAccount, loadProgress, saveProgress, recordActivity, recordPlay, loadActivity, loadPlayed, recordPlayed } from './state.js';
-import { xpForLevel, levelForXp, currentStreak } from './sync.js';
-import { T, DATA, trName, trValue } from './i18n.js';
+import { hasAnyPro, hasProPlus, onAccount, loadProgress, saveProgress, recordActivity, recordPlay, loadActivity, loadPlayed, recordPlayed, loadExams, recordExam, xpBonus, withBonus } from './state.js';
+import { xpForLevel, levelForXp, currentStreak, bonusTrack, BONUS_LEVELS, BONUS_PERCENT } from './sync.js';
+import { T, BASE, DATA, trName, trValue } from './i18n.js';
+import { SKILLS, record as recordCard } from './study.js';
+import { formulaText } from './formula.js';
 
 // Words in the element data shown as answers, translated with the language pack (names separately).
 const TEXT_FIELDS = ['group', 'year', 'discovered_by', 'appearance', 'electrical_type', 'radioactive', 'block', 'magnetic_type', 'phase', 'crystal_structure'];
@@ -37,26 +39,6 @@ const BOXES = [
 // usual rewards and keeps the best share of correct answers; 60 % or more counts as passed.
 const EXAMS = [5, 15, 25, 35, 45].map((lvl) => ({ key: `exam_${lvl}`, unlock: lvl, label: T('Exam Test') }));
 const EXAM_PASS_PERCENT = 60;
-const EXAM_KEY = 'atomic.examScores';
-function examScores() {
-  try {
-    return JSON.parse(localStorage.getItem(EXAM_KEY)) || {};
-  } catch {
-    return {};
-  }
-}
-/** Only an improvement is stored, so a bad retake cannot undo a pass (ExamManager.recordResult). */
-function recordExam(key, correct, total) {
-  if (!total) return;
-  const scores = examScores();
-  const percent = Math.floor((correct * 100) / total);
-  if (percent > (scores[key] ?? -1)) {
-    scores[key] = percent;
-    try {
-      localStorage.setItem(EXAM_KEY, JSON.stringify(scores));
-    } catch {}
-  }
-}
 const examTopLevel = (exam) => Math.max(...BOXES.filter((b) => b.first <= exam.unlock).map((b) => b.last));
 const examCategories = (exam) => BOXES.filter((b) => b.first <= exam.unlock).flatMap((b) => b.cats);
 function examQuestionCount(exam, difficulty) {
@@ -199,7 +181,7 @@ function molar() {
   const wrong = new Set();
   while (wrong.size < 3) wrong.add(fmt(m * (0.6 + Math.random() * 0.9)));
   wrong.delete(fmt(m));
-  return { text: T('What is the molar mass of {name}?', { name: f }), answer: fmt(m), options: shuffle([fmt(m), ...[...wrong].slice(0, 3)]) };
+  return { text: T('What is the molar mass of {name}?', { name: formulaText(f) }), answer: fmt(m), options: shuffle([fmt(m), ...[...wrong].slice(0, 3)]) };
 }
 const isotopes = () => DATA_ROWS.flatMap((e) => (e.isotopes || []).map((i) => ({ ...i, el: e })));
 function isoNeutrons() {
@@ -297,7 +279,7 @@ export function buildQuestions(key, difficulty) {
     const q = question(k);
     // A small pool may run out of new questions; then repeats are allowed.
     const repeat = q && out.some((o) => o.text === q.text && o.answer === q.answer);
-    if (q && q.options.length >= 2 && (!repeat || tries > count * 10)) out.push({ ...q, xp: XP[k] || 20 });
+    if (q && q.options.length >= 2 && (!repeat || tries > count * 10)) out.push({ ...q, xp: XP[k] || 20, key: k });
   }
   return out;
 }
@@ -349,8 +331,8 @@ function renderStats() {
 }
 
 // ---------- The overview (Android's stats box on Practice, and the flashcard card on Learn's All tab) ----------
-// Level in a ring of the XP towards the next one, the XP still to go, and Total XP, Games and the streak highlighted;
-// under them the suggested next game, a shuffled one and, on Learn, a way to all the games.
+// Level in a ring of the XP towards the next one, the XP still to go, the levels up to the next XP bonus (the apps'
+// bonus track), and Total XP, Games and the streak highlighted; under them the suggested next game, a shuffled one and, on Learn, a way to all the games.
 
 /** The games a level opens, PRO+ ones only with PRO+, in the catalog's order (FlashcardCatalog.unlockedCategories). */
 export const unlockedGames = (level, plus = hasProPlus()) => BOXES.filter((b) => level >= b.first).flatMap((b) => b.cats).filter((c) => !c.pro || plus);
@@ -369,6 +351,36 @@ export function playerStats() {
 
 const SHUFFLE_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>';
 
+const CHECK_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const GIFT_ICON = '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 8h16v4H4zM5.5 12v8.5h13V12M12 8v12.5M12 8C10.5 3.5 6.5 3 6.5 5.7 6.5 7.3 8 8 12 8s5.5-.7 5.5-2.3C17.5 3 13.5 3.5 12 8"/></svg>';
+
+/**
+ * Level stops joined by a bar that fills towards a gift, the next XP bonus (BonusTrackView.kt). The stops are only
+ * drawn anew when they change, so that the fill moves on from where it was.
+ */
+function fillTrack(card, track) {
+  const box = card.querySelector('[data-ov-track]');
+  const next = card.querySelector('[data-ov-next-bonus]');
+  box.hidden = next.hidden = !track;
+  if (!track) return;
+  const key = track.stops.join();
+  if (box.dataset.stops !== key) {
+    box.dataset.stops = key;
+    box.replaceChildren(...track.stops.flatMap((level, i) => {
+      const stop = node('span', 'fc-ov-stop', level);
+      if (i === track.stops.length - 1) stop.innerHTML = GIFT_ICON;
+      if (!i) return [stop];
+      const gap = node('span', 'fc-ov-gap');
+      gap.append(node('span'));
+      return [gap, stop];
+    }));
+  }
+  // The bonuses are for PRO+, so others are told that next to the level.
+  next.textContent = T('Level {level}: +{n}% XP', { level: track.stops.at(-1), n: BONUS_PERCENT }) + (hasProPlus() ? '' : ' (PRO+)');
+  box.querySelectorAll('.fc-ov-stop').forEach((s, i) => s.classList.toggle('reached', track.position >= i));
+  box.querySelectorAll('.fc-ov-gap > span').forEach((s, i) => { s.style.width = `${Math.min(1, Math.max(0, track.position - i)) * 100}%`; });
+}
+
 /** @param allGames on Learn's All tab: what "All games" does */
 export function overviewCard({ allGames } = {}) {
   const card = node('section', 'fc-overview');
@@ -376,7 +388,8 @@ export function overviewCard({ allGames } = {}) {
   card.setAttribute('aria-label', T('Flashcards'));
   card.innerHTML = `<div class="fc-ov-top">
       <div class="fc-ov-ring" data-ov-ring><span>${T('Level')}</span><strong data-ov-level></strong></div>
-      <div class="fc-ov-text"><strong class="fc-ov-next-level" data-ov-to-next></strong><div class="fc-ov-bar"><span data-ov-bar></span></div><span class="fc-ov-of" data-ov-of></span></div>
+      <div class="fc-ov-text"><strong class="fc-ov-next-level" data-ov-to-next></strong><div class="fc-ov-track" data-ov-track aria-hidden="true"></div>
+        <div class="fc-ov-under"><span class="fc-ov-of" data-ov-of></span><span class="fc-ov-of" data-ov-bonus></span><span class="fc-ov-next-bonus" data-ov-next-bonus></span></div></div>
     </div>
     <div class="fc-ov-stats">
       <div><strong data-ov-xp></strong><span>${T('Total XP')}</span></div>
@@ -410,7 +423,10 @@ function fillOverview(card) {
   const share = s.required > 0 ? Math.min(100, (s.inLevel / s.required) * 100) : 100;
   set('level', s.level);
   card.querySelector('[data-ov-ring]').style.setProperty('--p', share);
-  card.querySelector('[data-ov-bar]').style.width = `${share}%`;
+  fillTrack(card, bonusTrack(s.xp));
+  const bonus = xpBonus();
+  card.querySelector('[data-ov-bonus]').hidden = !bonus;
+  set('bonus', T('+{n}% bonus XP', { n: bonus }));
   set('to-next', s.level >= 100 ? T('Highest level reached') : T('{n} XP to level {level}', { n: s.required - s.inLevel, level: s.level + 1 }));
   set('of', T('{n} / {total} XP', { n: s.inLevel, total: s.required }));
   set('xp', s.xp);
@@ -448,17 +464,30 @@ function cardTitle(iconName, text) {
   return h;
 }
 
+/** What reaching a level gives: PRO+, and "+5% XP" with a gift, or a check once it counts (Android's LevelRewardBadge). */
+function rewardBadge(earned) {
+  const right = node('span', 'fc-reward');
+  const badge = node('span', 'fc-reward-badge' + (earned ? ' earned' : ''));
+  badge.innerHTML = earned ? CHECK_ICON : GIFT_ICON;
+  badge.append(node('span', null, `+${BONUS_PERCENT}% XP`));
+  right.append(node('span', 'tier-badge tier-pro_plus', 'PRO+'), badge);
+  return right;
+}
+
 function renderCategories() {
   const { level } = renderStats();
   const box = $('[data-fc-categories]');
   box.replaceChildren();
   const plus = hasProPlus();
-  const scores = examScores();
+  const scores = loadExams();
   for (const b of BOXES) {
     // A level box (Windows FlashCardsPage): lock or unlock icon and "Level 0 - 4", then one row per category.
     const open = level >= b.first;
     const sec = node('section', 'win-card fc-box' + (open ? '' : ' locked'));
-    sec.append(cardTitle(open ? 'unlock' : 'lock', T('Level {from} - {to}', { from: b.first, to: b.last })));
+    const title = cardTitle(open ? 'unlock' : 'lock', T('Level {from} - {to}', { from: b.first, to: b.last }));
+    const reward = BONUS_LEVELS.find((l) => l >= b.first && l <= b.last);
+    if (reward) title.append(rewardBadge(plus && level >= reward));
+    sec.append(title);
     if (!open) sec.append(node('p', 'muted fc-unlocks', T('Reach level {n} to unlock', { n: b.first })));
     for (const c of b.cats) {
       const row = node('div', 'fc-row');
@@ -467,8 +496,11 @@ function renderCategories() {
       if (c.pro) right.append(node('span', 'tier-badge tier-pro_plus', 'PRO+'));
       const start = node('button', 'btn fc-start', T('Start Flashcard'));
       start.type = 'button';
-      start.disabled = !open || (c.pro && !plus);
-      start.addEventListener('click', () => startGame(c.key, T(c.label)));
+      start.disabled = !open;
+      // A PRO+ game the level has unlocked leads to the PRO page, as in the apps.
+      const locked = c.pro && !plus;
+      if (locked) start.textContent = T('Get PRO+');
+      start.addEventListener('click', () => (locked ? toPro() : startGame(c.key, T(c.label))));
       right.append(start);
       row.append(right);
       sec.append(row);
@@ -487,9 +519,9 @@ function renderCategories() {
     head.append(titles, node('span', 'tier-badge tier-pro_plus', 'PRO+'));
     const startRow = node('button', 'fc-exam-start', !reached ? T('Reach level {n} to unlock', { n: exam.unlock }) : !plus ? T('Get PRO+ to take this exam') : T('Start exam'));
     startRow.type = 'button';
-    startRow.disabled = !reached || !plus;
+    startRow.disabled = !reached;
     startRow.insertAdjacentHTML('beforeend', svg('chevron', 'icon fc-exam-chevron'));
-    startRow.addEventListener('click', () => startGame(exam.key, T('Exam Test')));
+    startRow.addEventListener('click', () => (plus ? startGame(exam.key, T('Exam Test')) : toPro()));
     const best = scores[exam.key] ?? -1;
     const score = node('p', 'muted small fc-exam-score',
       best < 0 ? T('Not attempted yet') : best >= EXAM_PASS_PERCENT ? T('Passed · best score {n}%', { n: best }) : T('Best score: {n}%', { n: best }));
@@ -497,6 +529,8 @@ function renderCategories() {
     box.append(card);
   }
 }
+
+const toPro = () => { location.href = `${BASE}pro/`; };
 
 // ---------- Game (LearningGamesPage) ----------
 
@@ -512,9 +546,11 @@ function startGame(key, label) {
   if (!questions.length) return;
   const limit = { easy: 20000, medium: 12000, hard: 7500 }[difficulty];
   const mult = { medium: 1.3, hard: 1.5 }[difficulty] || 1;
+  const bonusPercent = xpBonus(); // one unlocked by this game counts from the next one
   const livesLost = difficulty === 'hard' ? 2 : 1;
   const results = [];
   let index = 0;
+  let next = null; // the timeout that moves on from an answered question
   const game = $('[data-fc-game]');
   $('[data-fc-home]').hidden = true;
   game.hidden = false;
@@ -526,12 +562,18 @@ function startGame(key, label) {
     p.lives = Math.max(0, p.lives - n);
     saveProgress(p);
   }
+  // As LearningGamesActivity.leaveGameAndLoseLives: it costs 5 lives, and what was answered right still counts. The
+  // question's clock runs on while the browser asks.
   function leave() {
-    clearInterval(timer);
-    if (index < questions.length && confirm(T('Are you sure you want to leave? You will lose 5 lives.'))) {
+    if (index < questions.length) {
+      if (!confirm(T('Are you sure you want to leave? You will lose 5 lives.'))) return;
+      clearInterval(timer);
+      clearTimeout(next);
       spend(5);
-    } else if (index < questions.length) {
-      return;
+      if (results.length) {
+        finish();
+        return;
+      }
     }
     game.hidden = true;
     $('[data-fc-home]').hidden = false;
@@ -576,6 +618,8 @@ function startGame(key, label) {
     const gained = correct ? Math.round(q.xp * mult) : 0;
     if (!correct) spend(livesLost);
     results.push({ q, choice, correct, gained });
+    // The study coach (PRO) hears of every answer in its skills, a timeout as a miss (StudyStore.record).
+    if (hasAnyPro() && SKILLS.has(q.key) && q.subject) recordCard(q.key, q.subject, correct);
     for (const b of game.querySelectorAll('.fc-option')) {
       b.disabled = true;
       if (b.textContent === q.answer) b.classList.add('right');
@@ -586,8 +630,8 @@ function startGame(key, label) {
     fb.className = 'fc-feedback ' + (correct ? 'ok' : 'bad');
     fb.innerHTML = '<strong></strong> <span></span>';
     fb.firstChild.textContent = correct ? T('Correct') : choice == null ? T("Time's up") : T('Wrong');
-    fb.lastChild.textContent = correct ? `+${gained} XP` : livesLost === 1 ? T('−1 life') : T('−{n} lives', { n: livesLost });
-    setTimeout(() => {
+    fb.lastChild.textContent = correct ? `+${withBonus(gained, bonusPercent)} XP` : livesLost === 1 ? T('−1 life') : T('−{n} lives', { n: livesLost });
+    next = setTimeout(() => {
       index++;
       const out = maxLives() !== Infinity && refill(loadProgress()).lives <= 0;
       if (index < questions.length && !out) show();
@@ -604,23 +648,29 @@ function startGame(key, label) {
     const isExam = EXAMS.some((e) => e.key === key);
     const examXp = completed && isExam ? Math.round(EXAM_XP * mult) : 0;
     if (completed && isExam) recordExam(key, results.filter((r) => r.correct).length, questions.length);
-    const xp = baseXp + bonus + examXp;
+    const plainXp = baseXp + bonus + examXp;
+    const xp = withBonus(plainXp, bonusPercent);
     p = loadProgress();
+    const levelBefore = levelForXp(p.xp);
     p.xp += xp;
-    p.games += 1;
+    const level = levelForXp(p.xp);
+    // Only a game played to the end counts as one, here and for the achievements, as on Android.
+    if (completed) p.games += 1;
     p.lastQuizXp = xp;
     saveProgress(p);
     // As LearningGamesActivity: a game with any answers counts as played, for Learn's next game.
     if (results.length) recordPlayed(key);
     // As LearningGamesPage.FinishWithResults: the day counts for the streak, and the game for the achievements.
     recordPlay();
-    recordActivity('gamePlayed');
+    if (completed) recordActivity('gamePlayed');
     if (allRight) recordActivity('perfectGame');
+    document.dispatchEvent(new CustomEvent('atomic:game-over'));
     const esc = (v) => String(v).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
     game.innerHTML = `<section class="card fc-result">
+      ${level > levelBefore ? `<p class="fc-level-up" role="status"><strong>${esc(T('Level Up!'))}</strong> ${esc(T("Congratulations, you've reached level {n}!", { n: level }))}</p>` : ''}
       <h2>${esc(T('Total XP'))}: ${xp}</h2>
       <p class="fc-breakdown">${esc(T('Correct answers'))}: ${results.filter((r) => r.correct).length}/${results.length}<br>${esc(T('Base XP'))}: ${baseXp}<br>
-      ${esc(T('Bonus for completion'))}: ${completed ? 25 : 0}<br>${esc(T('Bonus for all correct'))}: ${allRight ? 25 : 0}${examXp ? `<br>${esc(T('Exam completed: +{n} XP', { n: examXp }))}` : ''}</p>
+      ${esc(T('Bonus for completion'))}: ${completed ? 25 : 0}<br>${esc(T('Bonus for all correct'))}: ${allRight ? 25 : 0}${examXp ? `<br>${esc(T('Exam completed: +{n} XP', { n: examXp }))}` : ''}${bonusPercent ? `<br>${esc(T('+{n}% bonus XP', { n: bonusPercent }))}: ${xp - plainXp}` : ''}</p>
       <ul class="fc-results" role="list"></ul>
       <button class="btn btn-accent" type="button" data-close>${esc(T('Close'))}</button></section>`;
     const list = $('.fc-results', game);

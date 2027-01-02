@@ -458,7 +458,7 @@
   {
     "title": "Energy in Capacitor",
     "category": "Electricity",
-    "image": "e_equivalentdose",
-    "description": ""
+    "image": "e_energyincapacitor",
+    "description": "E: Energy \nC: Capacitance \nU: Voltage"
   }
 ]

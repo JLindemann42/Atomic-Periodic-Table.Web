@@ -28,13 +28,17 @@ async function walk(dir) {
   return out;
 }
 
-/** Every string the site shows, in the order first seen. */
+/** Ask Atomic's English strings by the apps' resource key (written by scripts/import-ai.mjs). */
+const AI_STRINGS = JSON.parse(await readFile(join(root, 'src', 'static', 'ai', 'strings.json'), 'utf8'));
+
+/** Every string the site shows, in the order first seen: the pages' and scripts', then Ask Atomic's. */
 async function allStrings() {
   const keys = new Set([config.description]);
   for (const f of await walk(join(root, 'src'))) {
     if (f.endsWith('.mjs')) for (const fn of ['t', '_t']) for (const s of extractStrings(await readFile(f, 'utf8'), fn)) keys.add(s);
     if (f.endsWith('.js') && f.includes(`${join('src', 'static')}`)) for (const fn of ['T', '_T']) for (const s of extractStrings(await readFile(f, 'utf8'), fn)) keys.add(s);
   }
+  for (const v of Object.values(AI_STRINGS)) keys.add(v);
   return [...keys];
 }
 
@@ -128,11 +132,20 @@ console.log(`${keys.length} strings in the code.`);
 for (const code of codes) {
   const file = join(I18N_DIR, `${code}.json`);
   const cur = existsSync(file) ? JSON.parse(await readFile(file, 'utf8')) : {};
-  const match = apps ? matcher(apps.en, await appTables(apps.windows, apps.android, APP_FOLDERS[code] || [code, code])) : null;
+  const table = apps ? await appTables(apps.windows, apps.android, APP_FOLDERS[code] || [code, code]) : null;
+  const match = apps ? matcher(apps.en, table) : null;
+  // Ask Atomic's strings are filled by resource key, so format strings (%1$s) and texts the apps word the same
+  // way in English but translate differently in context come across exactly.
+  const byKey = {};
+  if (table) for (const [key, en] of Object.entries(AI_STRINGS)) if (table[key] && table[key] !== en && !(en in byKey)) byKey[en] = table[key];
   const next = {};
   let filled = 0;
   for (const k of keys) {
     let v = cur[k] || '';
+    if (!v && byKey[k]) {
+      v = byKey[k];
+      filled++;
+    }
     if (!v && match) {
       const m = match(k);
       if (m) {

@@ -16,6 +16,7 @@ import { html, raw, esc, value, text } from '../format.mjs';
 import { icon } from '../icons.mjs';
 import { present } from '../data.mjs';
 import { _t } from '../i18n.mjs';
+import { formulaText } from '../static/formula.js';
 
 const dataDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'tables');
 const load = (name) => JSON.parse(readFileSync(join(dataDir, `${name}.json`), 'utf8'));
@@ -36,13 +37,6 @@ function slugs(items, name) {
     seen[base] = (seen[base] || 0) + 1;
     return seen[base] === 1 ? base : `${base}-${seen[base]}`;
   });
-}
-const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '+': '⁺', '-': '⁻' };
-const SUB = (d) => String.fromCharCode(0x2080 + Number(d));
-/** "SO4^2-" → "SO₄²⁻", as the Windows SolubilityData.Label. */
-function ion(s) {
-  const [formula, charge = ''] = String(s).split('^');
-  return formula.replace(/\d/g, SUB) + [...charge].map((c) => SUP[c] ?? c).join('');
 }
 
 // ---------- Building blocks, as the Windows ListView rows ----------
@@ -127,12 +121,12 @@ const PH_CARDS = [
     desc: _t('Also known as bromothymol sulfone phthalein and BTB'),
     info: _t('Bromothymol Blue, also known as bromothymol sulfone phthalein and BTB is mostly used in applications that require measuring substances that have relatively neutral pH of around 7. Common usage is measuring the presence of carbonic acid in liquid. Typically sold in solid form as the sodium salt of the acid indicator.'),
     stops: [['#ffe600', 0], ['#9eb22c', 0.43], ['#88bd44', 0.5], ['#0177a0', 0.75], ['#0032e7', 1]],
-    marks: [[100, 50, _t('Acid'), 'pH 0–6.0'], [300, 240, _t('Neutral'), 'pH 6.0-7.6'], [500, 450, _t('Alkaline'), 'pH 8–14']],
+    marks: [[100, 50, _t('Acid'), 'pH 0–6.0'], [300, 240, _t('Neutral'), 'pH 6.0-7.6'], [500, 450, _t('Alkaline'), 'pH 7.6–14']],
   },
   {
     title: _t('Universal Indicator'),
     desc: _t('A solution made of several compounds'),
-    info: _t('A universal indicator is usually composed of water, 1-propanol, phenolphtalein, sodium hydroxide, methyl red, bromothymol blue, sodium bisuflite and thymol blue.'),
+    info: _t('A universal indicator is usually composed of water, 1-propanol, phenolphthalein, sodium hydroxide, methyl red, bromothymol blue, sodium bisulfite and thymol blue.'),
     stops: [['#ff2100', 0], ['#ffae00', 0.25], ['#00a600', 0.5], ['#2200ff', 0.75], ['#7000a0', 1]],
     marks: [[100, 50, _t('Acid'), 'pH 0–6.0'], [300, 240, _t('Neutral'), 'pH 7.0'], [500, 450, _t('Alkaline'), 'pH 8–14']],
   },
@@ -147,6 +141,12 @@ const PH_CARDS = [
     info: _t("Congo Red is an organic compound and is an azo dye. Furthermore it's a water-soluble, resulting in a red colloidal solution and its solubility is greater in organic solvents."),
     stops: [['#002ac1', 0], ['#672fda', 0.2], ['#ff0000', 0.4], ['#ff0000', 1]],
     marks: [[40, 0, _t('Acid'), 'pH 0–3.0'], [150, 110, _t('Neutral'), 'pH 3.0-5.0'], [425, 350, _t('Alkaline'), 'pH 5.0–14']],
+  },
+  {
+    title: _t('Phenolphthalein'),
+    info: _t('Phenolphthalein is colorless in acidic and neutral solutions and turns pink in basic ones. It is often used in titrations of acids with strong bases, since the change from colorless to pink is easy to see. In very strong bases the color slowly fades again.'),
+    stops: [['#cfcfcf', 0], ['#cfcfcf', 0.59], ['#f6528a', 0.71], ['#f6528a', 1]],
+    marks: [[178, 120, _t('Acid'), 'pH 0–8.3'], [392, 290, _t('Neutral'), 'pH 8.3-10'], [514, 460, _t('Alkaline'), 'pH 10–14']],
   },
 ];
 
@@ -182,7 +182,7 @@ function electrochemical(site, elements) {
         badge: r.symbol,
         title: name,
         subtitle: `${r.voltage} V`,
-        right: html`<span class="row-value">${ion('^' + r.charge)}</span>`,
+        right: html`<span class="row-value">${formulaText('^' + r.charge)}</span>`,
         search: `${r.symbol} ${name} ${r.voltage}`,
       });
     }),
@@ -264,17 +264,17 @@ function solubility(site) {
   const t = site.t;
   const { anions, columns } = load('solubility');
   const word = { S: t('Soluble'), Ss: t('Slightly soluble'), I: t('Insoluble') };
-  const cell = (code) => (word[code] ? html`<td class="sol sol-${code}" title="${word[code]}">${code}</td>` : html`<td class="sol sol-none" title="${t('Does not exist')}">—</td>`);
+  const cell = (code) => (word[code] ? html`<td class="sol sol-${code}" title="${word[code]}">${code}</td>` : html`<td class="sol sol-none" title="${t('Decomposed by water')}">—</td>`);
   return html`<div class="sol-layout">
     <div class="sol-scroll"><table class="sol-grid">
-      <thead><tr><th class="sol-corner"></th>${columns.map((c) => html`<th class="sol-head">${ion(c.cation)}</th>`)}</tr></thead>
-      <tbody>${anions.map((a, k) => html`<tr><th class="sol-head">${ion(a)}</th>${columns.map((c) => cell(c.values[k]))}</tr>`)}</tbody>
+      <thead><tr><th class="sol-corner"></th>${columns.map((c) => html`<th class="sol-head">${formulaText(c.cation)}</th>`)}</tr></thead>
+      <tbody>${anions.map((a, k) => html`<tr><th class="sol-head">${formulaText(a)}</th>${columns.map((c) => cell(c.values[k]))}</tr>`)}</tbody>
     </table></div>
     <ul class="sol-legend" role="list">
       <li><span class="sol sol-S">S</span>${t('Soluble')}</li>
       <li><span class="sol sol-Ss">Ss</span>${t('Slightly soluble')}</li>
       <li><span class="sol sol-I">I</span>${t('Insoluble')}</li>
-      <li><span class="sol sol-none">—</span>${t('Does not exist')}</li>
+      <li><span class="sol sol-none">—</span>${t('Decomposed by water')}</li>
     </ul>
   </div>`;
 }
@@ -295,7 +295,7 @@ function poisson(site) {
       row({
         href: site.href(`tables/poissons-ratio/${r.slug}/`),
         badge: r.symbol,
-        title: r.name,
+        title: formulaText(r.name),
         subtitle: html`${r.start} - ${r.end} · ${site.t(titleCase(r.type))}`,
         search: `${r.name} ${r.symbol} ${r.type}`,
         category: r.type,
@@ -307,7 +307,7 @@ function poisson(site) {
 function poissonDetails(site, r) {
   return html`${backLink(site, 'tables/poissons-ratio/', "Poisson's Ratio")}
     <section class="card details-card">
-      <h2>${r.name}</h2>
+      <h2>${formulaText(r.name)}</h2>
       <p class="details-big">${site.t("Poisson's Ratio")}: ${r.start} - ${r.end}</p>
       <p class="muted">${site.t(titleCase(r.type))} · ${r.symbol}</p>
       <div class="poisson-scale">
@@ -394,9 +394,12 @@ function geologyData() {
 const GEO_CATS = [['mineral', _t('Mineral')], ['rock', _t('Rocks')], ['soil', _t('Soils')]];
 
 function geology(site) {
-  return html`${toolbar(site, 'geology-list', GEO_CATS)}${list(
+  const rows = geologyData();
+  // Only the types with entries, and no menu for a single one: every entry is a mineral so far.
+  const cats = GEO_CATS.filter(([key]) => rows.some((r) => String(r.type).toLowerCase() === key));
+  return html`${toolbar(site, 'geology-list', cats.length > 1 ? cats : null)}${list(
     'geology-list',
-    geologyData().map((r) =>
+    rows.map((r) =>
       row({
         href: site.href(`tables/geology/${r.slug}/`),
         badge: r.name.slice(0, 2),

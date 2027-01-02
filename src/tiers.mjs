@@ -59,8 +59,8 @@ export const TIERS = [
     rank: 3,
     name: _t('PRO+ Ultimate'),
     badge: 'PRO+ ULTIMATE',
-    tagline: _t('PRO+ on Android, Windows and the web, with a single purchase.'),
-    points: [_t('PRO+ on the web'), _t('PRO+ in the Android app'), _t('PRO+ in the Windows app'), _t('Notes, achievements and progress on all your devices')], // add Ultimate-only features here
+    tagline: _t('PRO+ on Android, Windows, iOS, macOS and the web, with a single purchase.'),
+    points: [_t('PRO+ on the web'), _t('PRO+ in the Android app'), _t('PRO+ in the Windows app'), _t('PRO+ in the iOS and macOS apps'), _t('Notes, achievements and progress on all your devices')], // add Ultimate-only features here
     highlight: _t('All platforms'),
     amountSek: 59.99,
     checkoutUrl: 'https://buy.stripe.com/7sY7sKgWx9Q48A19SAbII04', // Payment Link plink_1UjPiqCC0TZEYHGoumjbhZxA

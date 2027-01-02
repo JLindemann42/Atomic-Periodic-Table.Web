@@ -5,7 +5,9 @@
 // ---------- Formulas ----------
 
 const STATE = /\s*\((?:s|l|g|aq)\)\s*$/i;
-export const stripState = (s) => String(s).trim().replace(STATE, '').trim();
+const SUBSCRIPTS = '₀₁₂₃₄₅₆₇₈₉';
+/** Without its state, and with the subscript digits of formatted text (H₂SO₄) as plain ones, as in the apps. */
+export const stripState = (s) => String(s).replace(/[₀-₉]/g, (c) => SUBSCRIPTS.indexOf(c)).trim().replace(STATE, '').trim();
 
 /** Count atoms in one formula: brackets, nesting, hydrates (CuSO4·5H2O or CuSO4*5H2O). Null when unreadable. */
 function countAtoms(formula) {
@@ -123,7 +125,12 @@ export function molarMass(input, elements) {
     for (const [s, n] of Object.entries(c)) counts[s] = (counts[s] || 0) + n * mult;
   }
   let total = 0;
-  for (const [s, n] of Object.entries(counts)) total += n * elements[s].mass;
+  for (const [s, n] of Object.entries(counts)) {
+    // More atoms than the apps' integers hold is unreadable there too.
+    if (n > 2147483647) return null;
+    total += n * elements[s].mass;
+  }
+  if (!(total > 0)) return null;
   const parts = Object.entries(counts)
     .map(([symbol, count]) => {
       const { mass: weight, name } = elements[symbol];
@@ -185,11 +192,12 @@ function side(raw, isSymbol) {
 
 /**
  * Balance "Fe + O2 -> Fe2O3". Returns { ok: true, reactants: [{coef, formula}], products, tally: [{symbol, left, right}] }
- * or { ok: false, reason: 'parse' | 'one-sided' | 'no-solution' | 'underdetermined' | 'too-large', detail }.
+ * or { ok: false, reason: 'no-arrow' | 'parse' | 'one-sided' | 'no-solution' | 'underdetermined' | 'too-large', detail }.
  */
 export function balance(raw, isSymbol) {
   const arrow = ARROW.exec(raw);
-  if (!arrow) return { ok: false, reason: 'parse' };
+  // What half a typed equation looks like, so not an error: the apps show the prompt too.
+  if (!arrow) return { ok: false, reason: 'no-arrow' };
   const reactants = side(raw.slice(0, arrow.index), isSymbol);
   const products = side(raw.slice(arrow.index + arrow[0].length), isSymbol);
   if (!reactants || !products || !reactants.length || !products.length) return { ok: false, reason: 'parse' };
@@ -293,35 +301,39 @@ function fromCelsius(unit, c) {
   return unit === 'Fahrenheit' ? (c * 9) / 5 + 32 : unit === 'Kelvin' ? c + 273.15 : c;
 }
 
-/** Convert, with the Windows page's "Formula:" text. */
+/** NaN for a unit the category does not have. */
 export function convertUnit(category, from, to, value) {
-  if (category === 'Temperature') {
-    const result = fromCelsius(to, toCelsius(from, value));
-    const formulas = {
-      'Celsius>Fahrenheit': '(°C × 9/5) + 32', 'Fahrenheit>Celsius': '(°F − 32) × 5/9',
-      'Celsius>Kelvin': '°C + 273.15', 'Kelvin>Celsius': 'K − 273.15',
-      'Fahrenheit>Kelvin': '(°F − 32) × 5/9 + 273.15', 'Kelvin>Fahrenheit': '(K − 273.15) × 9/5 + 32',
-    };
-    return { result, formula: from === to ? 'Same unit' : formulas[`${from}>${to}`] || '' };
-  }
-  const units = UNITS[category] || [];
-  const f = units.find((u) => u[0] === from);
-  const t = units.find((u) => u[0] === to);
-  if (!f || !t) return { result: NaN, formula: '' };
-  // The formula names the divisor, as the Windows app does: metre → kilometre is "divide with 1000".
-  const divisor = t[1] / f[1];
-  return { result: (value * f[1]) / t[1], divisor, formula: `Divide ${category.toLowerCase()}-value with: ${gfmt(divisor)}` };
+  if (category === 'Temperature') return fromCelsius(to, toCelsius(from, value));
+  const factor = (unit) => (UNITS[category] || []).find((u) => u[0] === unit)?.[1] ?? NaN;
+  return (value * factor(from)) / factor(to);
 }
 
-/** C#'s ToString("G"): up to 15 significant digits, no trailing zeros. */
-export function gfmt(v) {
-  if (!Number.isFinite(v)) return '';
-  return String(Number(v.toPrecision(15)));
+const TEMPERATURE_FORMULAS = {
+  'Celsius>Fahrenheit': '°F = °C × 9/5 + 32', 'Fahrenheit>Celsius': '°C = (°F − 32) × 5/9',
+  'Celsius>Kelvin': 'K = °C + 273.15', 'Kelvin>Celsius': '°C = K − 273.15',
+  'Fahrenheit>Kelvin': 'K = (°F − 32) × 5/9 + 273.15', 'Kelvin>Fahrenheit': '°F = (K − 273.15) × 9/5 + 32',
+};
+
+/** How to get from one unit to the other, as in the apps: "1 Kilometer = 0.62137119 Mile". `name` is how a unit is shown. */
+export function unitFormula(category, from, to, name = (unit) => unit) {
+  return TEMPERATURE_FORMULAS[`${from}>${to}`] || `1 ${name(from)} = ${shown(convertUnit(category, from, to, 1))} ${name(to)}`;
+}
+
+/** Up to eight significant digits, as 1.5E-7 when very large or small: how every platform shows a result. */
+export function shown(v) {
+  if (!Number.isFinite(v)) return '—';
+  const size = Math.abs(v);
+  if (size !== 0 && (size < 1e-4 || size >= 1e12)) {
+    const [digits, power] = v.toExponential(7).split('e');
+    return `${Number(digits)}E${Number(power)}`;
+  }
+  return String(Number(v.toPrecision(8)));
 }
 
 // ---------- Ideal gas (IdealGasPage.xaml.cs) ----------
 
-export const R = 0.08206;
+/** L·atm/(mol·K), with the digits that Ask Atomic and the apps use. */
+export const R = 0.08205736608096;
 const MMHG_PER_ATM = 760;
 export const GAS_UNITS = {
   pressure: ['atm', 'Pa', 'kPa', 'bar', 'mmHg'],
@@ -337,13 +349,25 @@ export const fromLitres = (l, u) => l / VOLUME_L[u];
 export const toKelvin = (v, u) => (u === 'K' ? v : u === '°C' ? v + 273.15 : ((v - 32) * 5) / 9 + 273.15);
 export const fromKelvin = (k, u) => (u === 'K' ? k : u === '°C' ? k - 273.15 : ((k - 273.15) * 9) / 5 + 32);
 
-/** Solve PV = nRT for one of 'pressure' | 'volume' | 'moles' | 'temperature'. Inputs in SI-ish base: atm, L, mol, K. */
-export function solveIdealGas(target, { p, v, n, t }) {
-  switch (target) {
-    case 'pressure': return v > 0 ? (n * R * t) / v : null;
-    case 'volume': return p > 0 ? (n * R * t) / p : null;
-    case 'moles': return t > 0 ? (p * v) / (R * t) : null;
-    case 'temperature': return n > 0 ? (p * v) / (R * n) : null;
-    default: return null;
+/**
+ * Solve PV = nRT for one of 'pressure' | 'volume' | 'moles' | 'temperature', from the others in atm, L, mol and K. Null while
+ * one of them is missing or not positive: a gas with no volume or at zero kelvin is not an ideal gas.
+ */
+export function solveIdealGas(target, { pressure: p, volume: v, moles: n, temperature: t }) {
+  const given = { pressure: [v, n, t], volume: [p, n, t], moles: [p, v, t], temperature: [p, v, n] }[target];
+  if (!given?.every((x) => x > 0 && Number.isFinite(x))) return null;
+  return { pressure: () => (n * R * t) / v, volume: () => (n * R * t) / p, moles: () => (p * v) / (R * t), temperature: () => (p * v) / (R * n) }[target]();
+}
+
+const GAS_SYMBOLS = { P: 'pressure', V: 'volume', n: 'moles', T: 'temperature' };
+
+/** The saved "P=1 atm, V=22.4 L, T=273 K" as { target, values: { pressure: { value, unit }, … } }, or null. */
+export function parseGasSummary(summary) {
+  const values = {};
+  for (const part of String(summary).split(/,\s+/)) {
+    const m = /^([PVnT])\s*=\s*(\S+)\s+(\S+)$/.exec(part.trim());
+    if (m) values[GAS_SYMBOLS[m[1]]] = { value: m[2], unit: m[3] };
   }
+  const missing = Object.values(GAS_SYMBOLS).filter((k) => !(k in values));
+  return missing.length === 1 ? { target: missing[0], values } : null;
 }

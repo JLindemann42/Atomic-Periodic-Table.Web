@@ -7,6 +7,9 @@
 // show it). Never another platform's tier, and never `entitlements.ultimate`.
 //
 //   xp, level, streak, streakLastPlay, achievements[], statistics{}   progress (Android/Windows)
+//   examScores.<exam key>     best share of right answers, in percent (all platforms)
+//   gamesCompleted            Learning Games played to the end (all platforms)
+//   gamesPlayed.<category>    when each Learning Game was last played, epoch ms (all platforms)
 //   notes                     "<element_code>text</element_code>..."  element notes (all platforms)
 //   study.cards.<skill:element> {s, d, due, last, reps, lapses}       study coach (Atomic-Shared-Data sync/study.md)
 //   favorites.{compounds, equations, idealGas, unitConversions}[]     saved tool results
@@ -62,12 +65,12 @@ export function leaseValid(lease, now = Date.now()) {
 /**
  * What the user owns on each platform, and what that means on the website.
  *
- * @param userDoc  users/{uid} data, or null. entitlements.android / .windows are each app's own store tier,
+ * @param userDoc  users/{uid} data, or null. entitlements.android / .windows / .ios are each app's own store tier (.ios is iPhone, iPad and Mac),
  *                 written by that app; entitlements.web is the website's, written by this site from its lease.
  * @param entDoc   entitlements/{uid} data, or null: server-written leases for Ultimate and for web purchases.
  * @returns {{
  *   plan: string,                       website plan id: 'free' | 'pro' | 'pro_plus' | 'pro_plus_ultimate'
- *   platforms: { android, windows, web },  wire tiers, null when that platform has never reported one
+ *   platforms: { android, windows, ios, web },  wire tiers, null when that platform has never reported one
  *   ultimate: boolean, ultimateVerified: boolean, ultimateExpires: number|null,
  *   webLease: boolean                   true when the web tier comes from a valid server lease
  * }}
@@ -90,6 +93,7 @@ export function membership(userDoc, entDoc, { now = Date.now() } = {}) {
     platforms: {
       android: ent.android == null ? null : wire(ent.android),
       windows: ent.windows == null ? null : wire(ent.windows),
+      ios: ent.ios == null ? null : wire(ent.ios),
       web,
     },
     ultimate,
@@ -152,8 +156,8 @@ export function achievementsWithProgress(userDoc, local = null) {
 // ---------- Activity: achievements, usage statistics and the streak (Windows AchievementStore, StreakMath) ----------
 //
 // Kept on the device as { achievements: { id: progress }, statistics: { "1": n, "2": n, "3": n }, streak, best,
-// lastPlay: "yyyy-MM-dd" } and merged with users/{uid} as the apps do (ProgressMerge): the larger progress, statistic
-// and streak win, and the later play day. Achievement ids another build added are carried through untouched.
+// lastPlay: "yyyy-MM-dd" } and merged with users/{uid} as the apps do (ProgressMerge): the larger progress and
+// statistic win, and the streaks are joined (mergeStreak). Achievement ids another build added are carried through untouched.
 
 /** Which achievements a trigger advances (Atomic.Core Achievements.cs), and the statistic it counts. */
 export const ACHIEVEMENT_TRIGGERS = {
@@ -206,7 +210,18 @@ export function currentStreak(streak, lastPlay, today = new Date()) {
   return days === 0 || days === 1 ? streak : 0;
 }
 
-const laterDay = (a, b) => (!parseDay(a) ? b : !parseDay(b) ? a : a > b ? a : b);
+/**
+ * StreakMath.Merge: two devices' streaks as one. A streak is the run of days up to its last play, so where the two
+ * runs overlap or follow on from each other they are one run, and otherwise the later one stands alone. The larger of
+ * the two must not simply win: a streak that ended long ago would come back the next time a game is played.
+ */
+export function mergeStreak(a, b) {
+  const [da, db] = [parseDay(a.lastPlay), parseDay(b.lastPlay)];
+  if (!da || !db) return da ? { streak: a.streak || 0, lastPlay: a.lastPlay } : db ? { streak: b.streak || 0, lastPlay: b.lastPlay } : { streak: 0, lastPlay: null };
+  const [late, early, gap] = da >= db ? [a, b, daysBetween(db, da)] : [b, a, daysBetween(da, db)];
+  const streak = early.streak > 0 && gap <= late.streak ? Math.max(late.streak, early.streak + gap) : late.streak || 0;
+  return { streak, lastPlay: late.lastPlay };
+}
 
 /**
  * ProgressMerge for the activity: this device's and the account's, merged. Returns the merged local activity and the
@@ -245,9 +260,9 @@ export function mergeActivity(local, doc) {
     statistics[k] = Math.max(mine, theirs);
   }
   const cloudStreak = Number(doc?.streak) || 0;
-  const streak = Math.max(l.streak || 0, cloudStreak);
-  const lastPlay = laterDay(l.lastPlay, doc?.streakLastPlay || null);
-  if (streak > cloudStreak || (lastPlay && lastPlay !== (doc?.streakLastPlay || null))) write = true;
+  const cloudLast = doc?.streakLastPlay || null;
+  const { streak, lastPlay } = mergeStreak({ streak: l.streak || 0, lastPlay: l.lastPlay }, { streak: cloudStreak, lastPlay: cloudLast });
+  if (lastPlay && (streak !== cloudStreak || lastPlay !== cloudLast)) write = true;
   return {
     local: { achievements, statistics, streak, best: Math.max(l.best || 0, streak), lastPlay },
     fields: { achievements: list, statistics, streak, streakLastPlay: lastPlay },
@@ -462,6 +477,40 @@ export function levelForXp(xp) {
   return level;
 }
 
+// ---------- XP bonuses (BonusTrack.kt / BonusTrack.cs) ----------
+// Reaching one of these levels adds 5% to the XP every game gives from then on, with PRO+. They follow from the level
+// and the plan, here and in the apps.
+
+export const BONUS_LEVELS = [10, 15, 20, 30, 40];
+export const BONUS_PERCENT = 5;
+const TRACK_STOPS = 4;
+
+/** The bonus this much XP has unlocked, in percent. 0 without PRO+. */
+export function xpBonusPercent(xp, plus) {
+  if (!plus) return 0;
+  const level = levelForXp(xp);
+  return BONUS_LEVELS.filter((l) => l <= level).length * BONUS_PERCENT;
+}
+
+/**
+ * The stretch of levels up to the next bonus, or null when none is left: { stops, position }. `stops` are the levels
+ * to mark, ending at the bonus level; `position` is how far along them the user is, counted in stops (1.5 is halfway
+ * between the second and the third).
+ */
+export function bonusTrack(xp) {
+  const level = levelForXp(xp);
+  const bonusLevel = BONUS_LEVELS.find((l) => l > level);
+  if (!bonusLevel) return null;
+  // Starts at the current level, but close to the bonus it stays put, so the last levels fill up instead of the track
+  // shrinking to a single gap.
+  const gaps = TRACK_STOPS - 1;
+  const start = Math.max(1, Math.min(level, bonusLevel - gaps));
+  const stops = Array.from({ length: TRACK_STOPS }, (_, i) => start + Math.floor(((bonusLevel - start) * i) / gaps));
+  const passed = stops.findLastIndex((s) => s <= level);
+  const from = xpForLevel(stops[passed]);
+  return { stops, position: passed + (xp - from) / (xpForLevel(stops[passed + 1]) - from) };
+}
+
 /**
  * XP earned here since the last sync is added to the account's, so XP earned in the apps meanwhile is kept.
  * local: { xp, syncedXp }; returns { xp, level, write } where write says whether the account needs updating.
@@ -473,3 +522,25 @@ export function mergeXp(local, cloudXp, cloudLevel) {
   const level = Math.max(Number(cloudLevel) || 1, levelForXp(xp));
   return { xp, level, write: pending > 0 };
 }
+
+/**
+ * Games finished here since the last sync, added to the account's (ProgressMerge.mergeCounter). Before the first sync
+ * that counts them there is no telling which ones the account has already, so the larger number stands.
+ */
+export function mergeGames(local, cloudGames) {
+  const cloud = Number(cloudGames) || 0;
+  const mine = Number(local.games) || 0;
+  const games = local.syncedGames == null ? Math.max(mine, cloud) : cloud + Math.max(0, mine - local.syncedGames);
+  return { games, write: games > cloud };
+}
+
+/** Best exam scores in percent by exam: the better of the two, so a retake elsewhere cannot undo a pass. */
+export function mergeExams(a, b) {
+  const out = {};
+  for (const side of [a, b]) {
+    if (!side || typeof side !== 'object') continue;
+    for (const [key, v] of Object.entries(side)) if (Number.isFinite(v) && v >= 0) out[key] = Math.max(out[key] ?? 0, Math.min(100, Math.trunc(v)));
+  }
+  return out;
+}
+export const examsDiffer = (merged, cloud) => Object.keys(merged).some((k) => (cloud || {})[k] !== merged[k]);

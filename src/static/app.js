@@ -349,9 +349,31 @@
     return u === 'kelvin' ? 'k' : u === 'fahrenheit' ? 'f' : 'c';
   }
   var UNIT_SUFFIX = { c: ' °C', k: ' K', f: ' °F' };
+  function modeButton(mode) { return $('#display-modes [data-mode="' + mode + '"]'); }
+  function hasPro() { return Number(root.dataset.proRank || 0) > 0; }
+  // The PRO modes' values are not in the page: { mode: { atomic number: value } }, loaded when one is first chosen.
+  var proValues = null;
+  var wantedMode = null;
+  function selectMode(mode, animate) {
+    var b = modeButton(mode);
+    if (!table || !b) return;
+    wantedMode = mode;
+    if (!('pro' in b.dataset) || proValues) { applyMode(mode, animate); return; }
+    loadProValues()
+      .then(function () { if (wantedMode === mode) applyMode(mode, animate); })
+      .catch(function () {}); // offline: the table keeps the mode it has
+  }
+  /** A generated file under assets/, of this build. */
+  function loadAsset(path) {
+    var src = ($('script[src*="assets/app.js"]') || {}).src || '';
+    return fetch(base + 'assets/' + path + (src.indexOf('?') < 0 ? '' : src.slice(src.indexOf('?'))))
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function loadProValues() { return loadAsset('pro/table.json').then(function (d) { proValues = d; }); }
   function applyMode(mode, animate) {
     if (!table) return;
     table.dataset.mode = mode;
+    var pro = proValues && proValues[mode];
     var u = unitKey();
     $$('a.tile', table).forEach(function (tile) {
       var label = tile.querySelector('.tile-name');
@@ -360,8 +382,9 @@
       else if (mode === 'boil' || mode === 'melt') {
         v = tile.dataset[mode + u.toUpperCase()] || tile.getAttribute('data-' + mode + '-' + u);
         if (v && v !== '—') v += UNIT_SUFFIX[u];
-      } else v = tile.dataset[mode];
-      if (mode !== 'mass' && mode !== 'en' && v) v = TR(v);
+      } else if (pro) v = pro[tile.querySelector('.tile-num').textContent];
+      else v = tile.dataset[mode];
+      if (v && !/^\d/.test(v)) v = TR(v); // words, not numbers
       label.textContent = v || '—';
       // Electronegativity: the Android app's trend colours (HomeFragment.initElectro): rgb(255, 225 / EN, 0), so low
       // values are yellow and high ones red; EN ≤ 1 is rgb(255, 214, 0); no value keeps the plain tile.
@@ -373,11 +396,16 @@
     });
     $$('#display-modes [data-mode]').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.mode === mode)); });
     var btnLabel = $('[data-mode-label]');
-    if (btnLabel) btnLabel.textContent = mode === 'name' ? T('Display Modes') : $('#display-modes [data-mode="' + mode + '"]').textContent;
+    if (btnLabel) btnLabel.textContent = mode === 'name' ? T('Display Modes') : $('span', modeButton(mode)).textContent;
     try { sessionStorage.setItem('atomic.mode', mode); } catch (e) {}
   }
   $$('#display-modes [data-mode]').forEach(function (b) {
-    b.addEventListener('click', function () { applyMode(b.dataset.mode, true); closeMenus(); $('[data-action="toggle-menu"]').focus(); });
+    b.addEventListener('click', function () {
+      if ('pro' in b.dataset && !hasPro()) { location.href = base + 'pro/'; return; } // as in the apps
+      selectMode(b.dataset.mode, true);
+      closeMenus();
+      $('[data-action="toggle-menu"]').focus();
+    });
   });
   var menuEl = $('#display-modes');
   if (menuEl) menuEl.addEventListener('keydown', function (ev) {
@@ -388,10 +416,116 @@
   if (table) {
     var saved = null;
     try { saved = sessionStorage.getItem('atomic.mode'); } catch (e) {}
-    if (saved && saved !== 'name') applyMode(saved, false);
+    if (saved && saved !== 'name' && modeButton(saved) && (hasPro() || !('pro' in modeButton(saved).dataset))) selectMode(saved, false);
+    // Signed out, or the plan ended: the PRO modes go with it. Read from the page once account.js has updated it: the
+    // event itself says 'free' for everyone while the account is still loading.
+    document.addEventListener('atomic:account', function () {
+      setTimeout(function () {
+        var b = modeButton(table.dataset.mode);
+        if (b && 'pro' in b.dataset && !hasPro()) selectMode('name', false);
+      }, 0);
+    });
     // Once the language pack is applied, show the current mode's values in that language.
     document.addEventListener('atomic:i18n', function () { applyMode(table.dataset.mode || 'name', false); });
   }
+
+  // ---------- Overview card ----------
+  // The element under the pointer, in the gap above the transition metals; gone when the pointer is on none. Like the Mac
+  // app's TableSpotlight, with the first three properties of the favorite bar. Only where there is a mouse and the width
+  // of a desktop: phones and tablets neither show it (styles.css has the same query) nor load its values.
+  (function () {
+    var card = table && $('[data-spotlight]', table);
+    if (!card) return;
+    var desktop = window.matchMedia('(min-width: 1008px) and (hover: hover) and (pointer: fine)');
+    var favorites = {};
+    try { favorites = JSON.parse($('#atomic-config').textContent).favorites || {}; } catch (e) {}
+    var values = null, asked = false, askedPro = false;
+    var shown = null, leaving = 0;
+
+    function slugOf(tile) { return tile.getAttribute('href').split('/').slice(-2)[0]; }
+    function put(cls, text) { $(cls, card).textContent = text; }
+    /** The favorite bar's first three properties, without those that need a plan the visitor does not have. */
+    function properties() {
+      var keys = null;
+      try { keys = JSON.parse(store.get('favoriteBar', 'null')).keys; } catch (e) {}
+      if (!Array.isArray(keys)) keys = favorites.defaults || [];
+      return keys
+        .map(function (k) { return (favorites.properties || []).filter(function (p) { return p.key === k; })[0]; })
+        .filter(function (p) { return p && (!p.pro || hasPro()); })
+        .slice(0, 3);
+    }
+    function valueOf(p, number, slug) {
+      var from = p.pro ? proValues : values;
+      if (!from) return '\u00a0'; // on its way
+      var v = (from[p.key] || {})[number];
+      return !v ? '—' : /^\d/.test(v) || !window.ATOMIC_TR ? v : window.ATOMIC_TR.text(v, slug);
+    }
+    function show(tile) {
+      if (!tile) return;
+      clearTimeout(leaving);
+      shown = tile;
+      var slug = slugOf(tile);
+      var number = $('.tile-num', tile).textContent;
+      var props = properties();
+      card.className = 'spotlight on ' + (/\bcat-[\w-]+/.exec(tile.className) || [''])[0];
+      put('.spot-num', number);
+      put('.spot-sym', $('.tile-sym', tile).textContent);
+      put('.spot-name', TR(tile.dataset.name));
+      put('.spot-group', TR(tile.dataset.group));
+      var facts = $('.spot-facts', card);
+      facts.textContent = '';
+      props.forEach(function (p) {
+        var fact = document.createElement('span'), value = document.createElement('b'), label = document.createElement('span');
+        value.textContent = valueOf(p, number, slug);
+        label.textContent = T(p.label);
+        fact.append(value, label);
+        facts.append(fact);
+      });
+      // Long values get smaller together, down to where they are cut off instead.
+      facts.className = 'spot-facts';
+      facts.style.setProperty('--fit', 1);
+      var room = facts.clientWidth / facts.scrollWidth;
+      if (room < 1) {
+        facts.style.setProperty('--fit', Math.max(.7, room * .99).toFixed(3));
+        facts.className = 'spot-facts tight';
+      }
+      if (!proValues && !askedPro && props.some(function (p) { return p.pro; })) {
+        askedPro = true;
+        loadProValues().then(refresh, function () { askedPro = false; });
+      }
+    }
+    function hide() {
+      clearTimeout(leaving);
+      shown = null;
+      card.classList.remove('on');
+    }
+    // Not at once: on the way to the next tile the pointer crosses the space between them.
+    function leave() {
+      clearTimeout(leaving);
+      if (shown) leaving = setTimeout(hide, 120);
+    }
+    function refresh() { if (desktop.matches) show(shown); }
+    function start() {
+      if (!desktop.matches) { hide(); return; }
+      if (asked) return;
+      asked = true;
+      loadAsset('table-card.json').then(function (d) { values = d; refresh(); }, function () { asked = false; });
+    }
+    table.addEventListener('pointerover', function (ev) {
+      if (!desktop.matches || ev.pointerType === 'touch') return;
+      var tile = ev.target.closest('a.tile');
+      if (!tile) leave();
+      else if (tile !== shown) show(tile);
+      else clearTimeout(leaving);
+    });
+    table.addEventListener('pointerleave', leave);
+    window.addEventListener('pagehide', hide); // coming back can show the page as it was left
+    desktop.addEventListener('change', start);
+    document.addEventListener('atomic:i18n', refresh);
+    document.addEventListener('atomic:favorites-synced', refresh);
+    document.addEventListener('atomic:account', function () { setTimeout(refresh, 0); }); // as the PRO modes above
+    start();
+  })();
 
   function randomElement() {
     document.dispatchEvent(new CustomEvent('atomic:activity', { detail: 'randomElement' })); // achievement "Element of Surprise!"

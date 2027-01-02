@@ -12,12 +12,13 @@ import { loadRaw, normalize, present } from '../src/data.mjs';
 import { layout } from '../src/layout.mjs';
 import { pages } from '../src/pages/index.mjs';
 import { elementJson, elementProJson } from '../src/pages/element.mjs';
+import { tableProJson, tableCardJson } from '../src/pages/table.mjs';
 import { text, truncate } from '../src/format.mjs';
 import { toolElements, flashcardData, flashcardProData } from '../src/tooldata.mjs';
-import { makeT, loadStrings } from '../src/i18n.mjs';
+import { makeT, loadStrings, extractStrings } from '../src/i18n.mjs';
 import { mailTexts } from '../src/mail.mjs';
 import { iconSprite, setIconSprite } from '../src/icons.mjs';
-import { aiData } from '../src/ai.mjs';
+import { assistantRows, assistantAliases, assistantOverlay, AI_TABLES } from '../src/aidata.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist');
@@ -40,11 +41,11 @@ setIconSprite(`${basePath}assets/icons.svg?v=${assetVersion}`);
 
 // Scripts import each other ('./i18n.js'); give those imports this build's version too, so a page always gets one
 // matching set of scripts and none of them can be an older copy from the browser's cache.
-for (const f of await readdir(join(out, 'assets'))) {
+for (const f of await readdir(join(out, 'assets'), { recursive: true })) {
   if (!f.endsWith('.js')) continue;
   const file = join(out, 'assets', f);
   const code = await readFile(file, 'utf8');
-  const versioned = code.replace(/((?:\bfrom|\bimport\()\s*)(['"])(\.\/[^'"?]+\.js)\2/g, (m, pre, q, path) => `${pre}${q}${path}?v=${assetVersion}${q}`);
+  const versioned = code.replace(/((?:\bfrom|\bimport\()\s*)(['"])(\.{1,2}\/[^'"?]+\.js)\2/g, (m, pre, q, path) => `${pre}${q}${path}?v=${assetVersion}${q}`);
   if (versioned !== code) await writeFile(file, versioned);
 }
 
@@ -83,10 +84,11 @@ for (const page of all) {
 for (const el of elements) await write(`elements/${el.slug}/data.json`, JSON.stringify(elementJson(site, el), null, 2));
 // PRO values, loaded by account.js for signed-in users whose plan includes PRO.
 for (const el of elements) await write(site.data(`pro/${el.slug}.json`), JSON.stringify(elementProJson(site, el)));
+// … and the PRO display modes of the periodic table, loaded by app.js when one is chosen.
+await write(site.data('pro/table.json'), JSON.stringify(tableProJson(elements)));
+// The values of the periodic table's overview card, loaded by app.js on a desktop.
+await write(site.data('table-card.json'), JSON.stringify(tableCardJson(elements)));
 await write(site.data('elements-index.json'), JSON.stringify(elements.map((el) => [el.number, el.symbol, el.name, site.href(`elements/${el.slug}/`), el.category.key])));
-
-// Ask Atomic: the element data the chat answers from (src/ai.mjs, assets/ai.js).
-await write(site.data('ai/elements.json'), JSON.stringify(aiData(elements, config.emissionSpectrumUrl('{symbol}'))));
 
 // Tools.
 await write(site.data('tool-data/elements.json'), JSON.stringify(toolElements(elements)));
@@ -133,7 +135,7 @@ await write(site.data('tool-data/elements.json'), JSON.stringify(toolElements(el
   await write(site.data('learn/posts.json'), JSON.stringify(posts));
   console.log(`Learn posts: ${posts.length}`);
 
-  // Ask Atomic's answers to what the guides ask (assets/ai-guides.js): the questions each guide suggests under its
+  // Ask Atomic's answers to what the guides ask (assets/ai/guides.js): the questions each guide suggests under its
   // "Ask Atomic" heading, answered in data/guide-answers.json, and its "Check yourself" questions with the right
   // option from the answer key. A suggested question with no answer there is listed, so a new guide gets one.
   const answers = JSON.parse(await readFile(join(root, 'data', 'guide-answers.json'), 'utf8'));
@@ -187,6 +189,8 @@ await write(site.data('pro/flashcards.json'), JSON.stringify(flashcardProData(el
 //   el: {slug: {English value: value}} } — `values` holds the words shared by many elements (phases, groups,
 // appearances); `el` the descriptions and the few values that translate differently for one element.
 const packSizes = [];
+const rawBy = { [config.defaultLang]: enRaw }; // every language's element data, for Ask Atomic below
+const aiOnly = await assistantOnlyTexts();
 for (const [code] of config.languages) {
   if (code === config.defaultLang) continue;
   let raw;
@@ -196,6 +200,7 @@ for (const [code] of config.languages) {
     console.warn(`Language ${code}: no element data (${err.message}); texts only`);
     raw = {};
   }
+  rawBy[code] = raw;
   const names = {};
   const values = {};
   const el = {};
@@ -212,12 +217,82 @@ for (const [code] of config.languages) {
       else values[key] = val;
     }
   }
-  const pack = { v: assetVersion, lang: code, dir: config.rtl.includes(code) ? 'rtl' : 'ltr', strings: loadStrings(code), names, values, el };
+  // Ask Atomic's own texts travel in its data (assets/ai/lang/), loaded when the chat opens, not with every page.
+  const strings = Object.fromEntries(Object.entries(loadStrings(code)).filter(([k]) => !aiOnly.has(k)));
+  const pack = { v: assetVersion, lang: code, dir: config.rtl.includes(code) ? 'rtl' : 'ltr', strings, names, values, el };
   const json = JSON.stringify(pack);
   await write(site.data(`i18n/${code}.json`), json);
   packSizes.push(`${code} ${Math.round(json.length / 1024)} KB`);
 }
 console.log(`Language packs: ${packSizes.join(', ')}`);
+
+// ---------- Ask Atomic ----------
+// The assistant runs in the browser and loads its data when the panel first opens (assets/ai/service.js):
+//   assets/ai/core.json         English element values (without PRO fields), every language's element names and
+//                               symbols, the reference tables and the explanations
+//   assets/ai/lang/{code}.json  one language's element texts, dataset titles, explanations and strings (en: all)
+//   assets/ai/trigrams.tsv      the language detector's model
+//   assets/pro/ai.json          the PRO fields, loaded only for Web PRO, Web PRO+ and PRO+ Ultimate
+{
+  const aiStrings = JSON.parse(await readFile(join(root, 'src', 'static', 'ai', 'strings.json'), 'utf8'));
+  const sharedText = async (rel) => {
+    const src = config.dataUrl.replace(/elements[\\/]elements_[a-z]+\.json$/, rel);
+    try {
+      if (/^https?:\/\//.test(src)) {
+        const res = await fetch(src);
+        return res.ok ? await res.text() : null;
+      }
+      return await readFile(src, 'utf8');
+    } catch {
+      return null;
+    }
+  };
+  const { core, pro } = assistantRows(enRaw);
+  const codes = config.languages.map(([c]) => c).sort();
+  const aliases = assistantAliases(rawBy, codes);
+  const tables = {};
+  for (const t of AI_TABLES) {
+    tables[t] = JSON.parse(await readFile(join(root, 'data', 'tables', `${t}.json`), 'utf8'));
+  }
+  const coreJson = JSON.stringify({
+    v: assetVersion, elements: core, aliases, tables,
+    explanations: await sharedText('datasets/explanations.tsv'), explanationsEn: await sharedText('datasets/explanations_en.tsv'),
+    screenChips: await sharedText('datasets/screen_chips.tsv'),
+  });
+  await write(site.data('ai/core.json'), coreJson);
+  await write(site.data('pro/ai.json'), JSON.stringify(pro));
+  const trigrams = await sharedText('language/trigrams.tsv');
+  if (trigrams) await write(site.data('ai/trigrams.tsv'), trigrams);
+  const sizes = [];
+  for (const code of codes) {
+    const texts = code === config.defaultLang ? {} : loadStrings(code);
+    // English is every string; another language only what it translates (the rest falls back to English).
+    const strings = code === config.defaultLang ? aiStrings : {};
+    for (const [key, en] of Object.entries(aiStrings)) if (texts[en]) strings[key] = texts[en];
+    const rows = code === config.defaultLang ? null : assistantOverlay(rawBy[code]);
+    const json = JSON.stringify({ v: assetVersion, lang: code, strings, rows, titles: await sharedText(`datasets/titles_${code}.tsv`), explanations: await sharedText(`datasets/explanations_${code}.tsv`) });
+    await write(site.data(`ai/lang/${code}.json`), json);
+    sizes.push(`${code} ${Math.round(json.length / 1024)} KB`);
+  }
+  console.log(`Ask Atomic: core ${Math.round(coreJson.length / 1024)} KB, trigrams ${Math.round((trigrams?.length ?? 0) / 1024)} KB; ${sizes.join(', ')}`);
+}
+
+/** The texts only Ask Atomic shows (its strings.json), which the page language packs leave out. */
+async function assistantOnlyTexts() {
+  const ai = new Set(Object.values(JSON.parse(await readFile(join(root, 'src', 'static', 'ai', 'strings.json'), 'utf8'))));
+  const used = new Set();
+  const walk = async (dir) => {
+    for (const e of await readdir(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) {
+        if (e.name !== 'ai') await walk(p);
+      } else if (p.endsWith('.mjs')) for (const fn of ['t', '_t']) for (const s of extractStrings(await readFile(p, 'utf8'), fn)) used.add(s);
+      else if (p.endsWith('.js')) for (const fn of ['T', '_T']) for (const s of extractStrings(await readFile(p, 'utf8'), fn)) used.add(s);
+    }
+  };
+  await walk(join(root, 'src'));
+  return new Set([...ai].filter((s) => !used.has(s)));
+}
 
 // 404 page (Apache serves /404.html for unknown paths).
 await write(
@@ -293,7 +368,7 @@ RedirectMatch 301 ^${basePath}elements/?$ ${basePath}
 ErrorDocument 404 ${basePath}404.html
 DirectoryIndex index.html
 AddDefaultCharset utf-8
-AddType text/plain .txt
+AddType text/plain .txt .tsv
 AddType application/json .json
 
 <IfModule mod_headers.c>

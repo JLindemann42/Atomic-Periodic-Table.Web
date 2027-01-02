@@ -61,6 +61,7 @@ an internet connection (or see "Work offline" below).
 | Colours, sizes, spacing, fonts, light/dark theme | `src/static/styles.css` |
 | Behaviour: search box, display modes, random element, menu, settings | `src/static/app.js` |
 | The periodic table page (toolbar, display modes list, "About" text) | `src/pages/table.mjs` |
+| The overview card shown while the pointer is on an element (desktop only) | `src/static/app.js`, section *Overview card*; its look is `.spotlight` in `src/static/styles.css` |
 | An element page (sections, rows, labels, order) | `src/pages/element.mjs` |
 | The list of pages, "Coming soon" pages | `src/pages/index.mjs` (there is no element list: the table and search lead to the elements, as in the Windows app; /elements/ redirects to the table) |
 | The Settings page (every setting, its text and order) | `src/pages/settings.mjs`; the page's behaviour in `src/static/settings.js` |
@@ -78,6 +79,9 @@ an internet connection (or see "Work offline" below).
 | The Tools pages (Dictionary, Calculator, Unit Converter, Equation Balancer, Ideal Gas, Flashcards) | `src/pages/tools.mjs`; behaviour in `src/static/tools.js` and `src/static/flashcards.js` |
 | Chemistry maths: molar mass, balancing, units, ideal gas | `src/static/chem.js` |
 | Flashcard games, levels, lives, XP | `src/static/flashcards.js` (catalog at the top), XP table in `src/static/sync.js` |
+| XP bonuses, for PRO+: +5% XP on every game from each of the levels 10, 15, 20, 30 and 40, the badge on those levels in the list of games, and the steps towards the next one on the flashcard overview (the apps' `BonusTrack` and `LevelRewardBadge`) | `BONUS_LEVELS` and `bonusTrack` in `src/static/sync.js`, `fillTrack` and `rewardBadge` in `src/static/flashcards.js` |
+| Ask Atomic: the panel, chat history, quiz cards, sharing, messages per day | `src/static/ai.js`, `src/static/ai/share.js` |
+| Ask Atomic: how questions are understood and answered | `src/static/ai/`, the apps' engine in JavaScript (see *7e*) |
 | Plans: names, prices, feature lists, purchase links | `src/tiers.mjs` |
 | The PRO page, laid out as the Windows app's ProPage.xaml (Free, PRO with the animated gradient border, PRO+; Ultimate full width; Compare features by versions). Plan texts and the comparison rows are in `src/tiers.mjs` | `src/pages/pro.mjs` |
 | The user page, laid out as the Windows app's AccountPage (picture with plan badges; cards for Licenses, the account, Usage Statistics tiles, Share, Achievements). Cards use `.win-card` and `cardTitle()` | `src/pages/account.mjs`, filled in by `src/static/account.js` |
@@ -242,7 +246,8 @@ The Tools pages follow the Windows app: a tool card beside a **Favorites:** card
   question and the XP multiplier. Questions are generated from the element data in `assets/tool-data/flashcards.json`;
   the PRO+ games' PRO fields come from `assets/pro/flashcards.json`.
 
-Lives and played games are kept on the device. XP joins the account's XP for PRO users.
+Lives are kept on the device. XP, the number of finished games and the best exam scores join the account's for PRO users.
+A game left early, or ended by running out of lives, keeps the XP of its right answers and counts the day for the streak; the +25 bonuses, exam XP and scores, the games count and achievements need every question answered. The XP values and these rules are the same in all three apps, so change them together.
 
 ---
 
@@ -307,6 +312,31 @@ node scripts/i18n.mjs --from-apps ..\Atomic-Periodic-Table.Windows ..\Atomic-Per
 It only fills empty values, so your own translations are never overwritten. To see a language locally, pick it in
 Settings → Language.
 
+## 7e. Ask Atomic
+
+The panel answers in the browser, with no language model and no server. `src/static/ai/` is the assistant of the Windows
+and Android apps in JavaScript, so a question gets the same answer everywhere. **Change the engine in all three.**
+
+| Part | File | In the Windows app |
+|---|---|---|
+| Understanding a question | `text.js`, `lexicon.js`, `nlu.js`, `fieldaliases.js`, `planner.js` | `Ai/Nlu` |
+| Finding and calculating | `data.js`, `retrieval.js`, `plan.js`, `exec.js`, `units.js` | `Ai/Data`, `Ai/Retrieval`, `Ai/Plan`, `Ai/Exec` |
+| Answers, quiz, study coach | `compose.js`, `chat.js`, `guides.js` | `Ai/Compose`, `ChatOrchestrator`, `ElementQuiz`, `GuideAnswers` |
+| Visual answers | `cards.js`, `charts.js`, `lattices.js` | `Ai/Cards` |
+| What the panel calls | `service.js` | |
+
+To answer a new question about chemistry, no code is needed: add a row to `explanations.tsv` and its text and the
+questions it answers to `explanations_en.tsv` in Atomic-Shared-Data. A listed question is answered before the engine
+reads its words (`Explanations.forQuestion` in `data.js`).
+
+The build writes its data to `assets/ai/`, loaded when the panel first opens, and the PRO values to `assets/pro/ai.json`,
+loaded for PRO users. Free users have 16 messages a day, PRO 64 and visual answers, PRO+ unlimited messages.
+
+`npm test` runs the shared question corpus and everyday questions. The corpus is fetched from Atomic-Shared-Data; to
+use a local copy, name it first: `$env:ATOMIC_SHARED_DATA = "../Atomic-Periodic-Table.Windows/shared"`.
+
+---
+
 ## 8. Accounts, PRO memberships and sync
 
 The website signs in to **the same Firebase project the Android and Windows apps sync with**
@@ -322,8 +352,9 @@ shows a licence row per platform, like the Android app's.
 |---|---|---|
 | Android PRO / PRO+ | `users/{uid}.entitlements.android`, written by the Android app from Google Play | The Android app |
 | Windows PRO / PRO+ | `users/{uid}.entitlements.windows`, written by the Windows app from the Microsoft Store | The Windows app |
+| iOS / macOS PRO / PRO+ | `users/{uid}.entitlements.ios`, written by the iOS app, which is also the Mac app: one key and one row for both | The iOS and macOS apps |
 | Web PRO / PRO+ | `users/{uid}.entitlements.web` = `"pro"` or `"pro+"`, registered by the website after a Stripe payment, as each app registers its own store's purchases. (A server lease in `entitlements/{uid}.web` would count too; none is written today.) | The website |
-| PRO+ Ultimate | `entitlements/{uid}.ultimate` lease (planned, Windows repo `backend/`), or the apps' legacy `users/{uid}.entitlements.ultimate: true` | PRO+ everywhere: Android, Windows and the website |
+| PRO+ Ultimate | `entitlements/{uid}.ultimate` lease (planned, Windows repo `backend/`), or the apps' legacy `users/{uid}.entitlements.ultimate: true` | PRO+ everywhere: Android, Windows, iOS, macOS and the website |
 
 On the user page an Ultimate owner sees "PRO+ Ultimate" on every platform row and an "Owns PRO+ Ultimate" row;
 everyone else sees the PRO+ Ultimate offer ("Upgrade to Ultimate" if they own PRO+ somewhere). A platform that
@@ -340,18 +371,34 @@ Android's and Windows' keys are untouched). Those are the same keys the apps kee
 | Favorite bar | `favoriteBar` = `{ keys: [...], updatedAt }` | **Read and written.** The bar above each element's Overview; the pencil picks properties. Saved on the device for everyone, synced with Web PRO, Web PRO+ or PRO+ Ultimate. The whole list syncs, newest edit wins. Keys are the Windows app's (`ElementAtomicWeight`, `Phase`, …); the field is new, so the apps need to read and write it to share the bar. |
 | Element notes | `notes` | **Read and written.** The Notes button on every element page; saved on the device for everyone, synced with Web PRO, Web PRO+ or PRO+ Ultimate. Same format and merge as the apps (per element, the longer note wins). |
 | Progress (XP, level, streak, statistics, achievements) | `xp`, `level`, … | Shown on the user page and Flashcards. **XP and level are written** for PRO users: XP earned in Flashcards since the last sync is *added* to the account's XP, so XP earned in the apps meanwhile is kept; the level follows the apps' XP table and never goes down. |
-| Activity (achievements, usage statistics, streak) | `achievements[]`, `statistics{}`, `streak`, `streakLastPlay` | **Recorded on the web and synced for PRO users**, as the Windows app does (AchievementStore, StreakMath): element, table and dictionary visits, the random element, submitted searches, calculations (calculator Enter, ideal gas with a result), finished games and perfect games; a finished game counts the day for the streak. Kept on the device in `atomic.activity`; merged with the account by the larger value (later day for the streak), keeping achievement ids from other builds. Code: `recordActivity` in `src/static/state.js`, `mergeActivity` in `src/static/sync.js`. |
-| Study coach cards | `study.cards` | Not on the website yet (left untouched) |
+| Activity (achievements, usage statistics, streak) | `achievements[]`, `statistics{}`, `streak`, `streakLastPlay` | **Recorded on the web and synced for PRO users**, as the Windows app does (AchievementStore, StreakMath): element, table and dictionary visits, the random element, submitted searches, calculations (calculator Enter, ideal gas with a result), finished games and perfect games; a game with any answers counts the day for the streak. Kept on the device in `atomic.activity`; merged with the account by the larger value, keeping achievement ids from other builds. Code: `recordActivity` in `src/static/state.js`, `mergeActivity` in `src/static/sync.js`. The streak takes the later day, and joins the two runs of days where they meet (`mergeStreak`, the apps' rule), so an ended streak does not come back. The end of a game syncs at once (`atomic:game-over`), so the streak can go on in an app right away. |
+| Finished games, exams | `gamesCompleted`, `examScores.<exam key>` | **Read and written** for PRO users, by all three apps. Games finished since the last sync are added to the account's, like XP; each exam keeps its best percentage. Code: `mergeGames`, `mergeExams` in `src/static/sync.js`. |
+| Study coach cards | `study.cards` | **Read and written** for PRO users, by all three apps: per card the latest review wins. Code: `src/static/study.js`. |
+| How far guides are read | `learn.entries.<post id>` = `{ section, finished, opened }` | **Read and written** for PRO users, by all the apps: the place from the device that moved last, and finished once finished anywhere. Opening a guide writes nothing; the reader's first own move does, and until then the page follows what a sync brings. Code: `src/static/learn-progress.js`, the reader in `src/static/learn.js`. |
 | Saved compounds, equations, gas results, unit conversions | `favorites.compounds`, `.equations`, `.idealGas`, `.unitConversions` | **Read and written** by the tools' Favorites cards, for PRO users. Same format as the apps' `FavoritesDocument`: per item the newer `updatedAt` wins, removals are kept 180 days so they reach other devices, at most 200 per kind, unknown fields are kept. Only kinds that changed are written. |
-| Chat history | `chats` | Not on the website yet (left untouched) |
+| Chat history | `chats` | **Read and written** for PRO users, by all three apps: the 20 newest chats, with each answer's buttons (`actions`) and visual (`cards`). Code: `mergeChats` in `src/static/state.js`. |
 
-Besides `entitlements.web`, `entitlements.ultimate` (after a PRO+ Ultimate purchase) and `webPurchases`, the website writes only `notes`, `favoriteBar`, `favorites.<kind>`, `xp`, `level` and
+Besides `entitlements.web`, `entitlements.ultimate` (after a PRO+ Ultimate purchase) and `webPurchases`, the website writes only `notes`, `favoriteBar`, `favorites.<kind>`, `xp`, `level`, `gamesCompleted`, `examScores`, `chats`, `study.cards`, `learn.entries` and
 `lastUpdated`, merged into the document, so everything else the apps own is left untouched. The formats are
 documented in the apps' `ProgressDocument` and `FavoritesDocument` files and in Atomic-Shared-Data `sync/study.md`.
 
 ### Firebase setup
 
 Already in place: Google sign-in, and `localhost` and `atomic.jlindemann.se` as authorized domains.
+
+Microsoft and Apple have to be switched on once for all platforms, under **Authentication → Sign-in method**. Until then
+their buttons answer that this way of signing in is not available yet. Both send their answer to
+`https://atomic---periodic-table-41532.firebaseapp.com/__/auth/handler`.
+
+- **Microsoft:** an app registration in Microsoft Entra for organizational and personal accounts, with that address as a
+  *Web* redirect URI. Firebase wants its application ID and a client secret. The secret expires, and then nobody can sign
+  in with Microsoft until Firebase has a new one.
+- **Apple:** in the Apple Developer account a Services ID with that address as return URL, and a key for Sign in with
+  Apple. Firebase wants the Services ID, the team ID, the key ID and the key.
+
+Somebody who signs in with another provider than before can get another account, with another address. The sign-in
+buttons say so. The purchase mail goes to verified addresses only, which a work address at Microsoft may not be to
+Firebase.
 
 The Firestore rules live in the **Windows repo, `backend/firestore.rules`**, one file for all platforms.
 The website works with both the rules that are live now and those planned ones: it writes only `notes` and

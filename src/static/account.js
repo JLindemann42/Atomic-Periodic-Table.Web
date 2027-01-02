@@ -14,12 +14,12 @@ import {
   membership, licenceLabel, achievementsWithProgress, summarize,
   mergeNotes, parseNotes, formatNotes, sanitizeNote, FIELDS, levelForXp, tierName,
   normalizeFavoriteBar, mergeFavoriteBar,
-  FAVORITE_KINDS, readFavorites, writeFavorites, mergeFavorites, favoritesDiffer, mergeXp, mergeActivity, currentStreak,
+  FAVORITE_KINDS, readFavorites, writeFavorites, mergeFavorites, favoritesDiffer, mergeXp, mergeGames, mergeExams, examsDiffer, mergeActivity, mergeStreak, currentStreak,
 } from './sync.js';
 import { T, BASE, translateNode } from './i18n.js';
 import { loadStudy, saveStudy, mergeStudy, studyDiffers } from './study.js';
 import { loadLearn, saveLearn, mergeLearn, learnDiffers } from './learn-progress.js';
-import { publishAccount, loadFavorites, saveAllFavorites, loadProgress, loadActivity, recordActivity, replaceActivity, loadChats, saveChats, mergeChats, chatsDiffer, loadPlayed, replacePlayed, mergePlayed, playedDiffers } from './state.js';
+import { publishAccount, loadFavorites, saveAllFavorites, loadProgress, loadActivity, recordActivity, replaceActivity, loadChats, saveChats, mergeChats, chatsDiffer, loadPlayed, replacePlayed, mergePlayed, playedDiffers, loadExams, replaceExams } from './state.js';
 
 const cfgEl = document.getElementById('atomic-config');
 const cfg = cfgEl ? JSON.parse(cfgEl.textContent) : {};
@@ -315,14 +315,28 @@ async function start() {
   });
 }
 
-async function signIn() {
+/** Google, Microsoft or Apple, by Firebase's name for it. */
+function signInProvider(id) {
+  const { GoogleAuthProvider, OAuthProvider } = fb.authMod;
+  if (id === 'apple.com') {
+    const apple = new OAuthProvider(id);
+    apple.addScope('email');
+    apple.addScope('name');
+    return apple;
+  }
+  const provider = id === 'microsoft.com' ? new OAuthProvider(id) : new GoogleAuthProvider();
+  // Somebody with several accounts has to be able to choose the one the apps use.
+  provider.setCustomParameters({ prompt: 'select_account' });
+  return provider;
+}
+
+async function signIn(providerId) {
   const err = $('[data-auth-error]');
   if (err) err.hidden = true;
   try {
     await loadFirebase();
     start(); // pages that had not started listening for the account (signed out until now) start here
-    const provider = new fb.authMod.GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
+    const provider = signInProvider(providerId);
     try {
       await fb.authMod.signInWithPopup(fb.auth, provider);
     } catch (e) {
@@ -331,7 +345,7 @@ async function signIn() {
       } else throw e;
     }
   } catch (e) {
-    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
+    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request' || e.code === 'auth/user-cancelled') return;
     console.warn('Sign-in failed', e);
     if (!err) {
       location.href = BASE + 'account/'; // the user page shows what went wrong
@@ -339,11 +353,13 @@ async function signIn() {
     }
     {
       err.textContent =
-        e.message === 'not-configured'
+        e.message === 'not-configured' || e.code === 'auth/operation-not-allowed' // the provider is not switched on in Firebase
           ? T('Signing in is not available yet.')
           : e.code === 'auth/unauthorized-domain'
             ? T('Signing in is not enabled for this address yet.')
-            : T("Couldn't sign in. Please try again.");
+            : e.code === 'auth/account-exists-with-different-credential'
+              ? T('There is already an account with this address. Sign in the way you did before.')
+              : T("Couldn't sign in. Please try again.");
       err.hidden = false;
     }
   }
@@ -480,7 +496,13 @@ let syncTimer = null;
 function scheduleSync() {
   clearTimeout(syncTimer);
   // Same 2 s debounce as the Android app's NotesSyncManager.
-  if (canSync()) syncTimer = setTimeout(syncAccount, 2000);
+  if (canSync()) syncTimer = setTimeout(syncNow, 2000);
+}
+/** Sync at once, after one that is under way: that one read this device before what is new. */
+async function syncNow() {
+  clearTimeout(syncTimer);
+  if (syncing) await syncing;
+  return syncAccount();
 }
 
 let syncing = null;
@@ -513,7 +535,10 @@ async function syncAccount() {
       // Flashcard XP earned here since the last sync is added to the account's.
       const progress = loadProgress();
       const xp = mergeXp(progress, fresh && fresh.xp, fresh && fresh.level);
+      const games = mergeGames(progress, fresh && fresh.gamesCompleted);
       const activity = mergeActivity(loadActivity(), fresh);
+      // The best exam scores (users/{uid}.examScores), shared with the apps.
+      const exams = mergeExams(loadExams(), fresh && fresh.examScores);
       // Ask Atomic's chat history, shared with the apps (ChatHistoryDocument.cs).
       const cloudChats = Array.isArray(fresh && fresh.chats) ? fresh.chats : [];
       const chats = mergeChats(loadChats(), cloudChats);
@@ -537,6 +562,8 @@ async function syncAccount() {
         write.xp = xp.xp;
         write.level = xp.level;
       }
+      if (games.write) write.gamesCompleted = games.games;
+      if (examsDiffer(exams, fresh && fresh.examScores)) write.examScores = exams;
       if (activity.write) Object.assign(write, activity.fields);
       if (chatsDiffer(chats, cloudChats)) write.chats = chats;
       if (studyDiffers(study, cloudStudy)) write.study = { cards: study };
@@ -550,11 +577,18 @@ async function syncAccount() {
       if (fav) store.set(FAV_KEY, fav);
       saveAllFavorites(saved);
       document.dispatchEvent(new CustomEvent('atomic:favorites-synced'));
-      store.set(PROGRESS_KEY, { ...loadProgress(), xp: xp.xp + Math.max(0, loadProgress().xp - progress.xp), syncedXp: xp.xp });
-      replaceActivity(activity.local);
+      // What was earned, answered or read while the write was on its way is kept, and goes up with the next one.
+      const now = loadProgress();
+      store.set(PROGRESS_KEY, {
+        ...now,
+        xp: xp.xp + Math.max(0, now.xp - progress.xp), syncedXp: xp.xp,
+        games: games.games + Math.max(0, now.games - progress.games), syncedGames: games.games,
+      });
+      replaceExams(mergeExams(loadExams(), exams));
+      replaceActivity(mergeActivity(loadActivity(), activity.fields).local);
       saveChats(chats, true);
-      saveStudy(study, true);
-      saveLearn(learn, true);
+      saveStudy(mergeStudy(loadStudy(), study), true);
+      saveLearn(mergeLearn(loadLearn(), learn), true);
       replacePlayed(mergePlayed(loadPlayed(), played));
       document.dispatchEvent(new CustomEvent('atomic:learn-synced'));
       document.dispatchEvent(new CustomEvent('atomic:chats-synced'));
@@ -600,6 +634,8 @@ document.addEventListener('atomic:favorites-local', scheduleSync);
 // The Favorite Bar page (assets/favoritebar.js) and the element page dialog: the bar changed.
 document.addEventListener('atomic:favorite-bar', scheduleSync);
 document.addEventListener('atomic:progress-local', scheduleSync);
+// A game is over: at once, since the tab may be closed next and the streak carried on in one of the apps.
+document.addEventListener('atomic:game-over', syncNow);
 document.addEventListener('atomic:chats-local', scheduleSync);
 document.addEventListener('atomic:study-local', scheduleSync);
 document.addEventListener('atomic:learn-local', scheduleSync);
@@ -692,13 +728,11 @@ function renderNav(info) {
   if (info) {
     label.textContent = info.name || T('Account');
     link.title = info.name || T('Account');
-    delete link.dataset.action;
     const img = avatarNode(info.photo, 'icon nav-avatar');
     if (img && iconEl) iconEl.replaceWith(img);
   } else {
     label.textContent = T('Sign in');
-    link.title = T('Sign in with Google');
-    link.dataset.action = 'sign-in';
+    link.title = T('Sign in'); // the link opens the user page, which has the ways to sign in
     if (iconEl && iconEl.tagName === 'IMG' && link.dataset.defaultIcon) iconEl.outerHTML = link.dataset.defaultIcon;
   }
 }
@@ -762,7 +796,7 @@ function renderAccount(state, signed) {
   else if (m) {
     const web = tierInfo(m.plan);
     if (web.rank >= 1) badges.append(el('span', 'plan-badge', web.name));
-    for (const [platform, label] of [['android', 'Android'], ['windows', 'Windows']]) {
+    for (const [platform, label] of [['android', 'Android'], ['windows', 'Windows'], ['ios', 'iOS / macOS']]) {
       const name = tierName(m.platforms[platform]);
       if (name) badges.append(el('span', 'plan-badge plan-badge-outline', label + ' ' + name));
     }
@@ -770,7 +804,7 @@ function renderAccount(state, signed) {
   const status = $('[data-account-status]', accountEl);
   status.textContent = state === 'loading' ? '…' : user
     ? T('Signed in as {name}.', { name: user.displayName || user.email || user.uid })
-    : T('Sign in with Google to sync progress, achievements, streak and element notes with the Android and Windows apps.');
+    : T('Sign in to sync progress, achievements, streak and element notes with the Android and Windows apps.');
   $('[data-licence-ultimate]', accountEl).hidden = !(m && m.ultimate);
   $('[data-ultimate-offer]', accountEl).hidden = Boolean(m && m.ultimate);
   const ownsPlus = Boolean(m) && Object.values(m.platforms).includes('pro+');
@@ -784,6 +818,7 @@ function renderAccount(state, signed) {
   const act = loadActivity();
   const doc = signed ? signed.userDoc || null : null;
   const xp = Math.max(s.progress.xp || 0, local.xp || 0);
+  const streak = mergeStreak({ streak: act.streak || 0, lastPlay: act.lastPlay }, { streak: s.progress.streak || 0, lastPlay: doc?.streakLastPlay });
   const tiles = $('[data-stat-tiles]', accountEl);
   tiles.replaceChildren();
   for (const [label, value] of [
@@ -792,8 +827,8 @@ function renderAccount(state, signed) {
     [T('Searches'), Math.max(s.progress.searches, act.statistics['3'] || 0)],
     [T('Level'), Math.max(s.progress.level || 1, levelForXp(xp))],
     [T('Total XP'), xp],
-    [T('Games'), local.games || 0],
-    [T('Streak:').replace(/[:：\s]+$/, ''), currentStreak(Math.max(s.progress.streak || 0, act.streak || 0), [doc?.streakLastPlay, act.lastPlay].filter(Boolean).sort().pop())],
+    [T('Games'), Math.max(Number(doc?.gamesCompleted) || 0, local.games || 0)],
+    [T('Streak:').replace(/[:：\s]+$/, ''), currentStreak(streak.streak, streak.lastPlay)],
   ]) {
     const tile = el('div', 'stat-tile');
     tile.append(el('strong', null, Number(value || 0).toLocaleString(document.documentElement.lang || 'en')), el('span', null, label));
@@ -1053,7 +1088,7 @@ document.addEventListener('click', async (ev) => {
   if (!t) return;
   const action = t.dataset.action;
   if (action === 'sign-in-checkout') {
-    await signIn(); // when signed in, render() continues to the payment (continueCheckout)
+    await signIn(t.dataset.provider); // when signed in, render() continues to the payment (continueCheckout)
     return;
   }
   if (action === 'open-notes') {
@@ -1071,10 +1106,7 @@ document.addEventListener('click', async (ev) => {
     if (d) d.open = true;
     return; // the link's own #isotopes scroll follows
   }
-  if (action === 'sign-in') {
-    if (t.tagName === 'A') ev.preventDefault(); // the title bar link: sign in here instead of opening the user page
-    signIn();
-  }
+  if (action === 'sign-in') signIn(t.dataset.provider);
   else if (action === 'sign-out') signOut();
   else if (action === 'share') {
     const url = t.dataset.shareUrl || location.origin;
@@ -1127,7 +1159,7 @@ if (cached && cached.plan) renderPlan(tierInfo(cached.plan));
 if (!cfg.firebase) {
   if (accountEl) accountEl.dataset.state = 'unconfigured';
 } else {
-  // The user page shows the Google button straight away, unless this browser was signed in before (then it
+  // The user page shows the sign-in buttons straight away, unless this browser was signed in before (then it
   // waits for Firebase to confirm the account, so the button doesn't flash).
   if ((accountEl || $('[data-achievements]')) && !cached) render('signed-out');
   if (cached || accountEl || onProPage) start();
